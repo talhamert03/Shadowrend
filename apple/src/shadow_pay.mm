@@ -72,11 +72,11 @@ ShadowPay *ShadowPay::singleton = nullptr;
 				[queue finishTransaction:t];
 				sr_main(^{ if (ShadowPay::singleton) ShadowPay::singleton->_emit_failed(pid, code, msg); });
 			} break;
-			case SKPaymentTransactionStateDeferred:
+			case SKPaymentTransactionStateDeferred: {
 				sr_main(^{ if (ShadowPay::singleton) ShadowPay::singleton->_emit_pending(pid); });
-				break;
-			default:
-				break;
+			} break;
+			default: {
+			} break;
 		}
 	}
 }
