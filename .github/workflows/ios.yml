@@ -84,6 +84,12 @@ jobs:
           ls build/ios
           test -d build/ios/Shadowrend.xcodeproj
 
+      - name: AdMob/UMP gizlilik bildirimini uygulamanınkiyle birleştir
+        run: |
+          P=$(find godot/build/ios -name PrivacyInfo.xcprivacy -not -path "*/dylibs/*" | head -1)
+          echo "uygulama bildirimi: $P"
+          python3 apple/merge_privacy.py "$P" apple/.work/sdk/GoogleMobileAds.xcframework apple/.work/sdk/UserMessagingPlatform.xcframework
+
       - name: İmzasız derleme denetimi
         if: ${{ !inputs.upload }}
         run: |
