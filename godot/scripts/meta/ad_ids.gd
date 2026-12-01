@@ -26,9 +26,18 @@ const REAL_UNITS := {
 const TEST_APP_ID := "ca-app-pub-3940256099942544~3347511713"
 const TEST_REWARDED := "ca-app-pub-3940256099942544/5224354917"
 
+## iOS (AdMob'da ayrı bir iOS uygulaması). Uygulama kimliği Info.plist'e export_presets.cfg →
+## iOS → additional_plist_content (GADApplicationIdentifier) ile girer. Birimler boşsa iOS'ta
+## Google'ın iOS test birimi kullanılır.
+const REAL_UNITS_IOS := {}
+const TEST_REWARDED_IOS := "ca-app-pub-3940256099942544/1712485313"
+
 const APP_ID := TEST_APP_ID if TEST or REAL_APP_ID == "" else REAL_APP_ID
 
 static func unit(placement: String) -> String:
+	if OS.get_name() == "iOS":
+		var ui: String = REAL_UNITS_IOS.get(placement, REAL_UNITS_IOS.get("magaza_sandik", ""))
+		return TEST_REWARDED_IOS if TEST or ui == "" else ui
 	var u: String = REAL_UNITS.get(placement, "")
 	return TEST_REWARDED if TEST or u == "" else u
 

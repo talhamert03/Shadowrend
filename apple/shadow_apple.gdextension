@@ -1,0 +1,11 @@
+; iOS'a özel GDExtension (StoreKit + AdMob). Yalnız iOS derlemesinde (GitHub Actions, macOS)
+; apple/build.sh ile derlenip godot/addons/shadow_apple/ içine kopyalanır; repoda godot/ altında yer almaz.
+[configuration]
+
+entry_symbol = "shadow_apple_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+ios.release.arm64 = "res://addons/shadow_apple/ShadowApple.xcframework"
+ios.debug.arm64 = "res://addons/shadow_apple/ShadowApple.xcframework"

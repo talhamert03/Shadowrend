@@ -44,6 +44,9 @@ jobs:
           rm t.tpz
           ls -la "$D"
 
+      - name: iOS eklentisi (StoreKit + AdMob) derle
+        run: bash apple/build.sh
+
       - name: Sürüm ve takım kimliği
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}

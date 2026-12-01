@@ -9,3 +9,7 @@ ios/
 *.keystore
 *.aab
 *.apk
+
+# iOS eklentisi derleme çıktıları (apple/build.sh, yalnız CI)
+apple/.work/
+godot/addons/shadow_apple/
