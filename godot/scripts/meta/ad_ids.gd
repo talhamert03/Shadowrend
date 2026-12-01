@@ -29,7 +29,13 @@ const TEST_REWARDED := "ca-app-pub-3940256099942544/5224354917"
 ## iOS (AdMob'da ayrı bir iOS uygulaması). Uygulama kimliği Info.plist'e export_presets.cfg →
 ## iOS → additional_plist_content (GADApplicationIdentifier) ile girer. Birimler boşsa iOS'ta
 ## Google'ın iOS test birimi kullanılır.
-const REAL_UNITS_IOS := {}
+const REAL_APP_ID_IOS := "ca-app-pub-1770141144744598~1450054597"
+const REAL_UNITS_IOS := {
+	"magaza_sandik": "ca-app-pub-1770141144744598/1112189426",
+	"sandik_hizlandir": "ca-app-pub-1770141144744598/3884646247",
+	"dirilis": "ca-app-pub-1770141144744598/2756443586",
+	"gunluk_gem": "ca-app-pub-1770141144744598/1112189426",
+}
 const TEST_REWARDED_IOS := "ca-app-pub-3940256099942544/1712485313"
 
 const APP_ID := TEST_APP_ID if TEST or REAL_APP_ID == "" else REAL_APP_ID
