@@ -246,7 +246,7 @@ func can_spawn() -> bool:
 
 func pressure() -> float:
 	var g = game
-	return D.pressureAt(g.time, waveT, g.dyn_mul())
+	return D.pressureAt(g.time, waveT, g.dyn_mul(), JS.num(g.msn, "breath", -1.0) if g.msn else -1.0)
 
 func spawn_at_point(x: float, y: float):
 	var g = game

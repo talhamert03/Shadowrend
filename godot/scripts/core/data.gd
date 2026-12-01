@@ -133,12 +133,14 @@ func _init() -> void:
 # ═══════════ config.js fonksiyonları ═══════════
 
 func xpToNext(level: float) -> float:
+	# ilk güç seçimi her turda erken gelsin (Sv1→2: 16 → 9)
+	if level <= 1.0: return 9.0
 	return floor(11.0 * pow(1.235, level - 1) + 5.0 * level)
 
-func waveTime(w: float, waves: float) -> float:
+func waveTime(w: float, waves: float, total := -1.0) -> float:
 	if not (waves >= 1):
 		return minf(70.0, 30.0 + w * 4.2)
-	var total := 300.0 + 11.0 * (waves - 5)
+	if total <= 0.0: total = 300.0 + 11.0 * (waves - 5)
 	var sum := waves * 0.8 + 0.06 * waves * (waves - 1) / 2.0
 	return total * (0.8 + 0.06 * (w - 1)) / sum
 
@@ -157,10 +159,12 @@ func waveDmgMul(w: float) -> float: return 1.0 + (w - 1) * 0.085
 
 func onScreenCap(w: float) -> float: return minf(56.0, 20.0 + w * 4)
 
-func pressureAt(runT: float, waveT: float, dyn) -> float:
+func pressureAt(runT: float, waveT: float, dyn, breath := -1.0) -> float:
 	var f: float = 1.0 if (dyn == null or is_nan(float(dyn)) or is_inf(float(dyn))) else float(dyn)
-	if runT < RAMP.breathSec:
-		f *= RAMP.breathMul + (1.0 - RAMP.breathMul) * (runT / RAMP.breathSec)
+	# görev başı nefes payı (kısa öğretici görevlerde daha kısa: msn.breath)
+	var bs: float = float(RAMP.breathSec) if breath <= 0.0 else breath
+	if runT < bs:
+		f *= RAMP.breathMul + (1.0 - RAMP.breathMul) * (runT / bs)
 	if waveT < RAMP.waveEaseSec:
 		f *= RAMP.waveEaseMul + (1.0 - RAMP.waveEaseMul) * (waveT / RAMP.waveEaseSec)
 	return f
@@ -286,6 +290,12 @@ func missionDef(w: int, m: int) -> Dictionary:
 	var wd: Dictionary = WORLDS[w - 1]
 	var isBoss := m == MISSIONS_PER_WORLD
 	var waves: float = 8.0 if isBoss else minf(9.0, 4.0 + ceil(m * 0.55))
+	# ilk açılış temposu (v5): yeni oyuncu ilk zaferi ~1,5 dk'da alır, Dünya 1'in ilk 5 görevi
+	# kademeli uzar (1,5 → 2,5 → 3 → 4 → 4 dk); 1-6'dan itibaren eski ~5,5 dk'lık görevler
+	var dur := -1.0
+	if w == 1 and m <= 5:
+		waves = [3.0, 4.0, 5.0, 6.0, 6.0][m - 1]
+		dur = [90.0, 150.0, 180.0, 240.0, 240.0][m - 1]
 	# denge v4: Dünya 1 kademeli öğretici (B1-2 / B3-4 / B5-6 yumuşak), sonrası tam güç
 	var grace := 0.72 if (w == 1 and m <= 2) else (0.86 if (w == 1 and m <= 4) else (0.94 if (w == 1 and m <= 6) else 1.0))
 	# ilk iki görev: sürü yoğun ama vuruşları hafif (öğretici akış, sıkıcı değil)
@@ -325,12 +335,15 @@ func missionDef(w: int, m: int) -> Dictionary:
 		"speedMul": wd.get("speedMul", 1.0),
 		"roster": wd.get("roster"),
 		"gemMul": wd.gemMul * (1 + (m - 1) * 0.06),
-		"xpMul": 1.0 / JS.num(wd, "density", 1.0),
+		# ilk görevlerde daha sık seviye atlama: ilk güç seçimi ~10 sn'de, 1-1 sonunda ~Sv 6
+		"xpMul": 1.0 / JS.num(wd, "density", 1.0) * ((([2.0, 1.5, 1.25] as Array)[m - 1]) if (w == 1 and m <= 3) else 1.0),
 		"eliteChance": wd.eliteChance + (m - 1) * 0.006,
 		"mixOffset": mixOffset,
 		"type": mt,
 		"objective": objective,
-		"estMin": maxf(2.0, JS.round_js(waves * 0.85)),
+		"dur": dur,
+		"breath": (dur * 0.15) if dur > 0.0 else -1.0,
+		"estMin": maxf(2.0, JS.round_js(waves * 0.85)) if dur <= 0.0 else maxf(1.5, JS.round_js(dur / 30.0) / 2.0),
 	}
 
 func missionReward(w: int, m: int) -> float:

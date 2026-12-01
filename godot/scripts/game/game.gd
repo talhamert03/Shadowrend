@@ -633,7 +633,7 @@ func is_boss_wave(wv: int) -> bool:
 	return msn.isBoss and wv == msn.waves
 
 func wave_duration(wv: int) -> float:
-	return D.waveTime(wv, msn.waves if msn else 0.0)
+	return D.waveTime(wv, msn.waves if msn else 0.0, float(msn.get("dur", -1.0)) if msn else -1.0)
 
 func begin_wave(wv: int) -> void:
 	wave = wv
