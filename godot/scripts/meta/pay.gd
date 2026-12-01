@@ -35,7 +35,7 @@ func _ready() -> void:
 ## Android'de gerçek ödeme zorunlu (eklenti yüklenemese bile bedava gem verilmez);
 ## masaüstü/geliştirmede eski anında-ver akışı
 static func required() -> bool:
-	return OS.get_name() == "Android"
+	return OS.get_name() in ["Android", "iOS"]
 
 func price(pack_id: String) -> String:
 	return str(prices.get(pack_id, ""))

@@ -1,0 +1,97 @@
+# Shadowrend — iOS derlemesi (GitHub'ın bulut Mac'i). Mac gerekmez.
+# Actions → "iOS" → Run workflow.
+#  - upload=false: imzasız derleme denetimi (kod iOS'ta derleniyor mu)
+#  - upload=true : imzalı derleme + TestFlight'a yükleme (repo Secrets gerekir:
+#                  APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8)
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "TestFlight'a yükle"
+        type: boolean
+        default: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      GODOT_VER: "4.5.1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot + iOS şablonu (önbellekli)
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-${{ env.GODOT_VER }}-ios-v1
+
+      - name: Godot indir
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL -o g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_macos.universal.zip"
+          unzip -q g.zip && rm g.zip
+          curl -sSL -o t.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_export_templates.tpz"
+          D="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VER}.stable"
+          mkdir -p "$D"
+          unzip -q -o -j t.tpz "templates/ios.zip" "templates/version.txt" -d "$D"
+          rm t.tpz
+          ls -la "$D"
+
+      - name: Sürüm ve takım kimliği
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cd godot
+          if [ -n "$TEAM" ]; then sed -i '' "s/TEAMID0000/$TEAM/" export_presets.cfg; fi
+          VER=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'"' -f2)
+          sed -i '' "s/^application\/short_version=.*/application\/short_version=\"$VER\"/" export_presets.cfg
+          sed -i '' "s/^application\/version=.*/application\/version=\"${{ github.run_number }}\"/" export_presets.cfg
+          echo "sürüm $VER (${{ github.run_number }})"
+
+      - name: Varlıkları içe aktar
+        run: |
+          GD=~/godot/Godot.app/Contents/MacOS/Godot
+          cd godot
+          $GD --headless --path . --import 2>&1 | tail -20 || true
+
+      - name: Xcode projesi çıkar
+        run: |
+          GD=~/godot/Godot.app/Contents/MacOS/Godot
+          cd godot
+          mkdir -p build/ios
+          $GD --headless --path . --export-release "iOS" build/ios/Shadowrend.xcodeproj 2>&1 | tail -40
+          ls build/ios
+          test -d build/ios/Shadowrend.xcodeproj
+
+      - name: İmzasız derleme denetimi
+        if: ${{ !inputs.upload }}
+        run: |
+          set -o pipefail
+          cd godot/build/ios
+          xcodebuild -project Shadowrend.xcodeproj -scheme Shadowrend -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -60
+
+      - name: İmzala + TestFlight
+        if: ${{ inputs.upload }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: fastlane ios beta
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shadowrend-ios
+          path: |
+            godot/build/ios/*.ipa
+            ~/Library/Logs/gym/*.log
+          if-no-files-found: ignore
