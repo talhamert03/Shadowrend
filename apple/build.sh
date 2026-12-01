@@ -17,8 +17,8 @@ NCPU="$(sysctl -n hw.ncpu)"
 if ! ls godot-cpp/bin/libgodot-cpp.ios.template_release.arm64*.a 2>/dev/null | grep -qv simulator; then
 	(cd godot-cpp && scons platform=ios arch=arm64 target=template_release ios_min_version=$MINIOS -j"$NCPU")
 fi
-if ! ls godot-cpp/bin/*simulator*.a >/dev/null 2>&1; then
-	(cd godot-cpp && scons platform=ios ios_simulator=yes arch=arm64 target=template_release ios_min_version=$MINIOS -j"$NCPU")
+if ! ls godot-cpp/bin/*x86_64*simulator*.a >/dev/null 2>&1; then
+	(cd godot-cpp && scons platform=ios ios_simulator=yes arch=x86_64 target=template_release ios_min_version=$MINIOS -j"$NCPU")
 fi
 ls godot-cpp/bin/
 
@@ -38,8 +38,9 @@ build_slice() {   # $1: iphoneos | iphonesimulator
 		TGT=arm64-apple-ios$MINIOS; SLICE='ios-arm64'
 		CPPLIB="$(ls godot-cpp/bin/libgodot-cpp.ios.template_release.arm64*.a | grep -v simulator | head -1)"
 	else
-		TGT=arm64-apple-ios$MINIOS-simulator; SLICE='ios-arm64*simulator'
-		CPPLIB="$(ls godot-cpp/bin/*simulator*.a | head -1)"
+		# Godot 4.5.1 resmi şablonunun simülatör dilimi yalnız x86_64 (Apple Silicon'da Rosetta ile çalışır)
+		TGT=x86_64-apple-ios$MINIOS-simulator; SLICE='ios-*x86_64*simulator'
+		CPPLIB="$(ls godot-cpp/bin/*x86_64*simulator*.a | head -1)"
 	fi
 	local GMA_F UMP_F SDK SWIFTLIB
 	GMA_F="$(find sdk/GoogleMobileAds.xcframework -maxdepth 1 -type d -name "$SLICE" | head -1)"
