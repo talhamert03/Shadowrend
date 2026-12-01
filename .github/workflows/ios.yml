@@ -92,7 +92,7 @@ jobs:
           cd godot/build/ios
           xcodebuild -project Shadowrend.xcodeproj -scheme Shadowrend -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../simdd \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -5
+            CODE_SIGNING_ALLOWED=NO build > ../simbuild.txt 2>&1 || { grep -E "error|ld: |Undefined|ignoring file|building for" ../simbuild.txt | head -60; exit 1; }
           APP=$(find ../simdd/Build/Products -name "Shadowrend.app" -maxdepth 3 | head -1)
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];c=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(c[-1]['udid'])")
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
