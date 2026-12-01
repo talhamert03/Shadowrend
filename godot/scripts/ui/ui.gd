@@ -27,6 +27,7 @@ var adwatch: ScrAdWatch
 var ads: Ads
 var pay: Pay
 var cloud: Cloud
+var notify: Notify
 var evo: ScrEvo
 var ach: AchToast
 var ftue: FtueHint
@@ -107,6 +108,8 @@ func _ready() -> void:
 	add_child(pay)
 	cloud = Cloud.new(g)
 	add_child(cloud)
+	notify = Notify.new(g)
+	add_child(notify)
 	_build_screens()
 
 ## arayüz ekranları (menü, HUD, pencereler). Dil değişince yeniden kurulur; Ads/Pay/Cloud (Android

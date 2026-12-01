@@ -1,6 +1,7 @@
 // GDExtension girişi: ShadowPay ve ShadowAds sınıflarını kaydeder ve Engine singleton'ı olarak
 // yayımlar (oyun kodu Engine.get_singleton("ShadowPay") / ("ShadowAds") ile bulur).
 #include "shadow_ads.h"
+#include "shadow_notify.h"
 #include "shadow_pay.h"
 
 #include <gdextension_interface.h>
@@ -13,23 +14,30 @@ using namespace godot;
 
 static ShadowPay *g_pay = nullptr;
 static ShadowAds *g_ads = nullptr;
+static ShadowNotify *g_notify = nullptr;
 
 static void sr_init(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
 	GDREGISTER_CLASS(ShadowPay);
 	GDREGISTER_CLASS(ShadowAds);
+	GDREGISTER_CLASS(ShadowNotify);
 	g_pay = memnew(ShadowPay);
 	g_ads = memnew(ShadowAds);
+	g_notify = memnew(ShadowNotify);
 	Engine::get_singleton()->register_singleton("ShadowPay", g_pay);
 	Engine::get_singleton()->register_singleton("ShadowAds", g_ads);
+	Engine::get_singleton()->register_singleton("ShadowNotify", g_notify);
 }
 
 static void sr_uninit(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
 	Engine::get_singleton()->unregister_singleton("ShadowPay");
 	Engine::get_singleton()->unregister_singleton("ShadowAds");
+	Engine::get_singleton()->unregister_singleton("ShadowNotify");
 	memdelete(g_pay);
 	memdelete(g_ads);
+	memdelete(g_notify);
+	g_notify = nullptr;
 	g_pay = nullptr;
 	g_ads = nullptr;
 }

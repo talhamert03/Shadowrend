@@ -61,6 +61,8 @@ func _build() -> void:
 	add_child(_dim)
 	var pw := minf(340.0, _W - 36.0)
 	var ph := 478.0
+	var NT = g.ui.notify
+	if NT and NT.available(): ph += 72.0
 	var CL = g.ui.cloud
 	if CL and CL.available():
 		ph += 44.0 if not CL.signed else (62.0 + (44.0 if CL.cloud_level > g.account_level() else 0.0))
@@ -118,6 +120,13 @@ func _build() -> void:
 		g.audio.play("click")
 		Settings.set_value("shake", i == 0)
 		_build_keep())
+	# ── BİLDİRİMLER (sandık açıldı · hatırlatma) ──
+	if NT and NT.available():
+		y = _section("BİLDİRİMLER", x0, y + 4)
+		y = _segment(["AÇIK", "KAPALI"], 0 if NT.enabled() else 1, x0, y, cw, func(i: int):
+			g.audio.play("click")
+			NT.set_enabled(i == 0)
+			_build_keep())
 	# ── HESAP ──
 	y = _section("HESAP", x0, y + 4)
 	var pid := _lbl("Oyuncu: " + Store.player_id(), 11, Color("#b8a9ae"), false, 0.4)

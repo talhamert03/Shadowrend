@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- yerel bildirimler (Android 13+ çalışma anı izni ister) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <!-- Godot eklenti v2 kaydı: Engine.get_singleton("ShadowAds") -->
         <meta-data
@@ -13,5 +15,12 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.ShadowGames"
             android:value="com.shadowrend.ads.ShadowGames" />
+        <!-- yerel bildirimler: Engine.get_singleton("ShadowNotify") -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.ShadowNotify"
+            android:value="com.shadowrend.ads.ShadowNotify" />
+        <receiver
+            android:name="com.shadowrend.ads.ShadowNotifyReceiver"
+            android:exported="false" />
     </application>
 </manifest>

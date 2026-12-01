@@ -171,6 +171,8 @@ func start_unlock(i: int) -> bool:
 	c.st = "unlocking"
 	c.at = Clock.now() + ms
 	save()
+	# ilk sandık açılmaya başlayınca bildirim izni (bağlamlı, bir kez)
+	if game and game.ui and game.ui.notify: game.ui.notify.ask_permission()
 	return true
 
 var adBoostMs: float:

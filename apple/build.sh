@@ -58,7 +58,7 @@ build_slice() {   # $1: iphoneos | iphonesimulator
 	$CXX -dynamiclib -target $TGT -isysroot "$SDK" -fobjc-arc \
 		-install_name @rpath/libshadow_apple.dylib -o "lib/$SDKN/libshadow_apple.dylib" obj/$SDKN/*.o "$CPPLIB" \
 		-F"$GMA_F" -F"$UMP_F" -framework GoogleMobileAds -framework UserMessagingPlatform \
-		-framework StoreKit -framework AppTrackingTransparency -framework UIKit -framework Foundation \
+		-framework StoreKit -framework UserNotifications -framework AppTrackingTransparency -framework UIKit -framework Foundation \
 		-framework WebKit -framework JavaScriptCore -framework AdSupport -framework SafariServices \
 		-framework SystemConfiguration -framework CoreTelephony -framework AudioToolbox -framework AVFoundation \
 		-framework CoreMedia -framework MediaPlayer -framework MessageUI -framework CFNetwork \
