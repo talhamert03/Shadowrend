@@ -1,9 +1,9 @@
 # Shadowrend — Gizlilik Politikası / Privacy Policy
 
-**Son güncelleme / Last updated:** 29 Ekim 2026 / October 29, 2026
+**Son güncelleme / Last updated:** 1 Aralık 2026 / December 1, 2026
 
 **Geliştirici / Developer:** Alpha Wolf Games
-**Uygulama / App:** Shadowrend (Android, `com.alphagames.shadowrend`)
+**Uygulama / App:** Shadowrend (Android ve iOS / Android and iOS, `com.alphagames.shadowrend`)
 **İletişim / Contact:** talhamert38@gmail.com
 
 [English version below](#english)
@@ -40,17 +40,19 @@ Bu veriler doğrudan Google tarafından toplanır ve Google'ın gizlilik politik
 
 **Reklam kişiselleştirmeyi kapatma:** Android cihazınızda **Ayarlar → Google → Reklamlar** bölümünden reklam kimliğinizi silebilir veya sıfırlayabilirsiniz.
 
+**iPhone / iPad (iOS):** Oyun, reklam kimliğine (IDFA) erişmeden önce Apple'ın **Uygulama İzleme Şeffaflığı** izin penceresini gösterir. "İzin Verme" seçerseniz reklam kimliğiniz paylaşılmaz; oyun aynı şekilde çalışır ve yine reklam görebilirsiniz (kişiselleştirilmemiş). Bu seçimi istediğiniz zaman **Ayarlar → Gizlilik ve Güvenlik → İzleme** bölümünden değiştirebilirsiniz.
+
 ### 3. Uygulama izinleri
 
 - **İnternet:** reklamların yüklenmesi için.
 - **Titreşim:** oyun içi dokunsal geri bildirim için.
-- **Reklam kimliği (AD_ID):** Google Mobile Ads SDK tarafından reklamlar için kullanılır.
+- **Reklam kimliği (Android AD_ID / iOS IDFA):** Google Mobile Ads SDK tarafından reklamlar için kullanılır. iOS'ta yalnız sizin izninizle.
 
 Oyun kamera, mikrofon, konum, kişiler veya depolama izni istemez.
 
 ### 4. Uygulama içi satın alımlar
 
-Oyunda gerçek parayla satın alım sunulması durumunda, ödemeler yalnızca **Google Play** tarafından işlenir. Kart veya ödeme bilgileriniz bize ulaşmaz.
+Gerçek parayla satın alımlar Android'de yalnızca **Google Play**, iOS'ta yalnızca **Apple App Store** tarafından işlenir. Kart veya ödeme bilgileriniz bize ulaşmaz.
 
 ### 5. Çocuklar
 
@@ -102,17 +104,19 @@ This data is collected directly by Google and is subject to Google's privacy pol
 
 **Opting out of ad personalization:** On your Android device, go to **Settings → Google → Ads** to delete or reset your advertising ID.
 
+**iPhone / iPad (iOS):** Before the advertising identifier (IDFA) is accessed, the Game shows Apple's **App Tracking Transparency** prompt. If you choose "Ask App Not to Track", your identifier is not shared; the Game works the same and you can still see (non-personalized) ads. You can change this at any time in **Settings → Privacy & Security → Tracking**.
+
 ### 3. App permissions
 
 - **Internet:** to load ads.
 - **Vibration:** for in-game haptic feedback.
-- **Advertising ID (AD_ID):** used by the Google Mobile Ads SDK for ads.
+- **Advertising ID (Android AD_ID / iOS IDFA):** used by the Google Mobile Ads SDK for ads. On iOS, only with your permission.
 
 The Game does not request camera, microphone, location, contacts or storage permissions.
 
 ### 4. In-app purchases
 
-If real-money purchases are offered in the Game, payments are processed solely by **Google Play**. We never receive your card or payment details.
+Real-money purchases are processed solely by **Google Play** on Android and by the **Apple App Store** on iOS. We never receive your card or payment details.
 
 ### 5. Children
 
