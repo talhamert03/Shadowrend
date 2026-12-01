@@ -12,6 +12,10 @@ on:
         description: "TestFlight'a yükle"
         type: boolean
         default: false
+      sim:
+        description: "iPhone simülatöründe aç + ekran görüntüsü (çökme denetimi)"
+        type: boolean
+        default: true
 
 jobs:
   ios:
@@ -81,6 +85,26 @@ jobs:
           xcodebuild -project Shadowrend.xcodeproj -scheme Shadowrend -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -60
 
+      - name: Simülatörde aç (çökme denetimi + ekran görüntüsü)
+        if: ${{ inputs.sim }}
+        run: |
+          set -x
+          cd godot/build/ios
+          xcodebuild -project Shadowrend.xcodeproj -scheme Shadowrend -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../simdd \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -5
+          APP=$(find ../simdd/Build/Products -name "Shadowrend.app" -maxdepth 3 | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];c=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(c[-1]['udid'])")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p ../simout
+          xcrun simctl launch --terminate-running-process --stdout=../simout/stdout.txt --stderr=../simout/stderr.txt "$DEV" com.alphagames.shadowrend
+          for t in 15 30 45 60; do sleep 15; xcrun simctl io "$DEV" screenshot ../simout/shot_$t.png || true; done
+          xcrun simctl spawn "$DEV" launchctl list | grep -i shadowrend && echo "UYGULAMA ÇALIŞIYOR" || echo "UYGULAMA KAPANMIŞ (çökme?)"
+          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Shadowrend"' > ../simout/syslog.txt 2>&1 || true
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i shadowrend && cp ~/Library/Logs/DiagnosticReports/*hadowrend* ../simout/ || true
+          tail -60 ../simout/stdout.txt ../simout/stderr.txt || true
+
       - name: İmzala + TestFlight
         if: ${{ inputs.upload }}
         env:
@@ -96,5 +120,6 @@ jobs:
           name: shadowrend-ios
           path: |
             godot/build/ios/*.ipa
+            godot/build/simout/
             ~/Library/Logs/gym/*.log
           if-no-files-found: ignore
