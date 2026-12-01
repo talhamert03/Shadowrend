@@ -13,9 +13,9 @@ on:
         type: boolean
         default: false
       sim:
-        description: "iPhone simülatöründe aç + ekran görüntüsü (çökme denetimi)"
+        description: "iPhone simülatöründe aç (deneysel: Godot 4.5.1 şablonunun simülatör dilimi yalnız x86_64, Apple Silicon simülatörü açmayı reddedebilir)"
         type: boolean
-        default: true
+        default: false
 
 jobs:
   ios:
