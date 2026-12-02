@@ -30,6 +30,8 @@ var preyDone := false
 var esc := {}
 var siege := {}
 var _placed := false
+var _overT := 0.0     # son dalga bitip av beklenirken geçen süre
+var _tpT := 0.0
 
 func _init(g) -> void:
 	game = g
@@ -47,6 +49,8 @@ func begin(t: String) -> void:
 	esc = {"on": false, "x": 0.0, "y": 0.0, "r": ESC_R0, "t": 0.0, "burn": 0.0}
 	siege = {"on": false, "x": 0.0, "y": 0.0, "r": SIEGE_R0, "t": 0.0, "burn": 0.0}
 	_placed = false
+	_overT = 0.0
+	_tpT = 0.0
 
 func _spot(x: float, y: float) -> Vector2:
 	var O = game.objectives
@@ -66,7 +70,7 @@ func on_wave(w: int) -> void:
 		var s := _spot(p.x, p.y - 120)
 		totem.merge({"on": true, "x": s.x, "y": s.y, "hp": TOTEM_HP, "hit": 0.0}, true)
 		g.ui.event_banner("TOTEMİ SAVUN", "Düşmanlar totemi aşındırır — yanında kal", MTYPE.defend.col)
-	if type == "hunt" and not preyDone and w >= 2 and not (prey and prey.hp > 0 and prey.prey):
+	if type == "hunt" and not preyDone and w >= 2 and not _prey_alive():
 		_spawn_prey(w == 2)
 	if type == "escape" and w >= g.msn.waves and not esc.on:
 		var a := randf() * PI * 2
@@ -75,13 +79,30 @@ func on_wave(w: int) -> void:
 		g.ui.event_banner("KAÇIŞ YOLU AÇILDI", "Halka daralıyor — çıkışa koş", MTYPE.escape.col)
 		g.audio.play("event")
 
+## av gerçekten sahada mı (havuza geri verilmiş / başka düşmana dönüşmüş nesne sayılmaz)
+func _prey_alive() -> bool:
+	if prey == null or not prey.prey or prey.hp <= 0: return false
+	var act: Array = game.enemies.pool.active
+	return prey.pi >= 0 and prey.pi < act.size() and act[prey.pi] == prey
+
 func _spawn_prey(first: bool) -> void:
 	var g = game
 	var E = g.enemies
 	var before: int = E.pool.count
 	E.spawn_one(E.weights, E.hpMul, E.dmgMul)
-	if E.pool.count == before: return
-	var e: Ent.Enemy = E.pool.active[E.pool.count - 1]
+	var e: Ent.Enemy = null
+	if E.pool.count > before:
+		e = E.pool.active[E.pool.count - 1]
+	else:
+		# sahada yer yok (düşman sınırı dolu): oyuncuya en uzak sıradan düşman ava dönüşür
+		var p = g.player
+		var bd := -1.0
+		for o in E.pool.active:
+			if o.isBoss or o.hp <= 0 or o.prey: continue
+			var d2: float = (o.x - p.x) * (o.x - p.x) + (o.y - p.y) * (o.y - p.y)
+			if d2 > bd:
+				bd = d2
+				e = o
 	if e == null: return
 	if not e.elite:
 		e.elite = true
@@ -110,6 +131,12 @@ func on_kill(e: Ent.Enemy) -> void:
 
 func can_finish() -> bool:
 	if done: return true
+	# av kaybolmuşsa (eski sürümlerde dalga sonu temizliği siliyordu) yeniden çıkar
+	if type == "hunt" and not preyDone and not _prey_alive():
+		_spawn_prey(false)
+		if not _prey_alive():
+			done = true
+			return true
 	if not over:
 		over = true
 		var g = game
@@ -121,6 +148,23 @@ func update(dt: float) -> void:
 	var g = game
 	var p = g.player
 	if not p or g.state != "playing": return
+	# son dalgada av bekleniyor: oyuncu bulamazsa av yaklaşır, en son görev kendiliğinden biter
+	if over and not done and type == "hunt":
+		_overT += dt
+		_tpT += dt
+		if not _prey_alive():
+			_spawn_prey(false)
+		elif _tpT > 40.0 and not g.in_view(prey.x, prey.y, -60):
+			var a := randf() * TAU
+			var sp := _spot(p.x + cos(a) * 320.0, p.y + sin(a) * 320.0)
+			prey.x = sp.x
+			prey.y = sp.y
+			_tpT = 20.0
+			g.ui.event_banner("AV GÖRÜNDÜ", "Kaçan elit yakınında — devir onu", MTYPE.hunt.col)
+		if _overT > 150.0 or (_overT > 20.0 and not _prey_alive()):
+			done = true
+			g.mission_complete()
+			return
 	var T := totem
 	if type == "defend" and not T.on and T.hp <= 0 and not g._dying:
 		T.on = true

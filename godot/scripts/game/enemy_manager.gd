@@ -232,11 +232,16 @@ func clear_all() -> void:
 	var i := act.size() - 1
 	while i >= 0:
 		var e: Ent.Enemy = act[i]
+		# AV görevinin kaçan eliti dalga sonunda SİLİNMEZ: silinince görev son dalgada sonsuza dek
+		# "avı bul" diye bekliyordu (oyuncu yorumu: 1-4'te 7. dalgadan sonra geçilmiyor)
+		if e.prey and e.hp > 0:
+			i -= 1
+			continue
 		if g.in_view(e.x, e.y, 40):
 			g.spawn_burst(e.x, e.y, e.color, 5, 130, 2.5, 0.4, false)
 			g.spawn_gem(e.x, e.y, maxf(1.0, JS.round_js(e.xp * 0.5)))
-		i -= 1
-	pool.release_all()
+		pool.release(e)
+		i = mini(i - 1, act.size() - 1)
 	g.pools.eBullets.release_all()
 	boss = null
 	spawning = false

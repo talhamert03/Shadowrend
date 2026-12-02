@@ -46,7 +46,69 @@ func init(t: String, mobile: bool) -> void:
 	_apply_cap()
 
 func _apply_cap() -> void:
-	Engine.max_fps = cap_fps
+	var c := cap_fps
+	for k in [thermal_cap, idle_cap]:
+		if k > 0: c = k if c <= 0 else mini(c, k)
+	Engine.max_fps = c
+
+# ═══════════ Güç / ısı (oyuncu yorumu: telefon "alev alıyor") ═══════════
+## · 90/120/144 Hz ekranlarda panel 60 Hz'e indirilir (oyun zaten 60 kare çiziyor)
+## · menüde 4 sn dokunulmazsa 30 kare (dokununca anında 60)
+## · Android ısı durumu izlenir: ORTA'da efekt + çözünürlük hafifler, AĞIR'da 30 kare; soğuyunca geri döner
+var thermal_cap := 0
+var idle_cap := 0
+var thermal_level := 0
+var _dev: Object = null
+var _last_input := 0.0
+var _therm_t := 0.0
+var _cool_t := 0.0
+
+func power_init() -> void:
+	_last_input = _now_ms()
+	if not Engine.has_singleton("ShadowDevice"): return
+	_dev = Engine.get_singleton("ShadowDevice")
+	_dev.call("set_refresh_rate", 60.0)
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch or ev is InputEventScreenDrag or ev is InputEventMouseButton or ev is InputEventKey:
+		_last_input = _now_ms()
+		if idle_cap > 0:
+			idle_cap = 0
+			_apply_cap()
+
+## her kare (oyun döngüsü): menu_idle = menüde, tören/geçiş yok
+func power_tick(dt: float, menu_idle: bool) -> void:
+	if not is_mobile: return
+	var want := 30 if (menu_idle and _now_ms() - _last_input > 4000.0) else 0
+	if want != idle_cap:
+		idle_cap = want
+		_apply_cap()
+	if _dev == null: return
+	_therm_t -= dt
+	if _therm_t > 0.0: return
+	_therm_t = 8.0
+	var st := int(_dev.call("thermal_status"))
+	var lv := 0
+	if st >= 3: lv = 2
+	elif st == 2: lv = 1
+	if lv >= thermal_level:
+		_cool_t = 0.0
+		if lv > thermal_level: _set_thermal(lv)
+	else:
+		# soğuma: 30 sn sürekli daha düşük seviye görülünce geri ver (pompalama olmasın)
+		_cool_t += 8.0
+		if _cool_t >= 30.0:
+			_cool_t = 0.0
+			_set_thermal(thermal_level - 1)
+
+func _set_thermal(lv: int) -> void:
+	thermal_level = clampi(lv, 0, 2)
+	thermal_cap = 30 if thermal_level >= 2 else 0
+	if thermal_level >= 1:
+		stress = maxf(stress, 0.67)
+		scale = minf(scale, maxf(floor_scale, 0.85))
+	_apply_cap()
+	_emit()
 
 func budget(key: String) -> int:
 	var b = BUDGETS[tier].get(key)
@@ -147,6 +209,8 @@ func _step_down() -> bool:
 	return false
 
 func _step_up() -> bool:
+	# telefon ısınmışken kalite geri yükselmez (soğuyunca _set_thermal bırakır)
+	if thermal_level >= 1: return false
 	# geri dönüşte önce netlik
 	if scale < 1:
 		var now := _now_ms()

@@ -19,6 +19,10 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.ShadowNotify"
             android:value="com.shadowrend.ads.ShadowNotify" />
+        <!-- ekran yenileme hızı + ısı durumu: Engine.get_singleton("ShadowDevice") -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.ShadowDevice"
+            android:value="com.shadowrend.ads.ShadowDevice" />
         <receiver
             android:name="com.shadowrend.ads.ShadowNotifyReceiver"
             android:exported="false" />
