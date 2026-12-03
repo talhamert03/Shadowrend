@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 W="${W:-$ROOT/apple/.work}"
 OUT="$ROOT/godot/addons/shadow_apple"
-MINIOS=15.0
+MINIOS=14.0   # Godot 4.5.1, gömdüğü framework Info.plist'ine sabit "14.0" yazıyor (ITMS-90208: ikisi eşit olmalı)
 mkdir -p "$W" "$OUT"
 cd "$W"
 
