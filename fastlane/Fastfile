@@ -75,7 +75,9 @@ platform :ios do
     end
     get_certificates(api_key: api_key, development: false, keychain_path: kc, keychain_password: "")
     sigh(api_key: api_key, app_identifier: BUNDLE, adhoc: true, force: true)
-    resign(ipa: opts[:ipa], signing_identity: "Apple Distribution",
+    ident = sh("security find-identity -v -p codesigning #{kc}")[/\b([0-9A-F]{40})\b\s+"Apple Distribution/, 1]
+    UI.user_error!("imza kimliği bulunamadı") unless ident
+    resign(ipa: opts[:ipa], signing_identity: ident,
            provisioning_profile: lane_context[SharedValues::SIGH_PROFILE_PATH])
   end
 end
