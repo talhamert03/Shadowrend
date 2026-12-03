@@ -555,7 +555,9 @@ func _ice_shards(g, x: float, y: float, sd: float) -> void:
 # ═══════════ İSABET KATMANI ═══════════
 
 ## @param t 0 sıradan · 1 kritik · 2 ağır (patlama/ölüm)
+static var _clean := OS.get_cmdline_user_args().has("clean=1")
 func spawn_hit(x: float, y: float, ang: float, t: int, cr := 1.0, cg := 0.92, cb := 0.76) -> void:
+	if _clean and t <= 1: return     # geliştirici: mağaza görseli (vuruş yıldızları gizli)
 	if t == 0 and Quality.stress > 0.7: return
 	var b := Quality.budget("impacts")
 	var cap := mini(_imps.size() - 3, b if b else _imps.size())

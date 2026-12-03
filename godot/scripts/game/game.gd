@@ -1752,7 +1752,10 @@ func punch(amount: float) -> void:
 	_punchA = minf(0.09, maxf(zoomP, amount))
 	_punchT = 0
 
+## geliştirici: clean=1 — mağaza görselleri için hasar sayıları ve vuruş yıldızları gizlenir
+static var _clean := OS.get_cmdline_user_args().has("clean=1")
 func spawn_text(x: float, y: float, s: String, color, size: float, crit: bool = false, ang = null):
+	if _clean and s.is_valid_int(): return pools.texts.take().setup(x, y, "", color, size, crit, ang, 0.001)
 	if I18n.lang != "tr" and RegEx.create_from_string("[A-ZÇĞİÖŞÜ]{2}").search(s): s = I18n.t(s)
 	if _bigTxt: size *= 1.22
 	return pools.texts.take().setup(x, y, s, color, size, crit, ang, D.FX.floatTextLife)
