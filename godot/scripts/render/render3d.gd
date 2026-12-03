@@ -1236,8 +1236,8 @@ func prepare_battle_async(floor_id: String) -> void:
 func spawn_hit(x: float, y: float, ang: float, t: int, cr := 1.0, cg := 0.92, cb := 0.76) -> void: fx.spawn_hit(x, y, ang, t, cr, cg, cb)
 static var _clean := OS.get_cmdline_user_args().has("clean=1")
 func spawn_death(x: float, y: float, ang: float, col: Color, big: bool) -> void:
-	if death and not (_clean and not big): death.spawn(x, y, ang, col, big)   # clean=1: sıradan ölüm patlaması yok (mağaza görseli)
-func spawn_pow(x: float, y: float) -> void: if death: death.pow_spark(x, y)
+	if death and not _clean: death.spawn(x, y, ang, col, big)   # clean=1: ölüm patlaması yok (mağaza görseli)
+func spawn_pow(x: float, y: float) -> void: if death and not _clean: death.pow_spark(x, y)
 func spawn_cast(x: float, y: float, cr: float, cg: float, cb: float) -> void: fx.spawn_cast(x, y, cr, cg, cb)
 func spawn_flame_impact(x: float, y: float, ang: float, sc := 1.0) -> void: fx.spawn_flame_impact(x, y, ang, sc)
 func spawn_judgement(x: float, y: float) -> void: wpn.spawn_judgement(x, y)

@@ -1755,7 +1755,7 @@ func punch(amount: float) -> void:
 ## geliştirici: clean=1 — mağaza görselleri için hasar sayıları ve vuruş yıldızları gizlenir
 static var _clean := OS.get_cmdline_user_args().has("clean=1")
 func spawn_text(x: float, y: float, s: String, color, size: float, crit: bool = false, ang = null):
-	if _clean and s.is_valid_int(): return pools.texts.take().setup(x, y, "", color, size, crit, ang, 0.001)
+	if _clean and (s.is_valid_int() or s.begins_with("SEVİYE") or s.begins_with("+")): return pools.texts.take().setup(x, y, "", color, size, crit, ang, 0.001)
 	if I18n.lang != "tr" and RegEx.create_from_string("[A-ZÇĞİÖŞÜ]{2}").search(s): s = I18n.t(s)
 	if _bigTxt: size *= 1.22
 	return pools.texts.take().setup(x, y, s, color, size, crit, ang, D.FX.floatTextLife)
@@ -2091,7 +2091,7 @@ func update(dt: float) -> void:
 		viewT = cam.y - h / 2; viewB = cam.y + h / 2
 	if player.pendingLevels > 0 and _lvDelay <= 0:
 		_lvDelay = 0.9
-		ui.banner("SEVİYE " + str(player.level), "")
+		if not _clean: ui.banner("SEVİYE " + str(player.level), "")
 		_level_rise()
 	if _lvDelay > 0:
 		_lvDelay -= dt
