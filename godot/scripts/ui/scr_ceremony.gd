@@ -82,6 +82,8 @@ var _sum_cards: Array = []
 var _left := 0
 var _badge_pop := -1.0
 
+var _home_i := -1
+
 func _init(game) -> void:
 	super(game)
 	name = "Ceremony"
@@ -192,6 +194,12 @@ func play(t: String, s: int, cb: Callable, given: Array = []) -> void:
 	_build()
 	_menu_vis = g.ui.menu.visible
 	g.ui.menu.visible = false
+	# dokunuşları ilk tören alsın: _input ağaçta sondan başa dağıtılır; arkadaki bir ekranda
+	# takılı kalmış hareket (iOS'ta kaybolan bırakış) sandığa dokunmayı yutmasın
+	if get_parent():
+		_home_i = get_index()
+		get_parent().move_child(self, -1)
+	_reset_gesture()
 	S = {"phase": "drop", "t": 0.0, "k": 0.0, "landed": false, "sq": 0.0, "shake": 0.0, "open": 0.0, "punch": 0.0}
 	visible = true
 	g.audio.play("throw")
@@ -1311,6 +1319,10 @@ func _step_summary(dt: float) -> void:
 func _finish() -> void:
 	if UITex.rec == "_cer": UITex.rec = ""
 	visible = false
+	# ağaçtaki yerine dön (sonraki kutlama katmanları yine törenin üstünde çizilsin)
+	if _home_i >= 0 and get_parent():
+		get_parent().move_child(self, mini(_home_i, get_parent().get_child_count() - 1))
+		_home_i = -1
 	position = Vector2.ZERO
 	if _menu_vis: g.ui.menu.visible = true
 	if not _forced: g.chests.apply_rewards(rewards)

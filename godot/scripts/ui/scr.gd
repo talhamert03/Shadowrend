@@ -246,6 +246,7 @@ func _swipe_end(_dx: float, _vel: float) -> void: pass
 # ölçülen hız oynak olur).
 const SLOP := 9.0
 var _gid := -1
+var _gt := 0                 # hareketin başladığı an (ms) — kayıp bırakış tespiti
 var _g0 := Vector2.ZERO
 var _mode := ""              # "" · "swipe" · "scroll"
 var _samples: Array = []     # [[usec, Vector2]]
@@ -262,7 +263,10 @@ func _reset_gesture() -> void:
 
 func _notification(what: int) -> void:
 	# gizlenirken yarım kalan hareket bırakılır (bırakış olayı bu ekrana hiç gelmeyebilir)
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() and _gid >= 0:
+	# iOS sistem penceresi (bildirim izni, ATT, reklam) dokunuş sürerken açılırsa bırakış hiç gelmez:
+	# odak kaybında yarım hareket bırakılır, yoksa ekran "basılı parmak" sanıp her dokunuşu yutar
+	var lost := what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED
+	if (lost or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree())) and _gid >= 0:
 		var was_sw := _mode == "swipe"
 		_reset_gesture()
 		if was_sw: _swipe_end(0.0, 0.0)
@@ -314,8 +318,14 @@ func _input(ev: InputEvent) -> void:
 			# başka parmak etkinken ikinci dokunuş yok sayılır; aynı kimlikle yeni basış →
 			# önceki bırakış kaybolmuş, hareket sıfırlanır
 			if _gid >= 0 and st.index != _gid:
-				if modal: get_viewport().set_input_as_handled()
-				return
+				# önceki parmağın bırakışı kaybolmuşsa (1,5 sn'den eski hareket) ekran kilitli kalmasın
+				if Time.get_ticks_msec() - _gt > 1500:
+					var was_sw0 := _mode == "swipe"
+					_reset_gesture()
+					if was_sw0: _swipe_end(0.0, 0.0)
+				else:
+					if modal: get_viewport().set_input_as_handled()
+					return
 			if _gid >= 0:
 				var was_sw := _mode == "swipe"
 				_reset_gesture()
@@ -332,6 +342,7 @@ func _input(ev: InputEvent) -> void:
 
 func _press_at(id: int, pos: Vector2) -> void:
 	_gid = id
+	_gt = Time.get_ticks_msec()
 	_g0 = pos
 	_mode = ""
 	_samples.clear()

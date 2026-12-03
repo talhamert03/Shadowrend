@@ -43,7 +43,11 @@ func ask_permission(force := false) -> void:
 	if not _p or not enabled(): return
 	if not force and str(Store.get_item(ASKED_KEY, "0")) == "1": return
 	Store.set_item(ASKED_KEY, "1")
-	_p.call("request_permission")
+	# dokunuş bitsin, sonra sistem penceresi açılsın (iOS: pencere dokunuş sırasında açılırsa
+	# bırakış olayı oyuna hiç ulaşmaz)
+	var tr := Engine.get_main_loop() as SceneTree
+	if tr: tr.create_timer(0.6).timeout.connect(func(): if _p: _p.call("request_permission"))
+	else: _p.call("request_permission")
 
 func _en() -> bool: return I18n.lang == "en"
 
