@@ -1755,7 +1755,7 @@ func punch(amount: float) -> void:
 ## geliştirici: clean=1 — mağaza görselleri için hasar sayıları ve vuruş yıldızları gizlenir
 static var _clean := OS.get_cmdline_user_args().has("clean=1")
 func spawn_text(x: float, y: float, s: String, color, size: float, crit: bool = false, ang = null):
-	if _clean and (s.is_valid_int() or s.begins_with("SEVİYE") or s.begins_with("+")): return pools.texts.take().setup(x, y, "", color, size, crit, ang, 0.001)
+	if _clean: return pools.texts.take().setup(x, y, "", color, size, crit, ang, 0.001)
 	if I18n.lang != "tr" and RegEx.create_from_string("[A-ZÇĞİÖŞÜ]{2}").search(s): s = I18n.t(s)
 	if _bigTxt: size *= 1.22
 	return pools.texts.take().setup(x, y, s, color, size, crit, ang, D.FX.floatTextLife)
@@ -1825,7 +1825,7 @@ func fx_muzzle(x: float, y: float, angle: float, color = null) -> void:
 
 func spawn_gem(x: float, y: float, value: float) -> void:
 	var g: Pool = pools.gems
-	if g.count > 380:
+	if g.count > 380 or _clean:   # clean=1: ruhlar sahnede birikmez (mağaza görseli)
 		var xm: float = JS.num(msn, "xpMul", 1.0)
 		var gm: float = JS.num(msn, "gemMul", 1.0)
 		player.collect_gem(value * gm, value * xm)
