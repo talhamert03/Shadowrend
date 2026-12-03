@@ -56,4 +56,26 @@ platform :ios do
     )
     upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
   end
+  # Ad Hoc: mevcut (Apple'a yüklenmiş) IPA'yı yalnız kayıtlı cihaz(lar) için yeniden imzalar; Apple'a bir şey yüklenmez
+  lane :adhoc do |opts|
+    setup_ci
+    kc = File.expand_path("~/Library/Keychains/fastlane_tmp_keychain-db")
+    %w[AppleWWDRCAG3 AppleWWDRCAG6].each do |n|
+      sh("curl -fsSL -o /tmp/#{n}.cer https://www.apple.com/certificateauthority/#{n}.cer && " \
+         "security import /tmp/#{n}.cer -k #{kc} -T /usr/bin/codesign || true")
+    end
+    api_key = app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"],
+                                        key_content: ENV["ASC_KEY_P8"], in_house: false)
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: api_key)
+    Spaceship::ConnectAPI::Certificate.all.each do |c|
+      next unless c.certificate_type.to_s.include?("DISTRIBUTION")
+      c.delete!
+    rescue StandardError => e
+      UI.important("sertifika silinemedi: #{e}")
+    end
+    get_certificates(api_key: api_key, development: false, keychain_path: kc, keychain_password: "")
+    sigh(api_key: api_key, app_identifier: BUNDLE, adhoc: true, force: true)
+    resign(ipa: opts[:ipa], signing_identity: "Apple Distribution",
+           provisioning_profile: lane_context[SharedValues::SIGH_PROFILE_PATH])
+  end
 end
