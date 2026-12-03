@@ -247,6 +247,8 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.visible = false
 	add_child(root)
+	# geliştirici: clean=1 — mağaza görseli çekiminde savaş göstergeleri görünmez (afişler kalır)
+	if OS.get_cmdline_user_args().has("clean=1"): root.modulate = Color(1, 1, 1, 0)
 	# kabus perdesi (html.nm-run #hud::after, z −1)
 	nmVeil = _radial(root, Color(0, 0, 0, 0), 0.55, Color(90 / 255.0, 6 / 255.0, 20 / 255.0, 0.42), 1.0, Vector2(0.5, 0.45), Vector2(1.3, 1.0))
 	nmVeil.visible = false
