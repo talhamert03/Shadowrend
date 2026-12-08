@@ -38,15 +38,15 @@ UP=lambda s:[0,6,0,180,0,0,s]
 SW=[-3.5,3.8,3.5,0,45,0,0.55]; HV=[-3.5,3.8,3.5,0,45,0,0.6]
 H={ # idle, attacks, extra
 'savasci':('Idle',['RHS','CS'],{'handWeapon':'pala','handXf':[-3.5,3.8,3.5,0,45,0,0.7],'handRest':[165, 8, 0, 0]}),
-'kralice':('Combat_Stance',['RHS','CS'],{'handWeapon':'tackilic','handXf':SW}),
-'sovalye':('Combat_Stance',['RHS','CS'],{'handWeapon':'yemin','handXf':SW}),
-'ejder':('Combat_Stance',['RHS','CS'],{'handWeapon':'ejderkilic','handXf':SW}),
+'kralice':('Idle_9',['RHS','CS'],{'handWeapon':'tackilic','handXf':SW,'handRest':[170, 6, 0, 0]}),
+'sovalye':('Idle_9',['RHS','CS'],{'handWeapon':'yemin','handXf':SW,'handRest':[170, 6, 0, 0]}),
+'ejder':('Idle',['RHS','CS'],{'handWeapon':'ejderkilic','handXf':SW,'handRest':[168, 6, 0, 0]}),
 'cellat':('Idle',['HHS','RHS'],{'handWeapon':'satir','handXf':HV,'handRest':[160, 8, 0, 0]}),
 'demirhan':('Idle',['HHS','CUS'],{'handWeapon':'cekic','handXf':HV,'handRest':[168, 6, 0, 0]}),
 'baltaci':('Idle',['HHS','CUS'],{'handWeapon':'balta','handXf':HV,'handRest':[165, 6, 0, 0]}),
 'mezarci':('Idle',['HHS','CS'],{'handWeapon':'kurek','handXf':HV,'handRest':[168, 4, 0, 0]}),
 'tirpanci':('Idle',['RS1','RS2','HHS'],{'handWeapon':'tirpan','handXf':[-15,3.8,15,0,45,0,0.85],'handRest':[8, 6, 0, 0]}),
-'mizrakci':('Combat_Stance',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85]}),
+'mizrakci':('Idle_9',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85],'handRest':[6, 6, 0, 0]}),
 'kamci':('Idle_9',['RHS','CUS'],{'handWeapon':'kamci','handXf':[0,6,0,180,0,0,1.5]}),
 'okcu':('Idle_9',['ARC','ARCq'],{'handWeapon':'yay','handSide':'L','srcBone':'LeftHand','handXf':[0,4,5,90,0,0,1]}),
 'avci':('Idle_9',['AIM'],{'handWeapon':'arbalet','handXf':[0,6,0,90,0,0,0.6],'handSide':'L','srcBone':'LeftHand'}),
@@ -93,7 +93,7 @@ for h,(idle,atks,extra) in H.items():
     for k in ['handWeapon','handXf','keepFloat','handThrow','handSide','srcBone','handModel','handUpright','handRest','handOut']: d.pop(k,None)
     d.update(extra)
     an=old.get('anims',{}) if isinstance(old.get('anims'),dict) else {}
-    na={k:an[k] for k in ['legAmp','leanAmp','armAmp','runRate','headFix'] if k in an}
+    na={k:an[k] for k in ['legAmp','leanAmp','armAmp','armMax','runRate','headFix'] if k in an}
     if h in ROBE:
         na['legAmp']=0.4; na['leanAmp']=0.55; na['armAmp']=0.5
     na.update({'idle':idle,'run':'Run_02','attacks':[T[a] for a in atks]})
