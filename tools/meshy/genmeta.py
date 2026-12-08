@@ -37,27 +37,27 @@ GUN=[0,5,2,-90,0,0,0.6]
 UP=lambda s:[0,6,0,180,0,0,s]
 SW=[-3.5,3.8,3.5,0,45,0,0.55]; HV=[-3.5,3.8,3.5,0,45,0,0.6]
 H={ # idle, attacks, extra
-'savasci':('Combat_Stance',['RHS','CS'],{'handWeapon':'pala','handXf':[-3.5,3.8,3.5,0,45,0,0.7]}),
+'savasci':('Idle',['RHS','CS'],{'handWeapon':'pala','handXf':[-3.5,3.8,3.5,0,45,0,0.7],'handRest':[165, 8, 0, 0]}),
 'kralice':('Combat_Stance',['RHS','CS'],{'handWeapon':'tackilic','handXf':SW}),
 'sovalye':('Combat_Stance',['RHS','CS'],{'handWeapon':'yemin','handXf':SW}),
 'ejder':('Combat_Stance',['RHS','CS'],{'handWeapon':'ejderkilic','handXf':SW}),
-'cellat':('Combat_Stance',['HHS','RHS'],{'handWeapon':'satir','handXf':HV}),
-'demirhan':('Combat_Stance',['HHS','CUS'],{'handWeapon':'cekic','handXf':HV}),
-'baltaci':('Combat_Stance',['HHS','CUS'],{'handWeapon':'balta','handXf':HV}),
-'mezarci':('Combat_Stance',['HHS','CS'],{'handWeapon':'kurek','handXf':HV}),
-'tirpanci':('Combat_Stance',['RS1','RS2','HHS'],{'handWeapon':'tirpan','handXf':[-15,3.8,15,0,45,0,0.85]}),
+'cellat':('Idle',['HHS','RHS'],{'handWeapon':'satir','handXf':HV,'handRest':[160, 8, 0, 0]}),
+'demirhan':('Idle',['HHS','CUS'],{'handWeapon':'cekic','handXf':HV,'handRest':[168, 6, 0, 0]}),
+'baltaci':('Idle',['HHS','CUS'],{'handWeapon':'balta','handXf':HV,'handRest':[165, 6, 0, 0]}),
+'mezarci':('Idle',['HHS','CS'],{'handWeapon':'kurek','handXf':HV,'handRest':[168, 4, 0, 0]}),
+'tirpanci':('Idle',['RS1','RS2','HHS'],{'handWeapon':'tirpan','handXf':[-15,3.8,15,0,45,0,0.85],'handRest':[8, 6, 0, 0]}),
 'mizrakci':('Combat_Stance',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85]}),
 'kamci':('Idle_9',['RHS','CUS'],{'handWeapon':'kamci','handXf':[0,6,0,180,0,0,1.5]}),
 'okcu':('Idle_9',['ARC','ARCq'],{'handWeapon':'yay','handSide':'L','srcBone':'LeftHand','handXf':[0,4,5,90,0,0,1]}),
 'avci':('Idle_9',['AIM'],{'handWeapon':'arbalet','handXf':[0,6,0,90,0,0,0.6],'handSide':'L','srcBone':'LeftHand'}),
 'sapanci':('Idle_9',['SL','OST'],{'handWeapon':'sapan','handXf':[0,6,0,-90,0,0,1],'handSide':'L','srcBone':'LeftHand'}),
-'bumerang':('Idle_9',['OST','BP'],{'handWeapon':'bumerang','handXf':[0,6,0,180,0,0,1],'handThrow':True}),
+'bumerang':('Idle_9',['OST','BP'],{'handWeapon':'bumerang','handModel':'bumerang_el','handXf':[0,5,0,0,0,0,0.65],'handUpright':True,'handThrow':True}),
 'barutcu':('Idle_9',['CQD','DSL'],{'handWeapon':'barut','handXf':[0,5,2,-90,0,0,0.6]}),
 'korsan':('Idle_9',['C4','DSL'],{'handWeapon':'topatar','handModel':'barut','handXf':[0,5,2,-90,0,0,0.6]}),
 'simyaci':('Idle_9',['OST','GTD'],{'handWeapon':'iksir','handXf':[0,6,0,180,0,0,0.6],'handThrow':True}),
-'tuzakci':('Idle_9',['GTD','OST'],{'handWeapon':'tuzak','handXf':[0,6,0,180,0,0,0.8],'handThrow':True}),
-'zincirci':('Idle_9',['OST','BP'],{'handWeapon':'zincir','handXf':[0,6,0,180,0,0,1],'handThrow':True}),
-'falci':('Idle_9',['C4','DSL'],{'handWeapon':'tarot','handXf':[0,6,0,180,0,0,0.75],'handSide':'L','srcBone':'LeftHand'}),
+'tuzakci':('Idle_9',['GTD','OST'],{'handWeapon':'tuzak','handModel':'tuzak_el','handXf':[0,5,0,0,0,0,0.7],'handUpright':True,'handOut':0,'handThrow':True}),
+'zincirci':('Idle_9',['OST','BP'],{'handWeapon':'zincir','handModel':'zincir_el','handXf':[0,5,0,0,0,0,1.15],'handUpright':True,'handThrow':True}),
+'falci':('Idle_9',['C4','DSL'],{'handWeapon':'tarot','handModel':'tarot_el','handXf':[0,5,0,0,0,0,1.2],'handUpright':True,'handSide':'L','srcBone':'LeftHand'}),
 'gulcadi':('Idle_9',['C4','C7'],{'handWeapon':'gul','handXf':[0,5,0,0,0,0,0.55],'handUpright':True}),
 'gokalev':('Idle_9',['C7','CSC'],{}),
 'fenerci':('Idle_9',['C3','C4'],{'handWeapon':'fener','handXf':[0,6,0,180,0,0,0.8],'handSide':'L','srcBone':'LeftHand'}),
@@ -90,7 +90,7 @@ for h,(idle,atks,extra) in H.items():
     d['height']=ht; d['baseScale']=ht/1.8
     hx,hz=probe[h]; d['rigPos']=[round(-hx,4),0.0,round(-hz,4)]
     d['topY']=round(ht-0.5,1); d['src']='meshy'; d['hasBones']=True; d['poseClip']=idle
-    for k in ['handWeapon','handXf','keepFloat','handThrow','handSide','srcBone','handModel','handUpright']: d.pop(k,None)
+    for k in ['handWeapon','handXf','keepFloat','handThrow','handSide','srcBone','handModel','handUpright','handRest','handOut']: d.pop(k,None)
     d.update(extra)
     an=old.get('anims',{}) if isinstance(old.get('anims'),dict) else {}
     na={k:an[k] for k in ['legAmp','leanAmp','armAmp','runRate','headFix'] if k in an}

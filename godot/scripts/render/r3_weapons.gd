@@ -114,6 +114,8 @@ func on_character(_id: String, md) -> void:
 	_handUpright = md != null and bool(md.get("handUpright", false))
 	_handSc = 0.0
 	_handOut = float(md.get("handOut", 0.0)) if md != null else 0.0
+	_handRest = md.get("handRest", []) if md != null and md.get("handRest") is Array else []
+	_restW = 1.0; _restLocal = Transform3D(); _restHas = false
 	handR = null; handL = null; handSrc = null; _swHand = false
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
@@ -156,6 +158,10 @@ var _keepFloat := false
 var _handUpright := false     # handUpright: eşya avuçta dünya-dik tutulur (gül, kafatası, totem…) — el kemiğinin yönünden bağımsız
 var _handSc := 0.0
 var _handOut := 0.0            # handOut: eşya merkezi kalça ekseninden en az bu kadar (dünya birimi) dışarıda tutulur — bacağa/gövdeye girmez
+var _handRest: Array = []      # handRest [dışa°, öne°, kaydırma, yön°]: saldırı yokken ağır silah dünya-dik (hafif dışa/öne eğik) taşınır,
+var _restW := 1.0              # saldırıda kemiğe bağlı savrulur; arada yumuşak geçiş (kürek, tırpan, balta…)
+var _restLocal := Transform3D()
+var _restHas := false
 var _handThrow := false        # atışta eldeki silah elden çıkar, kısa süre sonra yeniden belirir (bumerang, iksir…)
 var _swHand := false
 var handR: Node3D
@@ -205,9 +211,9 @@ func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
 			_swHand = true
 		else:
 			var mid := str(md.get("handModel", _handId))
-			var m: Node3D = _build_trap_hand() if mid == "tuzak_el" else (_build_staff() if mid == "kazan" else (_build_prism() if mid == "prizma" else (_build_proc(mid) if PROC_WEAPONS.has(mid) else _wscene(mid))))
+			var m: Node3D = _build_hand_item(mid)
 			if m == null: continue
-			if not PROC_WEAPONS.has(mid) and not mid in ["prizma", "tuzak_el"]:
+			if not PROC_WEAPONS.has(mid) and not HAND_ITEMS.has(mid) and mid != "prizma":
 				Shd.convert_tree(m, {"rim": true, "metal": 0.22, "rough": 0.44, "emissive": Color("#120e0a"), "emissive_k": 1.0, "keep_emap": false})
 			h.add_child(m)
 		if sd == 1 or handR == null: handR = h
@@ -234,6 +240,44 @@ func _upright(h: Node3D) -> void:
 				v = v / d if d > 0.01 else Vector3(f.z, 0.0, -f.x).normalized()
 				p += v * (_handOut - d)
 	m.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * _handSc), p)
+
+## dinlenme duruşu: saldırı yokken silahın uzun ekseni (+X) el konumundan y yönüne (dikten dışa a°, öne b°;
+## a>90 → baş aşağı) durur, saldırı başlayınca
+## kemik dönüşüne kısa sürede geçer, bitince yavaşça dikleşir → sap gövdeye/bacağa girmez, yatay savrulmaz
+func _rest_pose(h: Node3D, dt: float) -> void:
+	if h.get_child_count() == 0: return
+	var m: Node3D = h.get_child(0)
+	if not _restHas:
+		_restLocal = m.transform; _restHas = true
+	m.transform = _restLocal
+	var hs = r3.heroSet if r3 else null
+	var atk: bool = hs != null and hs.throwT >= 0.0
+	_restW = move_toward(_restW, 0.0 if atk else 1.0, dt / (0.12 if atk else 0.4))
+	if _restW <= 0.001: return
+	var sk := h.get_parent().get_parent() as Node3D
+	var f: Vector3 = sk.global_transform.basis.z if sk else Vector3.BACK
+	f.y = 0.0
+	f = f.normalized() if f.length_squared() > 1e-6 else Vector3.BACK
+	var bg := m.global_transform
+	var sc := bg.basis.get_scale().x
+	var hp := h.global_position
+	var out := Vector3(f.z, 0.0, -f.x)
+	var skel := sk as Skeleton3D
+	if skel:
+		var hb := skel.find_bone("Hips")
+		if hb >= 0:
+			var c: Vector3 = skel.global_transform * skel.get_bone_global_pose(hb).origin
+			var v := Vector3(hp.x - c.x, 0.0, hp.z - c.z)
+			v -= f * v.dot(f)
+			if v.length_squared() > 1e-4: out = v.normalized()
+	var a := deg_to_rad(float(_handRest[0])); var b := deg_to_rad(float(_handRest[1]))
+	var y := (Vector3.UP * cos(a) * cos(b) + out * sin(a) + f * sin(b)).normalized()
+	var z := f.rotated(y, deg_to_rad(float(_handRest[3]) if _handRest.size() > 3 else 0.0))
+	z = (z - y * z.dot(y)).normalized()
+	var B := Basis(y, z.cross(y), z)   # silah düzeni: sap orijinde, uzun eksen +X → y yönüne
+	var rest := Transform3D(B.scaled(Vector3.ONE * sc), hp + y * float(_handRest[2]) * sc)
+	var w := _restW * _restW * (3.0 - 2.0 * _restW)
+	m.global_transform = bg.interpolate_with(rest, w)
 
 ## tek hilal hançer: kavisli bıçak (iç kavis ele dönük), ortasından çıkan kısa sap, sapın başında ay taşı
 func _build_hand_crescent() -> Node3D:
@@ -270,9 +314,13 @@ func _update_hand(g, dt: float) -> void:
 				W.bowPos = Vector2(sp.x, sp.z); W.bowAim = aim
 			else:
 				W.slingPos = Vector2(sp.x, sp.z); W.slingAim = aim
-	if handR == null or not is_instance_valid(handR) or _swHand: return
+	if handR == null or not is_instance_valid(handR): return
+	if _swHand:
+		if _handRest.size() >= 3: _rest_pose(handR, dt)
+		return
 	var show: bool = W.lvl(_handId) > 0
 	if _handUpright and show: _upright(handR)
+	elif _handRest.size() >= 3 and show: _rest_pose(handR, dt)
 	handR.visible = show
 	if handL and is_instance_valid(handL): handL.visible = show
 	if not show or not (_handId == "hilal" or _handThrow): return
@@ -876,6 +924,71 @@ func _build_raven_idol() -> Node3D:
 		var m := Render3D.mesh_node(Geo.extrude(fp, 0.6), feather, orbit)
 		m.transform = Transform3D(Basis(Vector3(0, 1, 0), an) * Basis(Vector3(0, 0, 1), 0.3), Vector3(cos(an) * 14.0, 0, sin(an) * 14.0))
 	return root
+
+## ele özel eşyalar (süzülen sürümleri elde orantısız duruyordu): orijin = avuç, +Y yukarı, +Z kahramanın önü
+const HAND_ITEMS := ["tuzak_el", "tarot_el", "zincir_el", "bumerang_el"]
+func _build_hand_item(mid: String) -> Node3D:
+	match mid:
+		"tuzak_el": return _build_trap_hand()
+		"tarot_el": return _build_tarot_hand()
+		"zincir_el": return _build_chain_hand()
+		"bumerang_el": return _build_boomerang_hand()
+		"kazan": return _build_staff()
+		"prizma": return _build_prism()
+	return _build_proc(mid) if PROC_WEAPONS.has(mid) else _wscene(mid)
+
+## ELDE TAROT (Falcı): parmak uçlarında yelpaze açılmış üç kart — mor sırt, altın çerçeve, ortada
+## parlayan göz/ay/yıldız simgesi; kartlar avuçtaki ortak köşeden açılır, yüzleri öne bakar
+func _build_tarot_hand() -> Node3D:
+	var root := Node3D.new()
+	var face := _pmat("#2a1240", "#6a2aa0", 0.6, 0.55, 0.1, Color(0.06, 0.02, 0.09), 1.0)
+	var gold := _pmat("#f0c860", "#8a5a10", 0.9, 0.28, 0.85, Color(0.12, 0.07, 0.02), 0.9)
+	var cols := ["#7fd8ff", "#ffd86a", "#ff7ab8"]
+	for i in 3:
+		var card := Node3D.new()
+		root.add_child(card)
+		card.transform = Transform3D(Basis(Vector3(0, 0, 1), (1 - i) * 0.38), Vector3((i - 1) * 0.5, 0.0, i * 0.35))
+		var body := Node3D.new(); card.add_child(body); body.position = Vector3(0, 4.6, 0)
+		Render3D.mesh_node(Geo.box(5.4, 8.6, 0.35), gold, body)
+		Render3D.mesh_node(Geo.box(4.6, 7.8, 0.45), face, body)
+		var sym := Shd.lit({"color": Color(cols[i]), "emissive": Color(cols[i]), "emissive_k": 2.6, "roughness": 0.2, "rim": false})
+		Render3D.mesh_node(Geo.torus(1.3, 0.28, 5, 14), gold, body).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3(0, 0.4, 0.3))
+		Render3D.mesh_node(Geo.icosahedron(0.85), sym, body).position = Vector3(0, 0.4, 0.45)
+		for sd in [-1.0, 1.0]:
+			Render3D.mesh_node(Geo.icosahedron(0.38), sym, body).position = Vector3(0, sd * 2.9, 0.4)
+	return root
+
+## ELDE ZİNCİR KANCASI (Zincirci): avuçtaki sargılı kabzadan sarkan dövme zincir ve ucunda ağır kanca —
+## kanca kahramanın önüne kıvrılır (XY düzlemi değil YZ: bacağa ince profil)
+func _build_chain_hand() -> Node3D:
+	var root := Node3D.new()
+	var iron := _pmat("#7a746e", "#2a1a10", 0.3, 0.34, 0.85, Color(0.05, 0.04, 0.03))
+	var dark := _pmat("#3e3a38", "#0a0806", 0.1, 0.5, 0.7, Color(0.03, 0.03, 0.03), 1.0)
+	var rust := _pmat("#8a5a3a", "#3a1a08", 0.4, 0.6, 0.5, Color(0.08, 0.04, 0.02), 1.0)
+	var glow := Shd.lit({"color": Color("#ffb070"), "emissive": Color("#ff5a1a"), "emissive_k": 2.2, "roughness": 0.3, "rim": false})
+	var side := Basis(Vector3(0, 0, 1), PI / 2)
+	Render3D.mesh_node(Geo.cylinder(0.95, 0.95, 5.0, 8), rust, root).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)
+	for k in 6:
+		var lk := Render3D.mesh_node(Geo.torus(1.25, 0.42, 5, 10), dark, root)
+		lk.transform = Transform3D(Basis(Vector3(0, 1, 0), PI / 2 if k % 2 else 0.0) * side, Vector3(0, -2.0 - k * 2.05, 0))
+	var c := Vector3(0, -14.5, 0)
+	Render3D.mesh_node(Geo.torus(1.6, 0.6, 6, 12), iron, root).transform = Transform3D(side, c)
+	Render3D.mesh_node(Geo.cylinder(1.1, 1.3, 7.0, 8), iron, root).position = c + Vector3(0, -4.6, 0)
+	# kıvrık uç: alt uçtan öne ve yukarı dönen yay + sivri uç (YZ düzleminde)
+	Render3D.mesh_node(Geo.torus(3.4, 1.1, 7, 16, PI * 1.1), iron, root).transform = Transform3D(Basis(Vector3(0, 1, 0), -PI / 2) * Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), PI), c + Vector3(0, -8.0, 3.4))
+	Render3D.mesh_node(Geo.cone(1.15, 3.8, 6), iron, root).transform = Transform3D(Basis(Vector3(1, 0, 0), -0.35), c + Vector3(0, -5.4, 6.9))
+	Render3D.mesh_node(Geo.sphere(0.8, 8, 6), glow, root).position = c + Vector3(0.9, -4.6, 0)
+	return root
+
+## ELDE BUMERANG: bir ucundan tutulan, dik duran (kahramanın yanında aşağı sarkan) bumerang
+func _build_boomerang_hand() -> Node3D:
+	var b := _build_boomerang()
+	var inner: Node3D = b.get_child(0)
+	# düz (XZ) duran modeli dik düzleme (XY) çevir, sol ucunu avuca al, diğer ucu aşağı baksın
+	inner.transform = Transform3D(Basis(Vector3(0, 0, 1), -PI / 2) * Basis(Vector3(1, 0, 0), PI / 2).scaled(Vector3.ONE * 0.8), Vector3.ZERO)
+	var tip := inner.transform * Vector3(-21.0, 0.0, 9.0)
+	inner.position -= tip
+	return b
 
 ## ELDE AYI KAPANI (Tuzakçı): avuçtaki kulp halkasından sarkan kısa zincir ve altında kapalı,
 ## kenarı kahramana dönük dişli kapan (YZ düzleminde; bacağa ince profil verir). Orijin = avuç.
