@@ -575,55 +575,16 @@
    "file": "heroes/gecedans.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
-   "rigPos": [
-    -0.0002,
-    0.0,
-    0.0464
-   ],
+   "rigPos": [-0.0002, 0.0, 0.0464],
    "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
    "walkRate": 1,
-   "floatingWeapon": "hilal",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
-    ]
-   }
+   "poseClip": "Combat_Stance",
+   "handWeapon": "hilal",
+   "handXf": [0, 5, 1, 0, 0, 0, 0.72],
+   "anims": {"idle": "Combat_Stance", "run": "Run_02", "runRate": 1.0, "throw": {"clip": "Female_Crouch_Pick_Throw_Forward", "from": 1.98, "to": 2.85, "release": 2.43, "step": 0.5}}
   },
   "ejder": {
    "file": "heroes/ejder.glb",

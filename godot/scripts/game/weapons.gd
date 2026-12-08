@@ -92,6 +92,8 @@ var zoneT := 2.0
 var boltT := 3.0
 var bombT := 1.6
 var gunT := {}
+## silah başına tetik sayacı (çizici: elde tutulan silahın atış animasyonunu başlatır)
+var gunCount := {}
 
 var simsekT := 0.4
 var simsekPos := Vector2.ZERO
@@ -719,6 +721,7 @@ func update_gun(id: String, dt: float) -> void:
 	gunT[id] = Wd.cooldown[L] * p.atkMult
 	var aimAng := atan2(nearest.y - p.y, nearest.x - p.x)
 	p.trigger_ranged_attack(aimAng)
+	gunCount[id] = int(gunCount.get(id, 0)) + 1
 	if JS.truthy(Wd.get("fireDelay")):
 		pending.append({"id": id, "t": float(Wd.fireDelay)})
 		return

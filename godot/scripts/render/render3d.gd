@@ -101,6 +101,11 @@ var playerShadow: MeshInstance3D
 var heroMesh: Node3D
 var _heroInst: Node3D        # kahraman sahnesinin kökü (playerRoot'un çocuğu) — değişimde bu silinir
 var heroAnim: AnimationPlayer
+## animasyon setli kahraman (meta anims): durma/koşu/atış ağacı — yoksa null (eski yürüyüş yolu)
+var heroSet: HeroAnim
+var _setGun := ""
+var _setLast := 0
+var _setAim := 0.0
 var walkClip := ""
 var walkRate := 1.0
 var _walkPaused := false
@@ -531,7 +536,7 @@ func load_character(char_id: String) -> void:
 		_heroInst.queue_free()
 	_heroInst = null
 	heroMesh = null
-	heroAnim = null; heroSkel = null; idleBones = null; _poseBase = []; _armFix = []; _hold = []; _holdArm = [-1, -1]
+	heroAnim = null; heroSet = null; heroSkel = null; idleBones = null; _poseBase = []; _armFix = []; _hold = []; _holdArm = [-1, -1]
 	heroReady = false; _heroBaseValid = false
 	var md = MODELS.heroes.get(char_id)
 	if wpn: wpn.on_character(char_id, md)
@@ -567,6 +572,20 @@ func load_character(char_id: String) -> void:
 		var rp_cfg = md.rigidPart
 		for c in (rp_cfg if rp_cfg is Array else [rp_cfg]): _rigid_part(inst, c)
 	heroAnim = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if heroAnim and md.has("anims"):
+		var sk0 := inst.find_children("*", "Skeleton3D", true, false)
+		var hs := HeroAnim.new()
+		_setGun = str(md.get("handWeapon", ""))
+		var fd := 0.25
+		var Wd = D.WEAPONS.get(_setGun) if _setGun != "" else null
+		if Wd is Dictionary and Wd.has("fireDelay"): fd = float(Wd.fireDelay)
+		if sk0.size() and hs.setup(inst, heroAnim, sk0[0], md.anims, fd):
+			heroSet = hs
+			heroSkel = sk0[0]
+			_setLast = -1
+			if wpn: wpn.attach_hand(heroSkel, 1.0 / maxf(0.001, inst.scale.x), md)
+			heroReady = true
+			return
 	if heroAnim:
 		heroAnim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var clip = md.get("walkClip")
@@ -1169,6 +1188,9 @@ func _update_player(g, dt: float) -> void:
 		playerRoot.position.y = -f * 2.0
 	elif playerRoot.rotation.x != 0.0:
 		playerRoot.rotation.x = 0.0
+	if heroSet:
+		_update_hero_set(g, p, dt)
+		return
 	if heroSkel:
 		for e in _poseBase: heroSkel.set_bone_pose_rotation(e[0], e[1])
 	if heroAnim and walkClip != "":
@@ -1219,6 +1241,31 @@ func _update_player(g, dt: float) -> void:
 			hm.position.y += ((_heroBaseY + breathe2) - hm.position.y) * k
 			hm.rotation.z += (0 - hm.rotation.z) * k
 			hm.rotation.x += (0 - hm.rotation.x) * k
+
+## animasyon setli kahraman: atış tetiklenince (silahın tetik sayacı) atış klibi başlar; dururken
+## kahraman hedefe döner, koşarken üst gövde hedefe burulur
+func _update_hero_set(g, p, dt: float) -> void:
+	var W = g.weapons
+	var tgt = W.nearest if W else null
+	if tgt:
+		_setAim = atan2(tgt.x - p.x, tgt.y - p.y)
+	var cnt: int = int(W.gunCount.get(_setGun, 0)) if W else 0
+	if _setLast < 0: _setLast = cnt
+	if cnt != _setLast:
+		_setLast = cnt
+		heroSet.fire(p.moving)
+	if not p.moving and heroSet.throwT >= 0.0 and heroSet.fullBody:
+		# dururken atış: gövde hedefe hızla döner (dönüş atışın ilk yarısında tamamlanır)
+		var d := _setAim - _yaw
+		while d > PI: d -= TAU
+		while d < -PI: d += TAU
+		_yaw += d * minf(1.0, dt * 16.0)
+		playerRoot.rotation.y = _yaw
+	var rel := _setAim - _yaw
+	while rel > PI: rel -= TAU
+	while rel < -PI: rel += TAU
+	heroSet.update(dt, p.moving, rel)
+	if heroMesh and _heroBaseValid: heroMesh.position.y = _heroBaseY
 
 ## three bone.rotateX/Y(a): yerel eksende sonradan çarpım
 func _rot_bone(b: int, axis: Vector3, a: float) -> void:

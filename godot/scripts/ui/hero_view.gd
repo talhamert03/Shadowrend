@@ -68,7 +68,7 @@ func setup(char_id: String, w: float, h: float, dpr := 2.0, outline := 2.2, crop
 	_model = inst
 	_anim = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
-		var clip = md.get("walkClip")
+		var clip = md.get("poseClip", md.get("walkClip"))
 		var lst := _anim.get_animation_list()
 		var c := str(clip) if clip != null and lst.has(str(clip)) else (lst[0] if lst.size() else "")
 		if c != "":

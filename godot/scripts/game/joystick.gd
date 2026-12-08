@@ -109,6 +109,15 @@ func sample() -> void:
 		if _walk.x > 8.0:
 			var t: float = game.time
 			mx = cos(t * 0.9) * (0.6 + 0.4 * sin(t * 2.3)); my = sin(t * 0.7)
+		# walk=5,5 → dur-kalk: 1,2 sn yürü, 1,6 sn dur (durma/koşu geçişi ve dururken atış testi)
+		elif _walk.x > 4.0 and _walk.x < 6.0:
+			var t: float = game.time
+			var ph := fmod(t, 2.8)
+			if ph < 1.2:
+				var a := floorf(t / 2.8) * 2.1
+				mx = cos(a); my = sin(a)
+			else:
+				mx = 0.0; my = 0.0
 		# walk=7,7 → video modu: sürüden kaçarak etrafında daire çiz (canlı oynanış görüntüsü)
 		elif _walk.x > 6.0:
 			var t: float = game.time

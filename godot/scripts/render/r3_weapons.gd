@@ -105,6 +105,9 @@ static func _near_angle(a: float, ref: float) -> float:
 ## Karakter değişti: imza kılıcı rigini kur/sök (Seher ↔ Kraliçe ↔ Ayaz)
 func on_character(_id: String, md) -> void:
 	var fw: String = str(md.floatingWeapon) if md and md.get("floatingWeapon") != null else ""
+	# elde tutulan silah (animasyon setli kahraman): süzülen görsel kurulmaz, bıçak ele bağlanır
+	_handId = str(md.handWeapon) if md and md.get("handWeapon") != null else ""
+	handR = null; handL = null
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
 	var curW: String = _sw.weapon if _sw else ""
@@ -127,9 +130,85 @@ func update(g, dt: float) -> void:
 	_update_flame(g, dt)
 	_update_cannon(g, dt)
 	_update_float(g, dt)
+	_update_hand(g, dt)
 	_update_zblades(g, dt)
 	_update_judgement(dt)
 	_update_arcs(dt)
+
+# ═══════════ ELDE SİLAH (meta: heroes.<id>.handWeapon — animasyon setli kahramanlar) ═══════════
+# Bıçaklar kemiğe (BoneAttachment3D) bağlı: sağ el fırlatır, sol el ikinci bıçağı taşır. Mermi çıkışı
+# (weapons.floatPos) sağ elin dünya konumudur; atış karesinde sağ eldeki bıçak elden çıkar
+# (gizlenir), kısa süre sonra ay ışığıyla yeniden belirir.
+var _handId := ""
+var handR: Node3D
+var handL: Node3D
+var _handLast := -1
+var _handHide := 0.0
+var _handGrow := 1.0
+
+## render3d iskelet hazır olunca çağırır. xf: [x, y, z, rx°, ry°, rz°, ölçek] (kemik uzayında, oyun birimi)
+func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
+	if _handId == "" or sk == null: return
+	var xf: Array = md.get("handXf", [0, 6, 1, 0, 0, 0, 1.0])
+	for side in [1, -1]:
+		var bn := "RightHand" if side == 1 else "LeftHand"
+		if sk.find_bone(bn) < 0: continue
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = bn
+		sk.add_child(ba)
+		var h := Node3D.new()
+		ba.add_child(h)
+		var sc := inv_scale * float(xf[6] if xf.size() > 6 else 1.0)
+		var rot := Vector3(deg_to_rad(float(xf[3])), deg_to_rad(float(xf[4])) * side, deg_to_rad(float(xf[5])) * side)
+		h.transform = Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE * sc), Vector3(float(xf[0]) * side, float(xf[1]), float(xf[2])) * inv_scale)
+		h.add_child(_build_hand_crescent())
+		if side == 1: handR = h
+		else: handL = h
+	_handLast = -1
+	_handHide = 0.0
+	_handGrow = 1.0
+
+## tek hilal hançer: kavisli bıçak (iç kavis ele dönük), ortasından çıkan kısa sap, sapın başında ay taşı
+func _build_hand_crescent() -> Node3D:
+	var root := Node3D.new()
+	var steel := _pmat("#d8ccf2", "#4a2a8a", 0.7, 0.18, 0.85, Color(0.1, 0.05, 0.2))
+	var edge := _pmat("#ffffff", "#b07aff", 1.6, 0.1, 0.6, Color(0.14, 0.06, 0.26), 1.0)
+	var grip := _pmat("#2a1838", "#1a0a2a", 0.3, 0.6, 0.3, Color(0.05, 0.02, 0.08), 1.0)
+	var moon := Shd.lit({"color": Color("#d8b8ff"), "emissive": Color("#8a4aff"), "emissive_k": 2.4, "roughness": 0.1, "rim": true})
+	var c := PI * 0.5
+	var outer := _arc_pts(Vector2.ZERO, 10.0, c - 1.95, c + 1.95, 20)
+	var inner := _arc_pts(Vector2(0, -4.0), 8.4, c + 1.72, c - 1.72, 18)
+	var cres := PackedVector2Array()
+	cres.append_array(outer)
+	cres.append_array(inner)
+	_plate(root, cres, 1.3, steel, Transform3D(Basis(), Vector3(0, 0, 0)), 0.8, edge)
+	Render3D.mesh_node(Geo.cylinder(0.85, 1.0, 6.5, 8), grip, root).position = Vector3(0, 1.0, 0)
+	Render3D.mesh_node(Geo.icosahedron(1.6), moon, root).position = Vector3(0, 4.6, 0)
+	return root
+
+func _update_hand(g, dt: float) -> void:
+	if _handId == "" or handR == null or not is_instance_valid(handR): return
+	var W = g.weapons
+	var show: bool = W != null and W.lvl(_handId) > 0
+	handR.visible = show
+	if handL and is_instance_valid(handL): handL.visible = show
+	if not show: return
+	var hp := handR.global_position
+	W.floatPos = Vector2(hp.x, hp.z)
+	var fc: int = W.floatFireCount
+	if _handLast < 0: _handLast = fc
+	if fc != _handLast:
+		_handLast = fc
+		_handHide = 0.2
+		_handGrow = 0.0
+	if _handHide > 0.0:
+		_handHide -= dt
+		handR.get_child(0).scale = Vector3.ONE * 0.001
+	else:
+		_handGrow = minf(1.0, _handGrow + dt / 0.16)
+		var u := _handGrow
+		var k := 1.0 + sin(u * PI) * 0.25 if u < 1.0 else 1.0
+		handR.get_child(0).scale = Vector3.ONE * maxf(0.001, u * k)
 
 # ═══════════ SÜZÜLEN ODAK (veriyle: WEAPONS.<id>.floatVisual — Ruh Feneri, Batak Asası) ═══════════
 # Kahramanın omzu üstünde yay-sönümle süzülür, hafifçe sallanır; atışta geri teper, şişer ve
