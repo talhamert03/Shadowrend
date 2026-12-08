@@ -111,6 +111,8 @@ func on_character(_id: String, md) -> void:
 	_handSet = md != null and md.has("anims")
 	_keepFloat = md != null and bool(md.get("keepFloat", false))
 	_handThrow = md != null and bool(md.get("handThrow", false))
+	_handUpright = md != null and bool(md.get("handUpright", false))
+	_handSc = 0.0
 	handR = null; handL = null; handSrc = null; _swHand = false
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
@@ -150,6 +152,8 @@ func update(g, dt: float) -> void:
 var _handId := ""
 var _handSet := false
 var _keepFloat := false
+var _handUpright := false     # handUpright: eşya avuçta dünya-dik tutulur (gül, kafatası, totem…) — el kemiğinin yönünden bağımsız
+var _handSc := 0.0
 var _handThrow := false        # atışta eldeki silah elden çıkar, kısa süre sonra yeniden belirir (bumerang, iksir…)
 var _swHand := false
 var handR: Node3D
@@ -198,13 +202,25 @@ func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
 			swordSpinner.transform = Transform3D()
 			_swHand = true
 		else:
-			var m: Node3D = _build_staff() if _handId == "kazan" else _wscene(_handId)
+			var mid := str(md.get("handModel", _handId))
+			var m: Node3D = _build_staff() if mid == "kazan" else (_build_prism() if mid == "prizma" else (_build_proc(mid) if PROC_WEAPONS.has(mid) else _wscene(mid)))
 			if m == null: continue
-			if not PROC_WEAPONS.has(_handId):
+			if not PROC_WEAPONS.has(mid) and mid != "prizma":
 				Shd.convert_tree(m, {"rim": true, "metal": 0.22, "rough": 0.44, "emissive": Color("#120e0a"), "emissive_k": 1.0, "keep_emap": false})
 			h.add_child(m)
 		if sd == 1 or handR == null: handR = h
 		else: handL = h
+
+## avuçtaki eşyayı dünya-dik tut: konum el kemiğine bağlı kalır, yön yalnız kahramanın bakışıyla döner
+func _upright(h: Node3D) -> void:
+	if h.get_child_count() == 0: return
+	var m: Node3D = h.get_child(0)
+	if _handSc <= 0.0: _handSc = m.global_transform.basis.get_scale().x
+	var sk := h.get_parent().get_parent() as Node3D
+	var f: Vector3 = sk.global_transform.basis.z if sk else Vector3.BACK
+	f.y = 0.0
+	var yaw := atan2(f.x, f.z) if f.length_squared() > 1e-6 else 0.0
+	m.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * _handSc), h.global_position)
 
 ## tek hilal hançer: kavisli bıçak (iç kavis ele dönük), ortasından çıkan kısa sap, sapın başında ay taşı
 func _build_hand_crescent() -> Node3D:
@@ -243,6 +259,7 @@ func _update_hand(g, dt: float) -> void:
 				W.slingPos = Vector2(sp.x, sp.z); W.slingAim = aim
 	if handR == null or not is_instance_valid(handR) or _swHand: return
 	var show: bool = W.lvl(_handId) > 0
+	if _handUpright and show: _upright(handR)
 	handR.visible = show
 	if handL and is_instance_valid(handL): handL.visible = show
 	if not show or not (_handId == "hilal" or _handThrow): return
@@ -1877,6 +1894,10 @@ func _update_flame(g, dt: float) -> void:
 	if flamePivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "alev" and W != null and W.lvl("alev") > 0
+	# animasyon setli kahraman: süzülen alev yok — alev elden çıkar
+	if show and _handSet and W.handPos3 != Vector3.ZERO:
+		W.flamePos = Vector2(W.handPos3.x, W.handPos3.z)
+		show = false
 	flamePivot.visible = show
 	if not show:
 		_flInit = false
@@ -1999,6 +2020,12 @@ func _update_cannon(g, dt: float) -> void:
 	if cannonPivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "topatar" and W != null and W.lvl("topatar") > 0
+	# animasyon setli kahraman: süzülen top yok — gülle eldeki tüfekten çıkar
+	if show and _handSet and W.handPos3 != Vector3.ZERO:
+		W.cannonPos = Vector2(W.handPos3.x, W.handPos3.z)
+		var nn = W.nearest
+		if nn: W.cannonAim = -atan2(nn.y - W.handPos3.z, nn.x - W.handPos3.x)
+		show = false
 	cannonPivot.visible = show
 	if not show:
 		_caInit = false
@@ -2163,6 +2190,8 @@ func _update_shard(g, dt: float) -> void:
 	if shardPivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "simsek" and W != null and W.lvl("simsek") > 0
+	# animasyon setli kahraman: süzülen kristal yok — şimşek elden çıkar (simsekPos eli izler)
+	if show and _handSet: show = false
 	shardPivot.visible = show
 	if not show:
 		shardGlow.commit(0); shardArcs.commit(0)

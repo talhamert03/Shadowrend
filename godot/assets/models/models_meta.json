@@ -320,7 +320,18 @@
      }
     ],
     "armAmp": 0.5
-   }
+   },
+   "handWeapon": "topatar",
+   "handModel": "barut",
+   "handXf": [
+    0,
+    5,
+    2,
+    -90,
+    0,
+    0,
+    0.6
+   ]
   },
   "kralice": {
    "file": "heroes/kralice.glb",
@@ -662,12 +673,11 @@
       "step": 0.3
      },
      {
-      "clip": "Axe_Spin_Attack",
-      "from": 0.15,
-      "to": 1.6,
-      "release": 0.9,
-      "step": 0.4,
-      "sweep": -1
+      "clip": "Charged_Upward_Slash",
+      "from": 0.5,
+      "to": 1.75,
+      "release": 1.03,
+      "step": 0.4
      }
     ]
    },
@@ -730,7 +740,17 @@
     ],
     "armAmp": 0.5
    },
-   "keepFloat": true
+   "handWeapon": "prizma",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "handUpright": true
   },
   "zaman": {
    "file": "heroes/zaman.glb",
@@ -798,12 +818,11 @@
       "step": 0.3
      },
      {
-      "clip": "Axe_Spin_Attack",
-      "from": 0.15,
-      "to": 1.6,
-      "release": 0.9,
-      "step": 0.4,
-      "sweep": -1
+      "clip": "Charged_Upward_Slash",
+      "from": 0.5,
+      "to": 1.75,
+      "release": 1.03,
+      "step": 0.4
      }
     ]
    },
@@ -1202,7 +1221,17 @@
     ],
     "armAmp": 0.5
    },
-   "keepFloat": true
+   "handWeapon": "gul",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.55
+   ],
+   "handUpright": true
   },
   "kuzgun": {
    "file": "heroes/kuzgun.glb",
@@ -1247,7 +1276,17 @@
     ],
     "armAmp": 0.5
    },
-   "keepFloat": true
+   "handWeapon": "kuzgun",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "handUpright": true
   },
   "tuzakci": {
    "file": "heroes/tuzakci.glb",
@@ -1348,7 +1387,17 @@
       "yaw": -80
      }
     ]
-   }
+   },
+   "handWeapon": "barut",
+   "handXf": [
+    0,
+    5,
+    2,
+    -90,
+    0,
+    0,
+    0.6
+   ]
   },
   "kukla": {
    "file": "heroes/kukla.glb",
@@ -1498,8 +1547,7 @@
      }
     ],
     "armAmp": 0.5
-   },
-   "keepFloat": true
+   }
   },
   "zincirci": {
    "file": "heroes/zincirci.glb",
@@ -1748,8 +1796,7 @@
       "step": 0.4
      }
     ]
-   },
-   "keepFloat": true
+   }
   },
   "kemik": {
    "file": "heroes/kemik.glb",
@@ -1798,7 +1845,17 @@
     ],
     "armAmp": 0.5
    },
-   "keepFloat": true
+   "handWeapon": "kemik",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "handUpright": true
   },
   "ayaz": {
    "file": "heroes/ayaz.glb",
@@ -1842,8 +1899,7 @@
      }
     ],
     "armAmp": 0.5
-   },
-   "keepFloat": true
+   }
   },
   "totem": {
    "file": "heroes/totem.glb",
@@ -1885,7 +1941,17 @@
      }
     ]
    },
-   "keepFloat": true
+   "handWeapon": "totem",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.7
+   ],
+   "handUpright": true
   },
   "yildiz": {
    "file": "heroes/yildiz.glb",
@@ -1922,8 +1988,7 @@
      }
     ],
     "armAmp": 0.5
-   },
-   "keepFloat": true
+   }
   },
   "siren": {
    "file": "heroes/siren.glb",
@@ -1964,7 +2029,17 @@
     ],
     "armAmp": 0.5
    },
-   "keepFloat": true
+   "handWeapon": "siren",
+   "handXf": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "handUpright": true
   }
  },
  "enemies": {

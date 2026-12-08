@@ -1271,7 +1271,8 @@ func _update_hero_set(g, p, dt: float) -> void:
 		var d := _setAim + heroSet.atk_yaw() - _yaw
 		while d > PI: d -= TAU
 		while d < -PI: d += TAU
-		_yaw += d * minf(1.0, dt * 16.0)
+		# yumuşak ama kararlı dönüş: en fazla ~520°/sn (her hedef değişiminde fırıldak gibi dönmez)
+		_yaw += clampf(d * minf(1.0, dt * 14.0), -dt * 9.0, dt * 9.0)
 		playerRoot.rotation.y = _yaw
 	var rel := _setAim - _yaw
 	while rel > PI: rel -= TAU

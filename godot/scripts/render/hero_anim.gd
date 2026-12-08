@@ -22,8 +22,13 @@ var throwT := -1.0           # saldırı başından beri geçen süre (−1: sal
 var throwLen := 0.5          # saldırının oyun süresi (sn)
 var releaseT := 0.25         # bırakma anı (sn, saldırı başından)
 var fullBody := false        # bu saldırı tüm bedenle mi
-var aimTwist := 0.0          # koşarken gövdenin hedefe burulması (rad)
-const TWIST_MAX := 0.7
+var aimTwist := 0.0          # (kaldırıldı: gövde burulmaz — yalnız ölçüm çıktısında)
+## koşarken üst gövde saldırısı yalnız hedef bu koninin içindeyse oynar (rad, ±65°); hedef yanda/
+## arkadaysa kahraman koşusunu bozmaz, mermi elden çıkar (Hades gibi: kol savrulmaz, gövde burulmaz)
+const FULL_CLIPS := ["Right_Hand_Sword_Slash", "Charged_Slash", "Heavy_Hammer_Swing", "Reaping_Swing",
+	"Charged_Upward_Slash", "Thrust_Slash", "Charged_Ground_Slam", "Skill_03"]
+const MOVE_CONE := 1.13
+var _rel := 0.0              # hedefin gövdeye göre açısı (son kare)
 var atk: Array = []          # [{len, rel, rate, name}] — kesilmiş klip süreleri (klip saniyesi)
 var cur := 0                 # sıradaki saldırı klibi
 var lastAtk := {}            # en son başlayan saldırı (çizici savuruş yönünü buradan okur)
@@ -41,7 +46,9 @@ var _pendT := 0.0
 var _rate := 1.0             # oynayan saldırının hızı
 # kafa
 var _head := -1
-var _axes := {}              # kemik → [dinlenmede dünya-yukarı, dünya-sağ] (kemik uzayında)
+var _bindB := {}             # kemik → derinin bağlama duruşundaki küresel yönelimi (dik, ileri bakan)
+var _chest := -1
+var _fwdS := Vector3.BACK
 var _neck := -1
 var _right := Vector3.RIGHT
 var _upS := Vector3.UP
@@ -110,7 +117,8 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 		if relT > c1: relT -= c1 - c0
 		atk.append({"name": nm, "len": a1 - a0 - (c1 - c0), "rel": relT - a0,
 			"rate": float(th.get("rate", 1.0)), "sweep": float(th.get("sweep", 1.0)),
-			"yaw": deg_to_rad(float(th.get("yaw", 0.0)))})
+			"yaw": deg_to_rad(float(th.get("yaw", 0.0))),
+			"full": bool(th.get("full", FULL_CLIPS.has(str(th.get("clip", "")))))})
 	if atk.is_empty(): return false
 	if ap.has_animation_library("hv"): ap.remove_animation_library("hv")
 	ap.add_animation_library("hv", lib)
@@ -141,7 +149,7 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 			var os := AnimationNodeOneShot.new()
 			if L == "u":
 				os.filter_enabled = true
-				os.fadein_time = 0.15; os.fadeout_time = 0.22
+				os.fadein_time = 0.18; os.fadeout_time = 0.34
 				for i in tl.get_track_count():
 					var pth := tl.track_get_path(i)
 					var bn := str(pth.get_concatenated_subnames())
@@ -149,7 +157,7 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 						os.set_filter_path(pth, true)
 				_nu.append(na)
 			else:
-				os.fadein_time = 0.16; os.fadeout_time = 0.24
+				os.fadein_time = 0.18; os.fadeout_time = 0.3
 				_nf.append(na)
 			os.fadein_curve = _ease(); os.fadeout_curve = _ease()
 			var sfx := "%s%d" % [L, k]
@@ -190,14 +198,12 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 			if bb < 0: bb = sk.find_bone(str(skn.get_bind_name(i)))
 			if bb >= 0 and not bind.has(bb): bind[bb] = skn.get_bind_pose(i).affine_inverse().basis
 		if not bind.is_empty(): break
-	for b in [_head, _neck]:
+	_chest = sk.find_bone("Spine02")
+	if _chest < 0: _chest = sk.find_bone("Spine01")
+	for b in [_head, _neck, _chest]:
 		if b < 0: continue
-		var gb: Basis = bind.get(b, sk.get_bone_global_rest(b).basis)
-		var rb := gb.orthonormalized().inverse()
-		_axes[b] = [(rb * up).normalized(), (rb * _right).normalized()]
-	if _dbg and _head >= 0:
-		var hb := sk.get_bone_global_pose(_head).basis.orthonormalized()
-		print("ADBG axes x=%.2f y=%.2f z=%.2f up.y=%.2f" % [hb.x.dot(_right), hb.y.dot(_right), hb.z.dot(_right), hb.y.dot(_upS)])
+		_bindB[b] = (bind.get(b, sk.get_bone_global_rest(b).basis) as Basis).orthonormalized()
+	_fwdS = fwd
 	return true
 
 static func _ease() -> Curve:
@@ -290,6 +296,9 @@ func atk_yaw() -> float:
 	if throwT < 0.0 or lastAtk.is_empty(): return 0.0
 	return float(lastAtk.get("yaw", 0.0))
 
+static func atk_yaw_of(a: Dictionary) -> float:
+	return float(a.get("yaw", 0.0))
+
 ## saldırı oynatma hızı: klip atış aralığına sığmalı (saldırı hızı arttıkça hızlanır)
 func _rate_for(a: Dictionary) -> float:
 	var r: float = a.rate
@@ -304,14 +313,17 @@ func windup() -> float:
 	return a.rel / _rate_for(a)
 
 ## saldırıyı başlat; skip_to ≥ 0 ise klip o klip-saniyesinden oynar
-func _start(moving: bool, skip_to := -1.0) -> void:
+func _start(moving: bool, skip_to := -1.0) -> bool:
+	if moving and absf(_rel + atk_yaw_of(atk[cur])) > MOVE_CONE: return false
 	var a: Dictionary = atk[cur]
 	lastAtk = a
 	cur = (cur + 1) % atk.size()
 	_rate = _rate_for(a)
 	throwLen = a.len / _rate
 	releaseT = a.rel / _rate
-	fullBody = not moving
+	# yalnız yakın dövüş klipleri tüm vücut (adım + ağırlık); büyü/atış klipleri üst gövdede oynar,
+	# bacaklar bekleme duruşunda yere basık kalır (çömelme/bacak kaldırma tekrar tekrar görünmez)
+	fullBody = not moving and bool(a.get("full", false))
 	throwT = maxf(0.0, skip_to) / _rate
 	var an := StringName("hv/" + str(a.name))
 	var L := "f" if fullBody else "u"
@@ -329,6 +341,7 @@ func _start(moving: bool, skip_to := -1.0) -> void:
 	# öteki yuva hâlâ oynuyorsa söner (yenisinin altında/üstünde çapraz geçiş)
 	var o := "parameters/os%s%d" % [L, 1 - k]
 	if tree.get(o + "/active"): tree.set(o + "/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	return true
 
 ## silah ateşlendi (oyun karesi). Tahmin tuttuysa hazırlık zaten oynuyor; tutmadıysa vuruş anından oynat.
 func fire(moving: bool) -> void:
@@ -348,13 +361,13 @@ func fire(moving: bool) -> void:
 
 func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void:
 	_since += dt
+	_rel = aim_rel
 	if _pend:
 		_pendT += dt
 		if _pendT > releaseT + 0.4: _pend = false   # atış gelmedi (hedef kaçtı): klip kendiliğinden biter
 	elif has_target and _interval > 0.0 and (throwT < 0.0 or throwT > releaseT + 0.05):
 		var lead := windup()
-		if _since >= _interval - lead and _since < _interval + 0.3:
-			_start(moving)
+		if _since >= _interval - lead and _since < _interval + 0.3 and _start(moving):
 			_pend = true
 			_pendT = 0.0
 	var tgt := 1.0 if moving else 0.0
@@ -369,16 +382,6 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 			fullBody = false
 		if throwT > throwLen + 0.25: throwT = -1.0
 	tree.advance(dt)
-	# koşarken saldırı: üst gövde hedefe doğru burulur (saldırı zarfıyla)
-	var env := 0.0
-	if throwT >= 0.0 and not fullBody:
-		env = clampf(throwT / 0.1, 0.0, 1.0) * clampf((throwLen + 0.2 - throwT) / 0.25, 0.0, 1.0)
-	# gövde burulması doğal sınırda (±40°); hedef arkada kalınca burulma sönümlenir — yoksa
-	# sağa-sola dönüşte hedef arkadan geçerken üst gövde +86°'den −86°'ye savrulup tam tur atar
-	var r := aim_rel + atk_yaw()
-	var back := clampf((2.3 - absf(r)) / 0.7, 0.0, 1.0)
-	var want := clampf(r, -TWIST_MAX, TWIST_MAX) * back * env
-	aimTwist = move_toward(aimTwist, want, dt * 5.0 * maxf(0.3, absf(want - aimTwist)) + dt * 0.5)
 	# dururken hafif nefes ve ağırlık aktarımı
 	_bt += dt
 	var still := (1.0 - moveB) * (0.0 if throwT >= 0.0 and fullBody else 1.0)
@@ -387,9 +390,6 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 		var sw := sin(_bt * 0.8) * 0.03 * still
 		for e in _spine:
 			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.RIGHT, br) * Quaternion(Vector3.UP, sw * e[1]))
-	if absf(aimTwist) > 0.002:
-		for e in _spine:
-			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.UP, aimTwist * e[1]))
 	_level_head()
 	if _dbg: _debug(dt, moving, aim_rel)
 
@@ -412,36 +412,32 @@ func _debug(dt: float, moving: bool, aim_rel: float) -> void:
 		_dprev[bn] = q
 	var roll := 0.0
 	if _head >= 0:
-		var ax: Array = _axes.get(_head, [Vector3.UP, Vector3.RIGHT])
-		var rr: Vector3 = (sk.get_bone_global_pose(_head).basis * (ax[1] as Vector3)).normalized()
+		var rr: Vector3 = (sk.get_bone_global_pose(_head).basis.orthonormalized() * ((_bindB.get(_head, Basis()) as Basis).inverse() * _right)).normalized()
 		roll = rad_to_deg(asin(clampf(rr.dot(_upS), -1, 1)))
 	if out != "" or absf(roll) > 10.0:
 		print("ADBG t=%.2f mv=%d rel=%.2f tw=%.2f thr=%.2f fb=%d roll=%.0f%s" % [_dT, int(moving), aim_rel, aimTwist, throwT, int(fullBody), roll, out])
 
-## baş yana yatıklığı (dünya dikeyine göre, gövdenin sağ ekseni boyunca) giderilir; öne/arkaya
-## eğilme ve sağa-sola bakış klipte kalır. Boyun yarı, baş kalanını taşır → kırık görünmez.
+## KAFA KİLİDİ: baş her karede dik tutulur ve göğsün baktığı yatay yöne bakar (bağlama
+## duruşundaki dik baş, göğsün yönüne çevrilir). Klipteki yana yatma, öne düşme ve savrulma
+## başa geçmez; boyun aradaki farkın yarısını taşır → kırık görünmez. headFix: kilit payı (0-1).
 func _level_head() -> void:
-	if _head < 0 or headW <= 0.0: return
-	if _neck >= 0: _roll_fix(_neck, headW * 0.45)
-	_roll_fix(_head, headW)
+	if _head < 0 or headW <= 0.0 or not _bindB.has(_head): return
+	var yaw := 0.0
+	if _chest >= 0 and _bindB.has(_chest):
+		var cb := sk.get_bone_global_pose(_chest).basis.orthonormalized()
+		var f: Vector3 = cb * ((_bindB[_chest] as Basis).inverse() * _fwdS)
+		f -= _upS * f.dot(_upS)
+		if f.length_squared() > 0.01:
+			f = f.normalized()
+			var f0 := (_fwdS - _upS * _fwdS.dot(_upS)).normalized()
+			yaw = atan2(f0.cross(f).dot(_upS), f0.dot(f))
+	var R := Basis(_upS, yaw)
+	if _neck >= 0 and _bindB.has(_neck): _lock(_neck, R * (_bindB[_neck] as Basis), headW * 0.5)
+	_lock(_head, R * (_bindB[_head] as Basis), headW)
 
-func _roll_fix(b: int, w: float) -> void:
-	var gp := sk.get_bone_global_pose(b)
-	# yana yatma = başın sağ ekseninin dikey bileşeni (öne/arkaya eğilmeden bağımsız; 'yukarı'
-	# ekseniyle ölçülünce yere bakan baş yatık sanılıp döndürülüyordu). Sağ eksen kemiğin kendi
-	# ekseni değil, derinin bağlama duruşundaki dünya-sağ yönü (Meshy kemikleri eğik kurulabiliyor)
-	var ax: Array = _axes.get(b, [Vector3.UP, Vector3.RIGHT])
-	var r: Vector3 = (gp.basis * (ax[1] as Vector3)).normalized()
-	var sn := r.dot(_upS)
-	if absf(sn) < 0.004: return
-	# çok büyük sapmada (gövde eğilip burulmuşken) düzeltme yumuşakça söner — sert bir eşikte
-	# kesilirse baş tek karede savruluyordu
-	var k := w * clampf((0.9 - absf(sn)) / 0.35, 0.0, 1.0)
-	if k <= 0.0: return
-	var r2 := (r - _upS * sn * k).normalized()
-	var q := Quaternion(r, r2)
+func _lock(b: int, want: Basis, w: float) -> void:
 	var par := sk.get_bone_parent(b)
-	var pb: Basis = sk.get_bone_global_pose(par).basis if par >= 0 else Basis()
-	var nb := Basis(q) * gp.basis
-	var lb := (pb.inverse() * nb).orthonormalized()
-	sk.set_bone_pose_rotation(b, lb.get_rotation_quaternion())
+	var pb: Basis = sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+	var cur := sk.get_bone_pose_rotation(b)
+	var tgt := (pb.inverse() * want).orthonormalized().get_rotation_quaternion()
+	sk.set_bone_pose_rotation(b, cur.slerp(tgt, clampf(w, 0.0, 1.0)))
