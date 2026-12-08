@@ -201,7 +201,7 @@
     0,
     45,
     0,
-    0.55
+    0.7
    ]
   },
   "gokalev": {
@@ -245,6 +245,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -291,6 +293,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -427,9 +431,9 @@
    "hasBones": true,
    "baseScale": 49.33333333333333,
    "rigPos": [
+    0.0039,
     0.0,
-    0.0,
-    -0.0318
+    -0.0048
    ],
    "src": "meshy",
    "poseClip": "Idle_5",
@@ -453,7 +457,19 @@
       "step": 0.3
      }
     ]
-   }
+   },
+   "handWeapon": "sapan",
+   "handXf": [
+    0,
+    6,
+    0,
+    -90,
+    0,
+    0,
+    1
+   ],
+   "handSide": "L",
+   "srcBone": "LeftHand"
   },
   "mezarci": {
    "file": "heroes/mezarci.glb",
@@ -521,6 +537,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -543,7 +561,19 @@
       "step": 0.3
      }
     ]
-   }
+   },
+   "handWeapon": "fener",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    0.8
+   ],
+   "handSide": "L",
+   "srcBone": "LeftHand"
   },
   "zehra": {
    "file": "heroes/zehra.glb",
@@ -562,6 +592,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -584,7 +616,19 @@
       "step": 0.2
      }
     ]
-   }
+   },
+   "handWeapon": "kazan",
+   "handXf": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0.8
+   ],
+   "handSide": "L",
+   "srcBone": "LeftHand"
   },
   "demirhan": {
    "file": "heroes/demirhan.glb",
@@ -652,6 +696,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -784,6 +830,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -801,16 +849,28 @@
       "yaw": -85
      }
     ]
-   }
+   },
+   "handWeapon": "arbalet",
+   "handXf": [
+    0,
+    6,
+    0,
+    90,
+    0,
+    0,
+    0.6
+   ],
+   "handSide": "L",
+   "srcBone": "LeftHand"
   },
   "kanrahip": {
    "file": "heroes/kanrahip.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0032,
     0.0,
-    -0.1934
+    0.0,
+    -0.1758
    ],
    "topY": 91.0,
    "walkRate": 1,
@@ -1021,7 +1081,18 @@
       "step": 0.3
      }
     ]
-   }
+   },
+   "handWeapon": "bumerang",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    1
+   ],
+   "handThrow": true
   },
   "tirpanci": {
    "file": "heroes/tirpanci.glb",
@@ -1040,6 +1111,8 @@
    "src": "meshy",
    "poseClip": "Combat_Stance",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Combat_Stance",
     "run": "Run_02",
     "attacks": [
@@ -1083,9 +1156,9 @@
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0155,
+    0.0116,
     0.0,
-    -0.122
+    -0.1004
    ],
    "topY": 90.7,
    "walkRate": 1,
@@ -1095,6 +1168,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1137,6 +1212,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1179,6 +1256,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1201,16 +1280,27 @@
       "step": 0.3
      }
     ]
-   }
+   },
+   "handWeapon": "tuzak",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    0.8
+   ],
+   "handThrow": true
   },
   "barutcu": {
    "file": "heroes/barutcu.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0035,
+    0.0039,
     0.0,
-    -0.0855
+    -0.0588
    ],
    "topY": 90.7,
    "walkRate": 1,
@@ -1266,6 +1356,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1288,7 +1380,17 @@
       ]
      }
     ]
-   }
+   },
+   "handWeapon": "ip",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    1
+   ]
   },
   "cellat": {
    "file": "heroes/cellat.glb",
@@ -1355,6 +1457,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1419,7 +1523,18 @@
       "step": 0.3
      }
     ]
-   }
+   },
+   "handWeapon": "zincir",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    1
+   ],
+   "handThrow": true
   },
   "simyaci": {
    "file": "heroes/simyaci.glb",
@@ -1438,6 +1553,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1460,7 +1577,18 @@
       ]
      }
     ]
-   }
+   },
+   "handWeapon": "iksir",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    0.6
+   ],
+   "handThrow": true
   },
   "falci": {
    "file": "heroes/falci.glb",
@@ -1479,6 +1607,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1502,7 +1632,19 @@
       "yaw": -80
      }
     ]
-   }
+   },
+   "handWeapon": "tarot",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    0.75
+   ],
+   "handSide": "L",
+   "srcBone": "LeftHand"
   },
   "kamci": {
    "file": "heroes/kamci.glb",
@@ -1521,6 +1663,8 @@
    "src": "meshy",
    "poseClip": "Combat_Stance",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Combat_Stance",
     "run": "Run_02",
     "attacks": [
@@ -1540,7 +1684,17 @@
       "step": 0.4
      }
     ]
-   }
+   },
+   "handWeapon": "kamci",
+   "handXf": [
+    0,
+    6,
+    0,
+    180,
+    0,
+    0,
+    1.5
+   ]
   },
   "golge": {
    "file": "heroes/golge.glb",
@@ -1598,6 +1752,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1644,6 +1800,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -1728,6 +1886,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -1763,6 +1923,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
+    "legAmp": 0.65,
+    "leanAmp": 0.6,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [

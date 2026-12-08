@@ -45,25 +45,25 @@ H={ # idle, attacks, extra
 'mezarci':('Combat_Stance',['HHS','CS'],{'handWeapon':'kurek','handXf':HV}),
 'tirpanci':('Combat_Stance',['RS1','RS2','HHS'],{'handWeapon':'tirpan','handXf':[-15,3.8,15,0,45,0,0.85]}),
 'mizrakci':('Combat_Stance',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85]}),
-'kamci':('Combat_Stance',['RHS','CUS'],{}),
+'kamci':('Combat_Stance',['RHS','CUS'],{'handWeapon':'kamci','handXf':[0,6,0,180,0,0,1.5]}),
 'okcu':('Idle_5',['ARC','ARCq'],{'handWeapon':'yay','handSide':'L','srcBone':'LeftHand','handXf':[0,4,5,90,0,0,1]}),
-'avci':('Idle_5',['AIM'],{}),
-'sapanci':('Idle_5',['SL','OST'],{}),
-'bumerang':('Idle_5',['OST','BP'],{}),
+'avci':('Idle_5',['AIM'],{'handWeapon':'arbalet','handXf':[0,6,0,90,0,0,0.6],'handSide':'L','srcBone':'LeftHand'}),
+'sapanci':('Idle_5',['SL','OST'],{'handWeapon':'sapan','handXf':[0,6,0,-90,0,0,1],'handSide':'L','srcBone':'LeftHand'}),
+'bumerang':('Idle_5',['OST','BP'],{'handWeapon':'bumerang','handXf':[0,6,0,180,0,0,1],'handThrow':True}),
 'barutcu':('Idle_5',['CQD','DSL'],{}),
 'korsan':('Idle_5',['C4','DSL'],{}),
-'simyaci':('Idle_9',['OST','GTD'],{}),
-'tuzakci':('Idle_9',['GTD','OST'],{}),
-'zincirci':('Idle_9',['OST','BP'],{}),
-'falci':('Idle_9',['C4','DSL'],{}),
+'simyaci':('Idle_9',['OST','GTD'],{'handWeapon':'iksir','handXf':[0,6,0,180,0,0,0.6],'handThrow':True}),
+'tuzakci':('Idle_9',['GTD','OST'],{'handWeapon':'tuzak','handXf':[0,6,0,180,0,0,0.8],'handThrow':True}),
+'zincirci':('Idle_9',['OST','BP'],{'handWeapon':'zincir','handXf':[0,6,0,180,0,0,1],'handThrow':True}),
+'falci':('Idle_9',['C4','DSL'],{'handWeapon':'tarot','handXf':[0,6,0,180,0,0,0.75],'handSide':'L','srcBone':'LeftHand'}),
 'gulcadi':('Idle_9',['C4','C7'],{'keepFloat':True}),
 'gokalev':('Idle_9',['C7','CSC'],{}),
-'fenerci':('Idle_9',['C3','C4'],{}),
-'zehra':('Idle_9',['CSC1','C5a'],{}),
+'fenerci':('Idle_9',['C3','C4'],{'handWeapon':'fener','handXf':[0,6,0,180,0,0,0.8],'handSide':'L','srcBone':'LeftHand'}),
+'zehra':('Idle_9',['CSC1','C5a'],{'handWeapon':'kazan','handXf':[0,6,0,0,0,0,0.8],'handSide':'L','srcBone':'LeftHand'}),
 'prizma':('Idle_9',['C7','C6'],{'keepFloat':True}),
 'zaman':('Idle_9',['C5a','C5b'],{}),
 'kuzgun':('Idle_9',['CSC','C4'],{'keepFloat':True}),
-'kukla':('Idle_9',['C5a','C3'],{}),
+'kukla':('Idle_9',['C5a','C3'],{'handWeapon':'ip','handXf':[0,6,0,180,0,0,1]}),
 'karadelik':('Idle_9',['CSC1','C3'],{'keepFloat':True}),
 'kemik':('Idle_9',['GS','C7'],{'keepFloat':True}),
 'ayaz':('Idle_5',['C7','C4'],{'keepFloat':True}),
@@ -72,6 +72,7 @@ H={ # idle, attacks, extra
 'siren':('Idle_5',['C5a','C2'],{'keepFloat':True}),
 'golge':('Combat_Stance',['C4','SK3'],{'keepFloat':True}),
 }
+ROBE={'kamci','kemik','kuzgun','falci','karadelik','avci','zehra','gulcadi','ayaz','siren','simyaci','fenerci','tirpanci','yildiz','prizma','gokalev','korsan','tuzakci','kukla'}
 probe={}
 for f in ['probe1.txt','probe2.txt']+sys.argv[1:]:
     for l in open(S+'/'+f):
@@ -91,6 +92,8 @@ for h,(idle,atks,extra) in H.items():
     d.update(extra)
     an=old.get('anims',{}) if isinstance(old.get('anims'),dict) else {}
     na={k:an[k] for k in ['legAmp','leanAmp','runRate','headFix'] if k in an}
+    if h in ROBE:
+        na.setdefault('legAmp',0.65); na.setdefault('leanAmp',0.6)
     na.update({'idle':idle,'run':'Run_02','attacks':[T[a] for a in atks]})
     d['anims']=na
 json.dump(M,open(P,'w'),indent=1,ensure_ascii=False)

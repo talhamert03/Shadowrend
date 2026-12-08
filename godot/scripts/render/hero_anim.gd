@@ -304,6 +304,9 @@ func fire(moving: bool) -> void:
 	if _pend:
 		_pend = false
 		return
+	# sık tetiklenen silah (aura/sürekli vuruş): oynayan klip bitmeden yeniden başlatma — yoksa
+	# her vuruşta klip baştan alınır ve kahraman tek karede donar
+	if throwT >= 0.0 and throwT < throwLen - 0.1: return
 	var a: Dictionary = atk[cur]
 	_start(moving, maxf(0.0, a.rel - 0.07 * _rate_for(a)))
 
