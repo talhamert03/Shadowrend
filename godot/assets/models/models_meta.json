@@ -245,8 +245,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -272,7 +272,8 @@
        1.35
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    }
   },
   "korsan": {
@@ -293,8 +294,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -317,7 +318,8 @@
       ],
       "yaw": -80
      }
-    ]
+    ],
+    "armAmp": 0.5
    }
   },
   "kralice": {
@@ -537,8 +539,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -560,7 +562,8 @@
       "release": 0.55,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "fener",
    "handXf": [
@@ -592,8 +595,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -615,7 +618,8 @@
       "release": 4.2,
       "step": 0.2
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "kazan",
    "handXf": [
@@ -696,8 +700,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -723,7 +727,8 @@
        1.35
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -830,8 +835,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -848,7 +853,8 @@
       ],
       "yaw": -85
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "arbalet",
    "handXf": [
@@ -881,8 +887,8 @@
    "poseClip": "Idle_9",
    "srcBone": "RightHand",
    "anims": {
-    "legAmp": 0.6,
-    "leanAmp": 0.45,
+    "legAmp": 0.35,
+    "leanAmp": 0.5,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -908,7 +914,8 @@
       ],
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.45
    }
   },
   "gecedans": {
@@ -1111,8 +1118,8 @@
    "src": "meshy",
    "poseClip": "Combat_Stance",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Combat_Stance",
     "run": "Run_02",
     "attacks": [
@@ -1138,7 +1145,8 @@
       "release": 1.55,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "tirpan",
    "handXf": [
@@ -1168,8 +1176,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1191,7 +1199,8 @@
        1.5
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1212,8 +1221,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1235,7 +1244,8 @@
       "release": 0.55,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1256,8 +1266,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1279,7 +1289,8 @@
       "release": 0.88,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "tuzak",
    "handXf": [
@@ -1356,8 +1367,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1379,7 +1390,8 @@
        2.6
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "ip",
    "handXf": [
@@ -1457,8 +1469,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1484,7 +1496,8 @@
        2.6
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1553,8 +1566,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1576,7 +1589,8 @@
        3.1
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "iksir",
    "handXf": [
@@ -1607,8 +1621,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1631,7 +1645,8 @@
       ],
       "yaw": -80
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "tarot",
    "handXf": [
@@ -1663,8 +1678,8 @@
    "src": "meshy",
    "poseClip": "Combat_Stance",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Combat_Stance",
     "run": "Run_02",
     "attacks": [
@@ -1683,7 +1698,8 @@
       "release": 1.03,
       "step": 0.4
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "handWeapon": "kamci",
    "handXf": [
@@ -1752,8 +1768,8 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
@@ -1779,7 +1795,8 @@
        1.5
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1800,8 +1817,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -1823,7 +1840,8 @@
       "release": 0.55,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1886,8 +1904,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -1902,7 +1920,8 @@
        1.35
       ]
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   },
@@ -1923,8 +1942,8 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "anims": {
-    "legAmp": 0.65,
-    "leanAmp": 0.6,
+    "legAmp": 0.4,
+    "leanAmp": 0.55,
     "idle": "Idle_5",
     "run": "Run_02",
     "attacks": [
@@ -1942,7 +1961,8 @@
       "release": 1.25,
       "step": 0.3
      }
-    ]
+    ],
+    "armAmp": 0.5
    },
    "keepFloat": true
   }

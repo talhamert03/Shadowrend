@@ -23,13 +23,16 @@ var throwLen := 0.5          # saldırının oyun süresi (sn)
 var releaseT := 0.25         # bırakma anı (sn, saldırı başından)
 var fullBody := false        # bu saldırı tüm bedenle mi
 var aimTwist := 0.0          # koşarken gövdenin hedefe burulması (rad)
+const TWIST_MAX := 0.7
 var atk: Array = []          # [{len, rel, rate, name}] — kesilmiş klip süreleri (klip saniyesi)
 var cur := 0                 # sıradaki saldırı klibi
 var lastAtk := {}            # en son başlayan saldırı (çizici savuruş yönünü buradan okur)
 var _spine: Array = []       # burulma kemikleri [kemik, pay]
 var _bt := 0.0
-var _nu: AnimationNodeAnimation
-var _nf: AnimationNodeAnimation
+var _nu: Array = []          # üst gövde saldırı yuvaları (2)
+var _nf: Array = []          # tam beden saldırı yuvaları (2)
+var _slotU := 0
+var _slotF := 0
 # eşleme
 var _since := 99.0           # son atıştan beri (sn)
 var _interval := 0.0         # ölçülen atış aralığı (0: henüz yok)
@@ -38,6 +41,7 @@ var _pendT := 0.0
 var _rate := 1.0             # oynayan saldırının hızı
 # kafa
 var _head := -1
+var _axes := {}              # kemik → [dinlenmede dünya-yukarı, dünya-sağ] (kemik uzayında)
 var _neck := -1
 var _right := Vector3.RIGHT
 var _upS := Vector3.UP
@@ -75,6 +79,15 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 		for bn in ["Spine", "Spine01", "Spine02", "neck", "Head"]:
 			var b := sk.find_bone(bn)
 			if b >= 0: damp[bn] = [sk.get_bone_rest(b).basis.get_rotation_quaternion(), sa]
+	# cübbeli kahramanlar: koşuda kol salınımı bekleme duruşuna yaklaştırılır — Meshy cübbeyi
+	# ellere de bağlar; kollar geniş savrulunca etek kanat gibi açılıyordu
+	var aa := float(cfg.get("armAmp", 1.0))
+	if aa < 0.999:
+		for ti in idle.get_track_count():
+			if idle.track_get_type(ti) != Animation.TYPE_ROTATION_3D: continue
+			var bn := str(idle.track_get_path(ti).get_concatenated_subnames())
+			if bn.contains("Shoulder") or bn.ends_with("Arm") or bn.ends_with("Hand"):
+				damp[bn] = [idle.rotation_track_interpolate(ti, 0.0), aa]
 	lib.add_animation("run", _inplace(run, 0.0, run.length, rest, up, 0.0, true, -1.0, -1.0, damp))
 	for i in list.size():
 		var th: Dictionary = list[i]
@@ -102,58 +115,55 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	if ap.has_animation_library("hv"): ap.remove_animation_library("hv")
 	ap.add_animation_library("hv", lib)
 	ap.active = false
-	# düğüm ağacı: idle/run → loco(Blend2) → osU(üst gövde saldırısı) → osF(tam beden) → çıkış
+	# düğüm ağacı: idle/run → loco(Blend2) → osu0 → osu1 (üst gövde saldırısı) → osf0 → osf1 (tam beden) → çıkış
 	# saldırı kolları: klip → seek (bırakma anına atlama) → hız → OneShot
+	# her katmanda iki yuva sırayla kullanılır: önceki saldırı bitmeden yenisi başlarsa yeni klip
+	# eskisinin üzerine yumuşakça biner (tek yuvada klip anında değişip kol tek karede savruluyordu)
 	var bt := AnimationNodeBlendTree.new()
 	var n_idle := AnimationNodeAnimation.new(); n_idle.animation = &"hv/idle"
 	var n_run := AnimationNodeAnimation.new(); n_run.animation = &"hv/run"
-	_nu = AnimationNodeAnimation.new(); _nu.animation = &"hv/a0"
-	_nf = AnimationNodeAnimation.new(); _nf.animation = &"hv/a0"
 	var ts_run := AnimationNodeTimeScale.new()
-	var ts_u := AnimationNodeTimeScale.new()
-	var ts_f := AnimationNodeTimeScale.new()
-	var sk_u := AnimationNodeTimeSeek.new()
-	var sk_f := AnimationNodeTimeSeek.new()
 	var loco := AnimationNodeBlend2.new()
 	loco.sync = false
-	var osu := AnimationNodeOneShot.new()
-	osu.filter_enabled = true
-	osu.fadein_time = 0.09; osu.fadeout_time = 0.2
-	osu.fadein_curve = _ease(); osu.fadeout_curve = _ease()
-	var osf := AnimationNodeOneShot.new()
-	osf.fadein_time = 0.12; osf.fadeout_time = 0.22
-	osf.fadein_curve = _ease(); osf.fadeout_curve = _ease()
-	# üst gövde süzgeci: saldırı klibindeki iz yollarından (kemik adına göre; parmaklar dahil)
-	var tl: Animation = lib.get_animation("a0")
-	for i in tl.get_track_count():
-		var pth := tl.track_get_path(i)
-		var bn := str(pth.get_concatenated_subnames())
-		if UPPER.has(bn) or bn.begins_with("LeftHand") or bn.begins_with("RightHand"):
-			osu.set_filter_path(pth, true)
 	bt.add_node("idle", n_idle, Vector2(0, 0))
 	bt.add_node("run", n_run, Vector2(0, 120))
 	bt.add_node("ts_run", ts_run, Vector2(150, 120))
 	bt.add_node("loco", loco, Vector2(300, 60))
-	bt.add_node("tu", _nu, Vector2(150, 240))
-	bt.add_node("sk_u", sk_u, Vector2(300, 240))
-	bt.add_node("ts_u", ts_u, Vector2(450, 240))
-	bt.add_node("osu", osu, Vector2(600, 60))
-	bt.add_node("tf", _nf, Vector2(450, 360))
-	bt.add_node("sk_f", sk_f, Vector2(600, 360))
-	bt.add_node("ts_f", ts_f, Vector2(750, 360))
-	bt.add_node("osf", osf, Vector2(900, 60))
 	bt.connect_node("ts_run", 0, "run")
 	bt.connect_node("loco", 0, "idle")
 	bt.connect_node("loco", 1, "ts_run")
-	bt.connect_node("sk_u", 0, "tu")
-	bt.connect_node("ts_u", 0, "sk_u")
-	bt.connect_node("osu", 0, "loco")
-	bt.connect_node("osu", 1, "ts_u")
-	bt.connect_node("sk_f", 0, "tf")
-	bt.connect_node("ts_f", 0, "sk_f")
-	bt.connect_node("osf", 0, "osu")
-	bt.connect_node("osf", 1, "ts_f")
-	bt.connect_node("output", 0, "osf")
+	# üst gövde süzgeci: saldırı klibindeki iz yollarından (kemik adına göre; parmaklar dahil)
+	var tl: Animation = lib.get_animation("a0")
+	var prev := "loco"
+	for L in ["u", "f"]:
+		for k in 2:
+			var na := AnimationNodeAnimation.new(); na.animation = &"hv/a0"
+			var os := AnimationNodeOneShot.new()
+			if L == "u":
+				os.filter_enabled = true
+				os.fadein_time = 0.15; os.fadeout_time = 0.22
+				for i in tl.get_track_count():
+					var pth := tl.track_get_path(i)
+					var bn := str(pth.get_concatenated_subnames())
+					if UPPER.has(bn) or bn.begins_with("LeftHand") or bn.begins_with("RightHand"):
+						os.set_filter_path(pth, true)
+				_nu.append(na)
+			else:
+				os.fadein_time = 0.16; os.fadeout_time = 0.24
+				_nf.append(na)
+			os.fadein_curve = _ease(); os.fadeout_curve = _ease()
+			var sfx := "%s%d" % [L, k]
+			var y := 240 + (k + (2 if L == "f" else 0)) * 120
+			bt.add_node("t" + sfx, na, Vector2(150, y))
+			bt.add_node("sk_" + sfx, AnimationNodeTimeSeek.new(), Vector2(300, y))
+			bt.add_node("ts_" + sfx, AnimationNodeTimeScale.new(), Vector2(450, y))
+			bt.add_node("os" + sfx, os, Vector2(600 + 150 * (k + (2 if L == "f" else 0)), 60))
+			bt.connect_node("sk_" + sfx, 0, "t" + sfx)
+			bt.connect_node("ts_" + sfx, 0, "sk_" + sfx)
+			bt.connect_node("os" + sfx, 0, prev)
+			bt.connect_node("os" + sfx, 1, "ts_" + sfx)
+			prev = "os" + sfx
+	bt.connect_node("output", 0, prev)
 	tree = AnimationTree.new()
 	tree.tree_root = bt
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -169,6 +179,25 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 		if b >= 0: _spine.append([b, bn[1]])
 	_head = sk.find_bone("Head")
 	_neck = sk.find_bone("neck")
+	# dik baş referansı derinin bağlama (bind) duruşundan: Meshy GLB'lerinde düğüm rest'i bağlama
+	# duruşuyla aynı değil (baş 60°'ye kadar eğik çıkabiliyor)
+	var bind := {}
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var skn: Skin = (mi as MeshInstance3D).skin
+		if skn == null: continue
+		for i in skn.get_bind_count():
+			var bb := skn.get_bind_bone(i)
+			if bb < 0: bb = sk.find_bone(str(skn.get_bind_name(i)))
+			if bb >= 0 and not bind.has(bb): bind[bb] = skn.get_bind_pose(i).affine_inverse().basis
+		if not bind.is_empty(): break
+	for b in [_head, _neck]:
+		if b < 0: continue
+		var gb: Basis = bind.get(b, sk.get_bone_global_rest(b).basis)
+		var rb := gb.orthonormalized().inverse()
+		_axes[b] = [(rb * up).normalized(), (rb * _right).normalized()]
+	if _dbg and _head >= 0:
+		var hb := sk.get_bone_global_pose(_head).basis.orthonormalized()
+		print("ADBG axes x=%.2f y=%.2f z=%.2f up.y=%.2f" % [hb.x.dot(_right), hb.y.dot(_right), hb.z.dot(_right), hb.y.dot(_upS)])
 	return true
 
 static func _ease() -> Curve:
@@ -265,7 +294,9 @@ func atk_yaw() -> float:
 func _rate_for(a: Dictionary) -> float:
 	var r: float = a.rate
 	if _interval > 0.0: r = maxf(r, a.len / maxf(0.12, _interval * 0.92))
-	return clampf(r, 0.5, 4.0)
+	# üst sınır 2×: daha hızlı oynatılan savuruş tek karede tam tur gibi görünür; atış aralığı
+	# klipten kısaysa ara atışlarda klip yeniden başlatılmaz (fire korumalı)
+	return clampf(r, 0.5, 2.0)
 
 ## hazırlık süresi (oyun sn): klip başından vuruş anına
 func windup() -> float:
@@ -283,16 +314,21 @@ func _start(moving: bool, skip_to := -1.0) -> void:
 	fullBody = not moving
 	throwT = maxf(0.0, skip_to) / _rate
 	var an := StringName("hv/" + str(a.name))
+	var L := "f" if fullBody else "u"
+	var k := 0
 	if fullBody:
-		_nf.animation = an
-		tree.set("parameters/ts_f/scale", _rate)
-		tree.set("parameters/sk_f/seek_request", maxf(0.0, skip_to))
-		tree.set("parameters/osf/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+		_slotF = 1 - _slotF; k = _slotF
+		(_nf[k] as AnimationNodeAnimation).animation = an
 	else:
-		_nu.animation = an
-		tree.set("parameters/ts_u/scale", _rate)
-		tree.set("parameters/sk_u/seek_request", maxf(0.0, skip_to))
-		tree.set("parameters/osu/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+		_slotU = 1 - _slotU; k = _slotU
+		(_nu[k] as AnimationNodeAnimation).animation = an
+	var sfx := "%s%d" % [L, k]
+	tree.set("parameters/ts_%s/scale" % sfx, _rate)
+	tree.set("parameters/sk_%s/seek_request" % sfx, maxf(0.0, skip_to))
+	tree.set("parameters/os%s/request" % sfx, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	# öteki yuva hâlâ oynuyorsa söner (yenisinin altında/üstünde çapraz geçiş)
+	var o := "parameters/os%s%d" % [L, 1 - k]
+	if tree.get(o + "/active"): tree.set(o + "/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 ## silah ateşlendi (oyun karesi). Tahmin tuttuysa hazırlık zaten oynuyor; tutmadıysa vuruş anından oynat.
 func fire(moving: bool) -> void:
@@ -329,7 +365,7 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 		throwT += dt
 		# tam beden saldırı sırasında yürümeye başlandı → saldırı yumuşakça söner, bacaklar koşuya geçer
 		if fullBody and moving and throwT < throwLen - 0.15:
-			tree.set("parameters/osf/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+			for k in 2: tree.set("parameters/osf%d/request" % k, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 			fullBody = false
 		if throwT > throwLen + 0.25: throwT = -1.0
 	tree.advance(dt)
@@ -337,7 +373,12 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 	var env := 0.0
 	if throwT >= 0.0 and not fullBody:
 		env = clampf(throwT / 0.1, 0.0, 1.0) * clampf((throwLen + 0.2 - throwT) / 0.25, 0.0, 1.0)
-	aimTwist = lerpf(aimTwist, clampf(aim_rel + atk_yaw(), -1.5, 1.5) * env, minf(1.0, dt * 18.0))
+	# gövde burulması doğal sınırda (±40°); hedef arkada kalınca burulma sönümlenir — yoksa
+	# sağa-sola dönüşte hedef arkadan geçerken üst gövde +86°'den −86°'ye savrulup tam tur atar
+	var r := aim_rel + atk_yaw()
+	var back := clampf((2.3 - absf(r)) / 0.7, 0.0, 1.0)
+	var want := clampf(r, -TWIST_MAX, TWIST_MAX) * back * env
+	aimTwist = move_toward(aimTwist, want, dt * 5.0 * maxf(0.3, absf(want - aimTwist)) + dt * 0.5)
 	# dururken hafif nefes ve ağırlık aktarımı
 	_bt += dt
 	var still := (1.0 - moveB) * (0.0 if throwT >= 0.0 and fullBody else 1.0)
@@ -350,6 +391,32 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 		for e in _spine:
 			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.UP, aimTwist * e[1]))
 	_level_head()
+	if _dbg: _debug(dt, moving, aim_rel)
+
+# geliştirici: animdbg — karede ani kemik dönüşlerini yazdırır (kol savrulması/kafa yatması avı)
+static var _dbg := OS.get_cmdline_user_args().has("animdbg")
+var _dprev := {}
+var _dT := 0.0
+func _debug(dt: float, moving: bool, aim_rel: float) -> void:
+	_dT += dt
+	var hips := sk.find_bone("Hips")
+	var hb := sk.get_bone_global_pose(hips).basis.orthonormalized()
+	var out := ""
+	for bn in ["Spine02", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]:
+		var b := sk.find_bone(bn)
+		if b < 0: continue
+		var q := (hb.inverse() * sk.get_bone_global_pose(b).basis.orthonormalized()).get_rotation_quaternion()
+		if _dprev.has(bn):
+			var a := rad_to_deg((_dprev[bn] as Quaternion).angle_to(q))
+			if a > 12.0: out += " %s=%.0f" % [bn, a]
+		_dprev[bn] = q
+	var roll := 0.0
+	if _head >= 0:
+		var ax: Array = _axes.get(_head, [Vector3.UP, Vector3.RIGHT])
+		var rr: Vector3 = (sk.get_bone_global_pose(_head).basis * (ax[1] as Vector3)).normalized()
+		roll = rad_to_deg(asin(clampf(rr.dot(_upS), -1, 1)))
+	if out != "" or absf(roll) > 10.0:
+		print("ADBG t=%.2f mv=%d rel=%.2f tw=%.2f thr=%.2f fb=%d roll=%.0f%s" % [_dT, int(moving), aim_rel, aimTwist, throwT, int(fullBody), roll, out])
 
 ## baş yana yatıklığı (dünya dikeyine göre, gövdenin sağ ekseni boyunca) giderilir; öne/arkaya
 ## eğilme ve sağa-sola bakış klipte kalır. Boyun yarı, baş kalanını taşır → kırık görünmez.
@@ -360,11 +427,19 @@ func _level_head() -> void:
 
 func _roll_fix(b: int, w: float) -> void:
 	var gp := sk.get_bone_global_pose(b)
-	var y := gp.basis.y.normalized()
-	var lat := y.dot(_right)
-	if absf(lat) < 0.004: return
-	var y2 := (y - _right * lat * w).normalized()
-	var q := Quaternion(y, y2)
+	# yana yatma = başın sağ ekseninin dikey bileşeni (öne/arkaya eğilmeden bağımsız; 'yukarı'
+	# ekseniyle ölçülünce yere bakan baş yatık sanılıp döndürülüyordu). Sağ eksen kemiğin kendi
+	# ekseni değil, derinin bağlama duruşundaki dünya-sağ yönü (Meshy kemikleri eğik kurulabiliyor)
+	var ax: Array = _axes.get(b, [Vector3.UP, Vector3.RIGHT])
+	var r: Vector3 = (gp.basis * (ax[1] as Vector3)).normalized()
+	var sn := r.dot(_upS)
+	if absf(sn) < 0.004: return
+	# çok büyük sapmada (gövde eğilip burulmuşken) düzeltme yumuşakça söner — sert bir eşikte
+	# kesilirse baş tek karede savruluyordu
+	var k := w * clampf((0.9 - absf(sn)) / 0.35, 0.0, 1.0)
+	if k <= 0.0: return
+	var r2 := (r - _upS * sn * k).normalized()
+	var q := Quaternion(r, r2)
 	var par := sk.get_bone_parent(b)
 	var pb: Basis = sk.get_bone_global_pose(par).basis if par >= 0 else Basis()
 	var nb := Basis(q) * gp.basis

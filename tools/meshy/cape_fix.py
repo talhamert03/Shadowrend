@@ -48,7 +48,7 @@ def seg_d(p, a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("glb"); ap.add_argument("--r0", type=float, default=0.10); ap.add_argument("--r1", type=float, default=0.18)
-    ap.add_argument("--dry", action="store_true"); ap.add_argument("--auto", action="store_true"); ap.add_argument("--target", default="Spine02")
+    ap.add_argument("--dry", action="store_true"); ap.add_argument("--auto", action="store_true"); ap.add_argument("--target", default="auto"); ap.add_argument("--below", type=float, default=-1.0)
     a = ap.parse_args()
     j, b = rd(a.glb)
     sk = j["skins"][0]; joints = sk["joints"]
@@ -69,7 +69,13 @@ def main():
         A = jpos[names.index(s + "Arm")]; F = jpos[names.index(s + "ForeArm")]; H = jpos[names.index(s + "Hand")]
         T = [H[i] + (H[i] - F[i]) * 0.45 for i in range(3)]
         sides[s] = (idx, [(A, F), (F, H), (H, T)])
-    tgt = names.index(a.target)
+    # hedef: "auto" → köşenin kol dışı ağırlıklarına oranla; yoksa boyuna en yakın gövde kemiğine
+    # (kalça hizasındaki etek kalçaya, göğüs hizasındaki pelerin göğse) — tek kemiğe yığmak
+    # komşu köşelerle sert geçiş (siyah diken) yapıyordu
+    torso = [names.index(n) for n in ("Hips", "Spine", "Spine01", "Spine02") if n in names]
+    def tgt_for(pv):
+        if a.target != "auto": return names.index(a.target)
+        return min(torso, key=lambda k: abs(jpos[k][1] - pv[1]))
     # kol kalınlığı: kolu ağırlıklı (>0,8) köşelerin kemik çizgisine uzaklığının alt yüzdeliği
     # (kalın kollu kahramanlar yanlışlıkla gövdeye bağlanmasın) → eşikler buna göre ölçeklenir
     if a.auto:
@@ -101,14 +107,28 @@ def main():
                     if W[v][k] > 0: w[J[v][k]] = w.get(J[v][k], 0.0) + W[v][k]
                 ch = False
                 for s, (idx, segs) in sides.items():
+                    other = sides["Right" if s == "Left" else "Left"][0]
                     wa = sum(x for jj, x in w.items() if jj in idx)
                     if wa <= 0.02: continue
-                    d = min(seg_d(P[v], s0, s1) for s0, s1 in segs)
-                    if d <= a.r0: continue
-                    f = min(1.0, (d - a.r0) / (a.r1 - a.r0)); f = f * f * (3 - 2 * f)
+                    if a.below >= 0.0:
+                        # --below: el hizasının altındaki etek elden koparılır (kol/yen dokunulmaz)
+                        if wa > 0.6: continue   # elin/kolun kendi köşesi
+                        hy = min(segs[2][1][1], segs[2][0][1]) - 0.03   # parmak ucu hizası
+                        f = (hy - P[v][1]) / max(1e-6, a.below)
+                        if f <= 0.0: continue
+                        f = min(1.0, f); f = f * f * (3 - 2 * f)
+                    else:
+                        d = min(seg_d(P[v], s0, s1) for s0, s1 in segs)
+                        if d <= a.r0: continue
+                        f = min(1.0, (d - a.r0) / (a.r1 - a.r0)); f = f * f * (3 - 2 * f)
+                    rest = {jj: x for jj, x in w.items() if jj not in idx and jj not in other}
+                    rs = sum(rest.values())
                     for jj in list(w):
                         if jj in idx: w[jj] *= (1 - f)
-                    w[tgt] = w.get(tgt, 0.0) + wa * f
+                    if a.target == "auto" and rs > 0.15:
+                        for jj, x in rest.items(): w[jj] += wa * f * x / rs
+                    else:
+                        t = tgt_for(P[v]); w[t] = w.get(t, 0.0) + wa * f
                     ch = True
                     if f > 0.5: moved += 1
                 tot += 1

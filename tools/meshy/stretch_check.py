@@ -34,6 +34,7 @@ def sample(times, vals, t, path):
         q = a * (1 - f) + b * f; return q / np.linalg.norm(q)
     return a * (1 - f) + b * f
 
+where = [""]
 def check(f, n):
     j, b = rd(f)
     sk = j["skins"][0]; joints = sk["joints"]
@@ -58,6 +59,7 @@ def check(f, n):
             keep = L0 > 1e-4
             prims.append((P, J, W, E[keep], L0[keep]))
     worst = (0.0, 0, "", 0.0)
+    where[0] = ""
     for an in j.get("animations", []):
         ch = []
         T = 0.0
@@ -86,7 +88,15 @@ def check(f, n):
                 sc = np.median(L / L0)
                 r = L / L0 / max(sc, 1e-6)
                 bad = int((r > 3.0).sum()); p = float(np.percentile(r, 99.9))
-                if bad > worst[1] or (bad == worst[1] and p > worst[0]): worst = (p, bad, an.get("name", "?"), float(t))
+                if bad > worst[1] or (bad == worst[1] and p > worst[0]):
+                    worst = (p, bad, an.get("name", "?"), float(t))
+                    # bozuk kenar köşelerinin baskın kemikleri (nerede yırtılıyor)
+                    vb = np.unique(E[r > 3.0].ravel())
+                    cnt = {}
+                    for v in vb:
+                        k = int(np.argmax(W[v])); nm = j["nodes"][joints[J[v][k]]].get("name", "?")
+                        cnt[nm] = cnt.get(nm, 0) + 1
+                    where[0] = " ".join("%s:%d" % x for x in sorted(cnt.items(), key=lambda x: -x[1])[:5])
     return worst
 
 def main():
@@ -94,7 +104,7 @@ def main():
     a = ap.parse_args()
     for f in a.glb:
         p, bad, nm, t = check(f, a.n)
-        print("%-14s kötü=%5d  p99.9=%5.2f  %s @%.2f" % (os.path.basename(f), bad, p, nm, t), flush=True)
+        print("%-14s kötü=%5d  p99.9=%5.2f  %s @%.2f  %s" % (os.path.basename(f), bad, p, nm, t, where[0]), flush=True)
 
 if __name__ == "__main__":
     main()
