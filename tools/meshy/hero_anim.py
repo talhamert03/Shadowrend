@@ -22,6 +22,14 @@ def call(m, p, body=None):
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read() or b"{}")
 
+def post(p, body, tries=120):
+    """POST; Meshy kuyruk sınırına (429) takılırsa bekleyip yeniden dener"""
+    for _ in range(tries):
+        s, r = call("POST", p, body)
+        if s != 429: return s, r
+        time.sleep(15)
+    return s, r
+
 def wait(tid, every=6, maxs=1800):
     t0 = time.time()
     while time.time() - t0 < maxs:
@@ -112,7 +120,7 @@ def cmd_rig(a):
     body = {"model_url": "data:application/octet-stream;base64," + base64.b64encode(raw).decode(),
             "height_meters": a.height, "skeleton_template": "meshyrig"}
     if a.fingers: body["include_fingers"] = True
-    s, r = call("POST", "/v2/rigging", body)
+    s, r = post("/v2/rigging", body)
     if s >= 300: sys.exit(f"rig HTTP {s}: {r}")
     tid = r.get("result") or r.get("id")
     if not tid: sys.exit(f"rig yanıtı: {s} {r}")
@@ -126,7 +134,7 @@ def cmd_rig(a):
 def cmd_anim(a):
     d = os.path.join(a.work, a.id)
     rid = open(os.path.join(d, "rig_id.txt")).read().strip()
-    s, r = call("POST", "/v2/animations", {"rig_task_id": rid, "action_ids": [int(x) for x in a.actions]})
+    s, r = post("/v2/animations", {"rig_task_id": rid, "action_ids": [int(x) for x in a.actions]})
     if s >= 300: sys.exit(f"anim HTTP {s}: {r}")
     tid = r.get("result") or r.get("id"); open(os.path.join(d, "anim_id.txt"), "w").write(tid)
     t = wait(tid)
