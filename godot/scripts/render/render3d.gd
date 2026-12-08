@@ -32,6 +32,7 @@ var camDist := 1150.0
 const CAM_NEAR := 1.26
 ## geliştirici: kamera uzaklık çarpanı (camzoom=0.4 → yakın çekim, stil incelemesi)
 var _dev_zoom := 1.0
+var _dev_hcam := -1.0   # geliştirici: herocam=<eğim°> — kamera kahramana kilitli, alçak açıdan (inceleme)
 var _fixdt := 0.0
 var _movT := 0.0
 var cam_left := -185.0
@@ -190,6 +191,7 @@ func _ready() -> void:
 	camera.fov = CAM_FOV
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("camzoom="): _dev_zoom = float(a.substr(8))
+		if a.begins_with("herocam="): _dev_hcam = float(a.substr(8))
 		if a.begins_with("fixdt="): _fixdt = 1.0 / float(a.substr(6))
 		if a.begins_with("tilt="):
 			TILT = deg_to_rad(float(a.substr(5)))
@@ -856,7 +858,13 @@ func _update_camera(g) -> void:
 	var back: float = dist * sin(TILT)
 	var pos := Vector3(cx, height, cy + back)
 	var rl: float = g.shakeR
-	camera.look_at_from_position(pos, Vector3(cx, 0, cy), Vector3(rl, 1, 0))
+	if _dev_hcam >= 0.0 and g.player:
+		var tl := deg_to_rad(_dev_hcam)
+		var d2 := 260.0 * _dev_zoom
+		var tgt := Vector3(g.player.x, 46.0, g.player.y)
+		camera.look_at_from_position(tgt + Vector3(0, sin(tl) * d2, cos(tl) * d2), tgt, Vector3.UP)
+	else:
+		camera.look_at_from_position(pos, Vector3(cx, 0, cy), Vector3(rl, 1, 0))
 	RenderingServer.global_shader_parameter_set("r3_moon_dir", (MOON_POS - Vector3(cx, 0, cy)).normalized())
 	voidGround.position.x = cx
 	voidGround.position.z = cy

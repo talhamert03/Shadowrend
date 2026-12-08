@@ -1334,14 +1334,17 @@
    "handWeapon": "tuzak",
    "handXf": [
     0,
-    6,
-    0,
-    180,
+    5,
     0,
     0,
-    0.8
+    0,
+    0,
+    0.7
    ],
-   "handThrow": true
+   "handThrow": true,
+   "handModel": "tuzak_el",
+   "handUpright": true,
+   "handOut": 0
   },
   "barutcu": {
    "file": "heroes/barutcu.glb",
