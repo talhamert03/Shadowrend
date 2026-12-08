@@ -46,6 +46,8 @@ var _pendT := 0.0
 var _rate := 1.0             # oynayan saldırının hızı
 # kafa
 var _head := -1
+var _armRef := {}            # cübbeli kahraman: kol kemiği → bekleme duruşundaki yerel dönüş (sınır referansı)
+var _armMax := 0.0           # armMax (°): kol bu açıdan fazla açılmaz — cübbe/kol yeni ağırlıkları yana gerilmesin
 var _bindB := {}             # kemik → derinin bağlama duruşundaki küresel yönelimi (dik, ileri bakan)
 var _chest := -1
 var _fwdS := Vector3.BACK
@@ -204,6 +206,15 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 		if b < 0: continue
 		_bindB[b] = (bind.get(b, sk.get_bone_global_rest(b).basis) as Basis).orthonormalized()
 	_fwdS = fwd
+	_armMax = deg_to_rad(float(cfg.get("armMax", 50.0 if float(cfg.get("armAmp", 1.0)) < 0.999 else 0.0)))
+	if _armMax > 0.0:
+		var ia: Animation = lib.get_animation("idle")
+		for ti in ia.get_track_count():
+			if ia.track_get_type(ti) != Animation.TYPE_ROTATION_3D: continue
+			var bn := str(ia.track_get_path(ti).get_concatenated_subnames())
+			if bn in ["LeftArm", "RightArm", "LeftShoulder", "RightShoulder"]:
+				var b := sk.find_bone(bn)
+				if b >= 0: _armRef[b] = ia.rotation_track_interpolate(ti, 0.0)
 	return true
 
 static func _ease() -> Curve:
@@ -390,6 +401,7 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 		var sw := sin(_bt * 0.8) * 0.03 * still
 		for e in _spine:
 			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.RIGHT, br) * Quaternion(Vector3.UP, sw * e[1]))
+	_clamp_arms()
 	_level_head()
 	if _dbg: _debug(dt, moving, aim_rel)
 
@@ -420,6 +432,17 @@ func _debug(dt: float, moving: bool, aim_rel: float) -> void:
 ## KAFA KİLİDİ: baş her karede dik tutulur ve göğsün baktığı yatay yöne bakar (bağlama
 ## duruşundaki dik baş, göğsün yönüne çevrilir). Klipteki yana yatma, öne düşme ve savrulma
 ## başa geçmez; boyun aradaki farkın yarısını taşır → kırık görünmez. headFix: kilit payı (0-1).
+## KOL SINIRI (cübbeli kahramanlar): üst kol/omuz bekleme duruşundan armMax'tan fazla ayrılmaz.
+## Meshy cübbenin yan panellerini kollara da bağlar; kol yana açıldıkça cübbe kanat gibi geriliyordu.
+func _clamp_arms() -> void:
+	if _armMax <= 0.0: return
+	for b in _armRef:
+		var ref: Quaternion = _armRef[b]
+		var cur := sk.get_bone_pose_rotation(b)
+		var ang := ref.angle_to(cur)
+		var lim := _armMax * (0.5 if str(sk.get_bone_name(b)).ends_with("Shoulder") else 1.0)
+		if ang > lim: sk.set_bone_pose_rotation(b, ref.slerp(cur, lim / ang))
+
 func _level_head() -> void:
 	if _head < 0 or headW <= 0.0 or not _bindB.has(_head): return
 	var yaw := 0.0

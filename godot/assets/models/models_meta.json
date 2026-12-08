@@ -16,9 +16,9 @@
     -0.0683
    ],
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -292,11 +292,11 @@
     -0.0387
    ],
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -449,9 +449,9 @@
     -0.0048
    ],
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -852,11 +852,11 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1087,9 +1087,9 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1361,9 +1361,9 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1727,11 +1727,11 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Combat_Stance",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Combat_Stance",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1779,9 +1779,9 @@
    "hasBones": true,
    "armHold": true,
    "src": "meshy",
-   "poseClip": "Combat_Stance",
+   "poseClip": "Idle_9",
    "anims": {
-    "idle": "Combat_Stance",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1875,11 +1875,11 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -1971,11 +1971,11 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
@@ -2008,11 +2008,11 @@
    "lift": 0.35,
    "hasBones": true,
    "src": "meshy",
-   "poseClip": "Idle_5",
+   "poseClip": "Idle_9",
    "anims": {
     "legAmp": 0.4,
     "leanAmp": 0.55,
-    "idle": "Idle_5",
+    "idle": "Idle_9",
     "run": "Run_02",
     "attacks": [
      {
