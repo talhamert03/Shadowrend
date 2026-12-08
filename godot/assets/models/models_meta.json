@@ -2,29 +2,75 @@
  "heroes": {
   "okcu": {
    "file": "heroes/okcu.glb",
-   "height": 44.4,
-   "scale": 44.4,
-   "pos": [
-    0.009434998766744446,
-    -1.1064240771346849e-07,
-    -4.974172945759747e-08
-   ],
-   "topY": 0.7547996771869876,
-   "walkClip": "Armature|walking_man|baselayer",
+   "height": 91.2,
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": null,
    "lift": 0,
    "tris": 4254,
-   "clips": [
-    "Armature|walking_man|baselayer"
+   "hasBones": true,
+   "baseScale": 50.666666666666664,
+   "rigPos": [
+    -0.0012,
+    0.0,
+    -0.0683
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Archery_Shot_1",
+      "from": 0,
+      "to": 1.0,
+      "release": 1.27,
+      "step": 0,
+      "then": [
+       "Archery_Shot_3",
+       0,
+       0.67
+      ],
+      "yaw": -85
+     },
+     {
+      "clip": "Archery_Shot_1",
+      "from": 0.45,
+      "to": 1.0,
+      "release": 0.82,
+      "step": 0,
+      "then": [
+       "Archery_Shot_3",
+       0,
+       0.67
+      ],
+      "yaw": -85
+     }
+    ]
+   },
+   "handWeapon": "yay",
+   "handSide": "L",
+   "srcBone": "LeftHand",
+   "handXf": [
+    0,
+    4,
+    5,
+    90,
+    0,
+    0,
+    1
+   ]
   },
   "seher": {
    "file": "heroes/seher.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
-   "rigPos": [-0.0068, 0.0, -0.0465],
+   "rigPos": [
+    -0.0068,
+    0.0,
+    -0.0465
+   ],
    "topY": 89.3,
    "walkRate": 1,
    "floatingWeapon": "kilic",
@@ -34,16 +80,47 @@
    "poseClip": "Combat_Stance",
    "handWeapon": "kilic",
    "handSide": "R",
-   "handXf": [-3.5, 3.8, 3.5, 0, 45, 0, 0.55],
-   "anims": {"idle": "Combat_Stance", "run": "Run_02", "attacks": [
-    {"clip": "Right_Hand_Sword_Slash", "from": 0.1, "to": 1.35, "release": 0.55, "step": 0.4, "sweep": 1},
-    {"clip": "Charged_Slash", "from": 0.92, "to": 2.05, "release": 1.18, "step": 0.4, "sweep": -1}]}
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.55
+   ],
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
+    ]
+   }
   },
   "simsek": {
    "file": "heroes/simsek.glb",
    "height": 93.6,
    "baseScale": 52.0,
-   "rigPos": [-0.0063, 0.0, -0.0179],
+   "rigPos": [
+    -0.0063,
+    0.0,
+    -0.0179
+   ],
    "topY": 91.5,
    "walkRate": 1,
    "floatingWeapon": "simsek",
@@ -52,463 +129,677 @@
    "src": "meshy",
    "poseClip": "Idle_5",
    "srcBone": "RightHand",
-   "anims": {"idle": "Idle_5", "run": "Run_02", "attacks": [
-    {"clip": "mage_soell_cast_7", "from": 0.35, "to": 2.3, "release": 0.86, "cut": [1.05, 1.5], "step": 0.35},
-    {"clip": "mage_soell_cast_4", "from": 0.1, "to": 1.2, "release": 0.55, "step": 0.3}]}
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "cut": [
+       1.05,
+       1.5
+      ],
+      "step": 0.35
+     },
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     }
+    ]
+   }
   },
   "savasci": {
    "file": "heroes/savasci.glb",
    "height": 91.2,
-   "scale": 91.2,
-   "pos": [
-    0.0005354094721372604,
-    7.889137045865731e-05,
-    -0.001210751607768401
-   ],
-   "topY": 91.02192711820817,
-   "walkClip": "NlaTrack",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "pala",
    "lift": 0,
    "tris": 4886,
-   "clips": [
-    "NlaTrack"
+   "hasBones": true,
+   "baseScale": 50.666666666666664,
+   "rigPos": [
+    -0.0089,
+    0.0,
+    0.0246
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
+    ]
+   },
+   "handWeapon": "pala",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.55
+   ]
   },
   "gokalev": {
    "file": "heroes/gokalev.glb",
    "height": 91.2,
-   "scale": 91.2,
-   "pos": [
-    0.0012637008357607726,
-    -8.821216377945025e-06,
-    6.237065085024085e-05
-   ],
-   "topY": 91.0218928851506,
-   "walkClip": "NlaTrack",
+   "topY": 90.7,
    "walkRate": 1.15,
    "floatingWeapon": "alev",
    "lift": 0,
    "tris": 4682,
-   "clips": [
-    "NlaTrack"
-   ],
-   "rigidPart": [{"bone": "L_Thigh", "child": "L_Calf", "to": "Pelvis", "r": 0.055}, {"bone": "L_ThighTwist01", "child": "L_Calf", "to": "Pelvis", "r": 0.055}, {"bone": "L_ThighTwist02", "child": "L_Calf", "to": "Pelvis", "r": 0.055}, {"bone": "R_Thigh", "child": "R_Calf", "to": "Pelvis", "r": 0.055}, {"bone": "R_ThighTwist01", "child": "R_Calf", "to": "Pelvis", "r": 0.055}, {"bone": "R_ThighTwist02", "child": "R_Calf", "to": "Pelvis", "r": 0.055}],
    "armHold": true,
-   "holdBones": ["L_Clavicle", "R_Clavicle", "L_Upperarm", "R_Upperarm", "L_UpperarmTwist01", "R_UpperarmTwist01", "L_UpperarmTwist02", "R_UpperarmTwist02", "L_Forearm", "R_Forearm", "L_ForearmTwist01", "R_ForearmTwist01", "L_ForearmTwist02", "R_ForearmTwist02", "L_Hand", "R_Hand"],
-   "holdArm": ["L_Upperarm", "R_Upperarm"],
+   "holdBones": [
+    "L_Clavicle",
+    "R_Clavicle",
+    "L_Upperarm",
+    "R_Upperarm",
+    "L_UpperarmTwist01",
+    "R_UpperarmTwist01",
+    "L_UpperarmTwist02",
+    "R_UpperarmTwist02",
+    "L_Forearm",
+    "R_Forearm",
+    "L_ForearmTwist01",
+    "R_ForearmTwist01",
+    "L_ForearmTwist02",
+    "R_ForearmTwist02",
+    "L_Hand",
+    "R_Hand"
+   ],
+   "holdArm": [
+    "L_Upperarm",
+    "R_Upperarm"
+   ],
    "hasBones": true,
-   "sink": 2.0
+   "baseScale": 50.666666666666664,
+   "rigPos": [
+    -0.0621,
+    0.0,
+    -0.2035
+   ],
+   "src": "meshy",
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "step": 0.35,
+      "cut": [
+       1.05,
+       1.5
+      ]
+     },
+     {
+      "clip": "Charged_Spell_Cast",
+      "from": 0.2,
+      "to": 1.5,
+      "release": 0.62,
+      "step": 0.3,
+      "cut": [
+       0.85,
+       1.35
+      ]
+     }
+    ]
+   }
   },
   "korsan": {
    "file": "heroes/korsan.glb",
-   "height": 96,
-   "scale": 96,
-   "pos": [
-    0.0617957461597296,
-    -0.021302509072203896,
-    -0.12727739310997954
-   ],
-   "topY": 93.93767318183288,
-   "walkClip": "NlaTrack",
+   "height": 96.0,
+   "topY": 95.5,
    "walkRate": 1.25,
    "floatingWeapon": "topatar",
    "lift": 0.8,
    "tris": 38416,
-   "clips": [
-    "NlaTrack"
+   "hasBones": true,
+   "baseScale": 53.33333333333333,
+   "rigPos": [
+    -0.0105,
+    0.0,
+    -0.0387
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Draw_and_Shoot_Left",
+      "from": 0.2,
+      "to": 2.8,
+      "release": 1.4,
+      "step": 0.2,
+      "cut": [
+       1.65,
+       2.5
+      ],
+      "yaw": -80
+     }
+    ]
+   }
   },
   "kralice": {
    "file": "heroes/kralice.glb",
    "height": 91.2,
-   "scale": 91.2,
-   "pos": [
-    -0.1868853972297284,
-    -0.10407419060893555,
-    -0.048546084517909094
-   ],
-   "topY": 90.97664587954641,
-   "walkClip": "NlaTrack",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "tackilic",
    "lift": 0.62,
    "tris": 33135,
-   "clips": [
-    "NlaTrack"
+   "hasBones": true,
+   "baseScale": 50.666666666666664,
+   "rigPos": [
+    -0.0035,
+    0.0,
+    -0.0757
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
+    ]
+   },
+   "handWeapon": "tackilic",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.55
+   ]
   },
   "sovalye": {
    "file": "heroes/sovalye.glb",
    "height": 91.2,
-   "scale": 91.2,
-   "pos": [
-    -0.06820463885447126,
-    -0.013679715553854416,
-    0.04367187221781599
-   ],
-   "topY": 89.32221766483438,
-   "walkClip": "NlaTrack",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "yemin",
    "lift": 0,
    "tris": 36324,
-   "clips": [
-    "NlaTrack"
+   "hasBones": true,
+   "baseScale": 50.666666666666664,
+   "rigPos": [
+    0.0002,
+    0.0,
+    -0.0461
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
+    ]
+   },
+   "handWeapon": "yemin",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.55
+   ]
   },
   "sapanci": {
    "file": "heroes/sapanci.glb",
    "height": 88.8,
-   "scale": 88.8,
-   "pos": [
-    3.2124583793091688e-06,
-    6.0158843088019586e-05,
-    -1.1517629490143122e-06
-   ],
-   "topY": 88.62657130869074,
-   "walkClip": "NlaTrack",
+   "topY": 88.3,
    "walkRate": 1,
    "floatingWeapon": "sapan",
    "lift": 0,
    "tris": 4926,
-   "clips": [
-    "NlaTrack"
+   "hasBones": true,
+   "baseScale": 49.33333333333333,
+   "rigPos": [
+    0.0,
+    0.0,
+    -0.0318
    ],
-   "hasBones": true
+   "src": "meshy",
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Archery_Shot_3",
+      "from": 0,
+      "to": 0.67,
+      "release": 0.27,
+      "step": 0,
+      "yaw": -85
+     },
+     {
+      "clip": "Over_Shoulder_Throw",
+      "from": 0.3,
+      "to": 1.3,
+      "release": 0.88,
+      "step": 0.3
+     }
+    ]
+   }
   },
   "mezarci": {
    "file": "heroes/mezarci.glb",
    "height": 91.2,
-   "baseScale": 91.2,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0,
-    0,
-    0
+    0.0035,
+    0.0,
+    0.0387
    ],
-   "topY": 91.0,
-   "walkClip": "walk.001",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kurek",
    "lift": 0.0,
-   "clips": [
-    "walk.001"
-   ],
    "hasBones": true,
-   "tris": 33042
+   "tris": 33042,
+   "src": "meshy",
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Heavy_Hammer_Swing",
+      "from": 0.5,
+      "to": 1.83,
+      "release": 1.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
+    ]
+   },
+   "handWeapon": "kurek",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.6
+   ]
   },
   "fenerci": {
    "file": "heroes/fenerci.glb",
    "height": 91.2,
-   "baseScale": 52.114285714285714,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.003,
+    0.0372,
     0.0,
-    -0.1937
+    -0.0589
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "fener",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_3",
+      "from": 0.7,
+      "to": 3.15,
+      "release": 0.97,
+      "step": 0.3,
+      "cut": [
+       1.1,
+       2.6
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     }
     ]
    }
   },
   "zehra": {
    "file": "heroes/zehra.glb",
    "height": 91.2,
-   "baseScale": 52.114285714285714,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.003,
+    -0.0035,
     0.0,
-    -0.2228
+    -0.1934
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kazan",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Spell_Cast_1",
+      "from": 1.5,
+      "to": 3.75,
+      "release": 1.95,
+      "step": 0.3,
+      "cut": [
+       2.1,
+       2.85
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_5",
+      "from": 3.6,
+      "to": 4.7,
+      "release": 4.2,
+      "step": 0.2
+     }
     ]
    }
   },
   "demirhan": {
    "file": "heroes/demirhan.glb",
    "height": 91.2,
-   "baseScale": 52.114285714285714,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0106,
+    -0.0035,
     0.0,
-    -0.0759
+    0.0524
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "cekic",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Heavy_Hammer_Swing",
+      "from": 0.5,
+      "to": 1.83,
+      "release": 1.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Axe_Spin_Attack",
+      "from": 0.15,
+      "to": 1.6,
+      "release": 0.9,
+      "step": 0.4,
+      "sweep": -1
+     }
     ]
-   }
+   },
+   "handWeapon": "cekic",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.6
+   ]
   },
   "prizma": {
    "file": "heroes/prizma.glb",
    "height": 91.2,
-   "baseScale": 91.2,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0,
-    0,
-    0
+    -0.0039,
+    0.0,
+    -0.0529
    ],
-   "topY": 91.0,
-   "walkClip": "walk.001",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "prizma",
    "lift": 0.0,
-   "clips": [
-    "walk.001"
-   ],
    "hasBones": true,
    "tris": 10514,
-   "walkAmp": 0.5
+   "src": "meshy",
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "step": 0.35,
+      "cut": [
+       1.05,
+       1.5
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_6",
+      "from": 0.15,
+      "to": 2.1,
+      "release": 0.88,
+      "step": 0.3,
+      "cut": [
+       1.15,
+       1.35
+      ]
+     }
+    ]
+   },
+   "keepFloat": true
   },
   "zaman": {
    "file": "heroes/zaman.glb",
    "height": 91.2,
-   "baseScale": 91.2,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0,
-    0,
-    0
+    -0.0073,
+    0.0,
+    -0.0669
    ],
-   "topY": 91.0,
-   "walkClip": "walk.001",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "saat",
    "lift": 0.0,
-   "clips": [
-    "walk.001"
-   ],
    "hasBones": true,
-   "tris": 28886
+   "tris": 28886,
+   "src": "meshy",
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_5",
+      "from": 3.6,
+      "to": 4.7,
+      "release": 4.2,
+      "step": 0.2
+     },
+     {
+      "clip": "mage_soell_cast_5",
+      "from": 9.2,
+      "to": 10.9,
+      "release": 10.0,
+      "step": 0.2
+     }
+    ]
+   }
   },
   "baltaci": {
    "file": "heroes/baltaci.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0018,
+    -0.0176,
     0.0,
-    -0.1089
+    -0.0527
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "balta",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Heavy_Hammer_Swing",
+      "from": 0.5,
+      "to": 1.83,
+      "release": 1.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Axe_Spin_Attack",
+      "from": 0.15,
+      "to": 1.6,
+      "release": 0.9,
+      "step": 0.4,
+      "sweep": -1
+     }
     ]
-   }
+   },
+   "handWeapon": "balta",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.6
+   ]
   },
   "avci": {
    "file": "heroes/avci.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0011,
+    -0.0035,
     0.0,
-    -0.145
+    -0.1903
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "arbalet",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Archery_Shot_2",
+      "from": 0,
+      "to": 0.35,
+      "release": 0.62,
+      "step": 0,
+      "then": [
+       "Archery_Shot_3",
+       0,
+       0.67
+      ],
+      "yaw": -85
+     }
     ]
    }
   },
@@ -516,7 +807,11 @@
    "file": "heroes/kanrahip.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
-   "rigPos": [-0.0032, 0.0, -0.1934],
+   "rigPos": [
+    -0.0032,
+    0.0,
+    -0.1934
+   ],
    "topY": 91.0,
    "walkRate": 1,
    "floatingWeapon": "kadeh",
@@ -525,15 +820,46 @@
    "src": "meshy",
    "poseClip": "Idle_9",
    "srcBone": "RightHand",
-   "anims": {"idle": "Idle_9", "run": "Run_02", "attacks": [
-    {"clip": "Charged_Spell_Cast_1", "from": 1.5, "to": 3.75, "release": 1.95, "cut": [2.1, 2.85], "step": 0.3},
-    {"clip": "mage_soell_cast_3", "from": 0.7, "to": 3.15, "release": 0.97, "cut": [1.1, 2.6], "step": 0.3}]}
+   "anims": {
+    "legAmp": 0.6,
+    "leanAmp": 0.45,
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Spell_Cast_1",
+      "from": 1.5,
+      "to": 3.75,
+      "release": 1.95,
+      "cut": [
+       2.1,
+       2.85
+      ],
+      "step": 0.3
+     },
+     {
+      "clip": "mage_soell_cast_3",
+      "from": 0.7,
+      "to": 3.15,
+      "release": 0.97,
+      "cut": [
+       1.1,
+       2.6
+      ],
+      "step": 0.3
+     }
+    ]
+   }
   },
   "gecedans": {
    "file": "heroes/gecedans.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
-   "rigPos": [-0.0002, 0.0, 0.0464],
+   "rigPos": [
+    -0.0002,
+    0.0,
+    0.0464
+   ],
    "topY": 91.0,
    "walkRate": 1,
    "lift": 0.35,
@@ -541,169 +867,159 @@
    "src": "meshy",
    "poseClip": "Combat_Stance",
    "handWeapon": "hilal",
-   "handXf": [0, 5, 1, 0, 0, 0, 0.72],
+   "handXf": [
+    0,
+    5,
+    1,
+    0,
+    0,
+    0,
+    0.72
+   ],
    "handSide": "both",
-   "anims": {"idle": "Combat_Stance", "run": "Run_02", "runRate": 1.0, "throw": {"clip": "Female_Crouch_Pick_Throw_Forward", "from": 1.98, "to": 2.85, "release": 2.43, "step": 0.5}}
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "runRate": 1.0,
+    "throw": {
+     "clip": "Female_Crouch_Pick_Throw_Forward",
+     "from": 1.98,
+     "to": 2.85,
+     "release": 2.43,
+     "step": 0.5
+    }
+   }
   },
   "ejder": {
    "file": "heroes/ejder.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0034,
+    -0.0035,
     0.0,
-    -0.1684
+    -0.1371
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "ejderkilic",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Slash",
+      "from": 0.92,
+      "to": 2.05,
+      "release": 1.18,
+      "step": 0.4,
+      "sweep": -1
+     }
     ]
-   }
+   },
+   "handWeapon": "ejderkilic",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.55
+   ]
   },
   "mizrakci": {
    "file": "heroes/mizrakci.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0016,
+    -0.0191,
     0.0,
-    -0.0869
+    -0.074
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "mizrak",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Thrust_Slash",
+      "from": 0.35,
+      "to": 1.3,
+      "release": 0.76,
+      "step": 0.5
+     },
+     {
+      "clip": "Charged_Upward_Slash",
+      "from": 0.5,
+      "to": 1.75,
+      "release": 1.03,
+      "step": 0.4
+     }
     ]
-   }
+   },
+   "handWeapon": "mizrak",
+   "handXf": [
+    -18,
+    3.8,
+    18,
+    0,
+    45,
+    0,
+    0.85
+   ]
   },
   "bumerang": {
    "file": "heroes/bumerang.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0005,
+    -0.0037,
     0.0,
-    -0.1577
+    -0.0521
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "bumerang",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Over_Shoulder_Throw",
+      "from": 0.3,
+      "to": 1.3,
+      "release": 0.88,
+      "step": 0.3
+     },
+     {
+      "clip": "baseball_pitching",
+      "from": 0.8,
+      "to": 2.3,
+      "release": 1.55,
+      "step": 0.3
+     }
     ]
    }
   },
@@ -712,214 +1028,178 @@
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0103,
+    -0.0035,
     0.0,
-    -0.1084
+    -0.2114
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "tirpan",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Reaping_Swing",
+      "from": 2.2,
+      "to": 2.95,
+      "release": 2.56,
+      "step": 0.4
+     },
+     {
+      "clip": "Reaping_Swing",
+      "from": 3.85,
+      "to": 4.6,
+      "release": 4.12,
+      "step": 0.4,
+      "sweep": -1
+     },
+     {
+      "clip": "Heavy_Hammer_Swing",
+      "from": 0.5,
+      "to": 1.83,
+      "release": 1.55,
+      "step": 0.3
+     }
     ]
-   }
+   },
+   "handWeapon": "tirpan",
+   "handXf": [
+    -15,
+    3.8,
+    15,
+    0,
+    45,
+    0,
+    0.85
+   ]
   },
   "gulcadi": {
    "file": "heroes/gulcadi.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0043,
+    0.0155,
     0.0,
-    -0.0965
+    -0.122
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "gul",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     },
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "step": 0.35,
+      "cut": [
+       1.05,
+       1.5
+      ]
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "kuzgun": {
    "file": "heroes/kuzgun.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0037,
+    -0.0036,
     0.0,
-    -0.1711
+    -0.2109
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kuzgun",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Spell_Cast",
+      "from": 0.2,
+      "to": 1.5,
+      "release": 0.62,
+      "step": 0.3,
+      "cut": [
+       0.85,
+       1.35
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "tuzakci": {
    "file": "heroes/tuzakci.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0043,
+    0.0128,
     0.0,
-    -0.0188
+    -0.063
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "tuzak",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Grip_and_Throw_Down",
+      "from": 0.4,
+      "to": 4.2,
+      "release": 3.45,
+      "step": 0.3,
+      "cut": [
+       1.0,
+       3.1
+      ]
+     },
+     {
+      "clip": "Over_Shoulder_Throw",
+      "from": 0.3,
+      "to": 1.3,
+      "release": 0.88,
+      "step": 0.3
+     }
     ]
    }
   },
@@ -928,52 +1208,44 @@
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0013,
+    -0.0035,
     0.0,
-    -0.1003
+    -0.0855
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "barut",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Cowboy_Quick_Draw_Shooting",
+      "from": 1.9,
+      "to": 4.6,
+      "release": 2.5,
+      "step": 0.2,
+      "cut": [
+       2.7,
+       3.9
+      ]
+     },
+     {
+      "clip": "Draw_and_Shoot_Left",
+      "from": 0.2,
+      "to": 2.8,
+      "release": 1.4,
+      "step": 0.2,
+      "cut": [
+       1.65,
+       2.5
+      ],
+      "yaw": -80
+     }
     ]
    }
   },
@@ -982,52 +1254,39 @@
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0053,
+    0.014,
     0.0,
-    -0.0291
+    -0.0186
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "ip",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_5",
+      "from": 3.6,
+      "to": 4.7,
+      "release": 4.2,
+      "step": 0.2
+     },
+     {
+      "clip": "mage_soell_cast_3",
+      "from": 0.7,
+      "to": 3.15,
+      "release": 0.97,
+      "step": 0.3,
+      "cut": [
+       1.1,
+       2.6
+      ]
+     }
     ]
    }
   },
@@ -1036,641 +1295,494 @@
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0032,
+    -0.0035,
     0.0,
-    -0.1627
+    -0.1049
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "satir",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Heavy_Hammer_Swing",
+      "from": 0.5,
+      "to": 1.83,
+      "release": 1.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     }
     ]
-   }
+   },
+   "handWeapon": "satir",
+   "handXf": [
+    -3.5,
+    3.8,
+    3.5,
+    0,
+    45,
+    0,
+    0.6
+   ]
   },
   "karadelik": {
    "file": "heroes/karadelik.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0065,
+    -0.0035,
     0.0,
-    -0.1165
+    -0.2208
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kuyu",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Spell_Cast_1",
+      "from": 1.5,
+      "to": 3.75,
+      "release": 1.95,
+      "step": 0.3,
+      "cut": [
+       2.1,
+       2.85
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_3",
+      "from": 0.7,
+      "to": 3.15,
+      "release": 0.97,
+      "step": 0.3,
+      "cut": [
+       1.1,
+       2.6
+      ]
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "zincirci": {
    "file": "heroes/zincirci.glb",
    "height": 91.2,
-   "baseScale": 50.6666688477553,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0036,
+    -0.0035,
     0.0,
-    -0.1342
+    -0.0123
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "zincir",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Over_Shoulder_Throw",
+      "from": 0.3,
+      "to": 1.3,
+      "release": 0.88,
+      "step": 0.3
+     },
+     {
+      "clip": "baseball_pitching",
+      "from": 0.8,
+      "to": 2.3,
+      "release": 1.55,
+      "step": 0.3
+     }
     ]
    }
   },
   "simyaci": {
    "file": "heroes/simyaci.glb",
    "height": 91.2,
-   "baseScale": 50.6666688477553,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0022,
+    -0.0,
     0.0,
-    -0.1489
+    -0.1002
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "iksir",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Over_Shoulder_Throw",
+      "from": 0.3,
+      "to": 1.3,
+      "release": 0.88,
+      "step": 0.3
+     },
+     {
+      "clip": "Grip_and_Throw_Down",
+      "from": 0.4,
+      "to": 4.2,
+      "release": 3.45,
+      "step": 0.3,
+      "cut": [
+       1.0,
+       3.1
+      ]
+     }
     ]
    }
   },
   "falci": {
    "file": "heroes/falci.glb",
    "height": 91.2,
-   "baseScale": 50.6666688477553,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0069,
     0.0,
-    -0.2961
+    0.0,
+    -0.1245
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "tarot",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Draw_and_Shoot_Left",
+      "from": 0.2,
+      "to": 2.8,
+      "release": 1.4,
+      "step": 0.2,
+      "cut": [
+       1.65,
+       2.5
+      ],
+      "yaw": -80
+     }
     ]
    }
   },
   "kamci": {
    "file": "heroes/kamci.glb",
    "height": 91.2,
-   "baseScale": 50.666663604754085,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0028,
+    -0.0,
     0.0,
-    -0.2125
+    -0.2368
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kamci",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Right_Hand_Sword_Slash",
+      "from": 0.1,
+      "to": 1.35,
+      "release": 0.55,
+      "step": 0.4,
+      "sweep": 1
+     },
+     {
+      "clip": "Charged_Upward_Slash",
+      "from": 0.5,
+      "to": 1.75,
+      "release": 1.03,
+      "step": 0.4
+     }
     ]
    }
   },
   "golge": {
    "file": "heroes/golge.glb",
    "height": 91.2,
-   "baseScale": 50.6666688477553,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0034,
+    -0.0065,
     0.0,
-    -0.0344
+    -0.0456
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "golge",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
-   "rigidPart": {"bone": "LeftUpLeg", "child": "LeftLeg", "to": "Hips", "r": 0.15},
    "armHold": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [12, 0, 0],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [0, -70, 0, 0.78]
-   }
+   "poseClip": "Combat_Stance",
+   "anims": {
+    "idle": "Combat_Stance",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     },
+     {
+      "clip": "Skill_03",
+      "from": 0.4,
+      "to": 1.6,
+      "release": 0.62,
+      "step": 0.4
+     }
+    ]
+   },
+   "keepFloat": true
   },
   "kemik": {
    "file": "heroes/kemik.glb",
    "height": 91.2,
-   "baseScale": 50.666663604754085,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    -0.0012,
+    -0.0035,
     0.0,
-    -0.3283
+    -0.3766
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "kemik",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Ground_Slam",
+      "from": 0.15,
+      "to": 2.6,
+      "release": 1.67,
+      "step": 0.2,
+      "cut": [
+       0.5,
+       1.25
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "step": 0.35,
+      "cut": [
+       1.05,
+       1.5
+      ]
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "ayaz": {
    "file": "heroes/ayaz.glb",
    "height": 91.2,
-   "baseScale": 50.66667409075731,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0002,
+    0.0035,
     0.0,
-    -0.4486
+    -0.2145
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "ayaz",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_7",
+      "from": 0.35,
+      "to": 2.3,
+      "release": 0.86,
+      "step": 0.35,
+      "cut": [
+       1.05,
+       1.5
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_4",
+      "from": 0.1,
+      "to": 1.2,
+      "release": 0.55,
+      "step": 0.3
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "totem": {
    "file": "heroes/totem.glb",
    "height": 91.2,
-   "baseScale": 50.666663604754085,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.003,
+    -0.0035,
     0.0,
-    -0.0636
+    0.0143
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "totem",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_9",
+   "anims": {
+    "idle": "Idle_9",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "Charged_Ground_Slam",
+      "from": 0.15,
+      "to": 2.6,
+      "release": 1.67,
+      "step": 0.2,
+      "cut": [
+       0.5,
+       1.25
+      ]
+     },
+     {
+      "clip": "mage_soell_cast_2",
+      "from": 0.2,
+      "to": 1.9,
+      "release": 1.25,
+      "step": 0.3
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "yildiz": {
    "file": "heroes/yildiz.glb",
    "height": 91.2,
-   "baseScale": 50.666663604754085,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.017,
+    0.0078,
     0.0,
-    -0.1441
+    -0.1561
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
+   "topY": 90.7,
    "walkRate": 1,
    "floatingWeapon": "yildiz",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_6",
+      "from": 0.15,
+      "to": 2.1,
+      "release": 0.88,
+      "step": 0.3,
+      "cut": [
+       1.15,
+       1.35
+      ]
+     }
     ]
-   }
+   },
+   "keepFloat": true
   },
   "siren": {
    "file": "heroes/siren.glb",
    "height": 91.2,
-   "baseScale": 50.6666688477553,
+   "baseScale": 50.666666666666664,
    "rigPos": [
-    0.0505,
+    0.0457,
     0.0,
-    -0.3855
+    -0.2686
    ],
-   "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
-   "walkRate": 1, "walkAmp": 0.6, "sink": -1.2,
+   "topY": 90.7,
+   "walkRate": 1,
    "floatingWeapon": "siren",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
+   "poseClip": "Idle_5",
+   "anims": {
+    "idle": "Idle_5",
+    "run": "Run_02",
+    "attacks": [
+     {
+      "clip": "mage_soell_cast_5",
+      "from": 3.6,
+      "to": 4.7,
+      "release": 4.2,
+      "step": 0.2
+     },
+     {
+      "clip": "mage_soell_cast_2",
+      "from": 0.2,
+      "to": 1.9,
+      "release": 1.25,
+      "step": 0.3
+     }
     ]
-   }
+   },
+   "keepFloat": true
   }
  },
  "enemies": {

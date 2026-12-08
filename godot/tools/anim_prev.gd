@@ -46,7 +46,14 @@ func _initialize() -> void:
 		var bscale := sk.global_transform.basis.get_scale().x
 		inv /= bscale
 		hn.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(xf[3])), deg_to_rad(float(xf[4])), deg_to_rad(float(xf[5])))).scaled(Vector3.ONE * inv * float(xf[6])), Vector3(float(xf[0]), float(xf[1]), float(xf[2])) * inv)
-		hn.add_child((load(hw) as PackedScene).instantiate())
+		if hw.begins_with("w:"):
+			# oyundaki silah modeli (prosedürel ya da meta xf'li): R3Weapons kurucusu çalışmadan
+			var w := RefCounted.new()
+			w.set_script(load("res://scripts/render/r3_weapons.gd"))
+			w.set("r3", {"MODELS": JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/models_meta.json"))})
+			hn.add_child(w.call("_wscene", hw.substr(2)))
+		else:
+			hn.add_child((load(hw) as PackedScene).instantiate())
 	ap = inst.find_child("AnimationPlayer", true, false)
 	clips = ap.get_animation_list()
 	if a.size() > 3: clips = PackedStringArray([a[3]])

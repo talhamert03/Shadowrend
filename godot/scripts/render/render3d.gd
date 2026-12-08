@@ -577,7 +577,7 @@ func load_character(char_id: String) -> void:
 		var hs := HeroAnim.new()
 		# eşlenen silah: meta anims.weapon ya da kahramanın imza silahı
 		var ch = D.CHARACTERS.get(char_id, {})
-		_setGun = str(md.anims.get("weapon", ch.get("weapon", "") if ch is Dictionary else ""))
+		_setGun = str(md.anims.get("weapon", ch.get("startWeapon", ch.get("weapon", "")) if ch is Dictionary else ""))
 		var fd := 0.0
 		if sk0.size() and hs.setup(inst, heroAnim, sk0[0], md.anims, fd):
 			heroSet = hs
@@ -1268,7 +1268,7 @@ func _update_hero_set(g, p, dt: float) -> void:
 		inR = W.nearestD2 <= rg * rg * 1.05
 	if not p.moving and heroSet.throwT >= 0.0 and heroSet.fullBody:
 		# dururken saldırı: gövde hedefe hızla döner (dönüş hazırlığın ilk yarısında tamamlanır)
-		var d := _setAim - _yaw
+		var d := _setAim + heroSet.atk_yaw() - _yaw
 		while d > PI: d -= TAU
 		while d < -PI: d += TAU
 		_yaw += d * minf(1.0, dt * 16.0)

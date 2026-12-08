@@ -62,13 +62,32 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	headW = float(cfg.get("headFix", 0.85))
 	var lib := AnimationLibrary.new()
 	lib.add_animation("idle", _inplace(idle, 0.0, idle.length, rest, up, 0.0, true))
-	lib.add_animation("run", _inplace(run, 0.0, run.length, rest, up, 0.0, true))
+	# pelerinli/cübbeli kahramanlar: koşuda bacak açısı ve öne eğilme yumuşatılır
+	# (etek/pelerin bacağa bağlı ağırlıklarla savrulup bozulmasın)
+	var damp := {}
+	var la := float(cfg.get("legAmp", 1.0))
+	var sa := float(cfg.get("leanAmp", 1.0))
+	if la < 0.999:
+		for bn in ["LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg", "LeftFoot", "RightFoot"]:
+			var b := sk.find_bone(bn)
+			if b >= 0: damp[bn] = [sk.get_bone_rest(b).basis.get_rotation_quaternion(), la]
+	if sa < 0.999:
+		for bn in ["Spine", "Spine01", "Spine02", "neck", "Head"]:
+			var b := sk.find_bone(bn)
+			if b >= 0: damp[bn] = [sk.get_bone_rest(b).basis.get_rotation_quaternion(), sa]
+	lib.add_animation("run", _inplace(run, 0.0, run.length, rest, up, 0.0, true, -1.0, -1.0, damp))
 	for i in list.size():
 		var th: Dictionary = list[i]
 		var a: Animation = src.call(str(th.get("clip", "")))
 		if a == null: continue
 		var a0 := float(th.get("from", 0.0))
 		var a1 := float(th.get("to", a.length))
+		# then [klip, baş, son]: ikinci klip ardına eklenir (ör. ok çekme + bırakma); release birleşik zamanda
+		var thn: Array = th.get("then", [])
+		if thn.size() == 3 and src.call(str(thn[0])) != null:
+			a = _concat(a, a0, a1, src.call(str(thn[0])), float(thn[1]), float(thn[2]))
+			a0 = 0.0
+			a1 = a.length
 		var nm := "a%d" % atk.size()
 		var cut: Array = th.get("cut", [])
 		var c0 := float(cut[0]) if cut.size() == 2 else a1
@@ -77,7 +96,8 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 		var relT := float(th.get("release", (a0 + a1) * 0.5))
 		if relT > c1: relT -= c1 - c0
 		atk.append({"name": nm, "len": a1 - a0 - (c1 - c0), "rel": relT - a0,
-			"rate": float(th.get("rate", 1.0)), "sweep": float(th.get("sweep", 1.0))})
+			"rate": float(th.get("rate", 1.0)), "sweep": float(th.get("sweep", 1.0)),
+			"yaw": deg_to_rad(float(th.get("yaw", 0.0)))})
 	if atk.is_empty(): return false
 	if ap.has_animation_library("hv"): ap.remove_animation_library("hv")
 	ap.add_animation_library("hv", lib)
@@ -161,7 +181,7 @@ static func _ease() -> Curve:
 ## (+ isteğe bağlı öne adımın 'step' payı, kesitin başına göre)
 ## cut [c0, c1]: klibin ortasındaki bekleme (ör. uzatılmış kolun asılı kaldığı an) çıkarılır;
 ## iki uçtaki pozlar benzer seçilir → dikiş görünmez
-static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Vector3, step: float, loop: bool, c0 := -1.0, c1 := -1.0) -> Animation:
+static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Vector3, step: float, loop: bool, c0 := -1.0, c1 := -1.0, damp := {}) -> Animation:
 	var an := Animation.new()
 	if c0 < 0.0 or c1 <= c0: c0 = a1; c1 = a1
 	var gap := c1 - c0
@@ -173,7 +193,9 @@ static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Ve
 		var ty := src.track_get_type(t)
 		if ty != Animation.TYPE_POSITION_3D and ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_SCALE_3D: continue
 		var pth := src.track_get_path(t)
-		var is_hips: bool = str(pth.get_concatenated_subnames()) == "Hips" and ty == Animation.TYPE_POSITION_3D
+		var bname := str(pth.get_concatenated_subnames())
+		var is_hips: bool = bname == "Hips" and ty == Animation.TYPE_POSITION_3D
+		var dmp: Array = damp.get(bname, []) if ty == Animation.TYPE_ROTATION_3D else []
 		var nt := an.add_track(ty)
 		an.track_set_path(nt, pth)
 		an.track_set_interpolation_type(nt, src.track_get_interpolation_type(t))
@@ -192,7 +214,9 @@ static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Ve
 			var st: float = a0 + kt + (gap if a0 + kt > c0 + 0.0001 else 0.0)
 			match ty:
 				Animation.TYPE_POSITION_3D: v = src.position_track_interpolate(t, st)
-				Animation.TYPE_ROTATION_3D: v = src.rotation_track_interpolate(t, st)
+				Animation.TYPE_ROTATION_3D:
+					v = src.rotation_track_interpolate(t, st)
+					if not dmp.is_empty(): v = (dmp[0] as Quaternion).slerp(v, float(dmp[1]))
 				_: v = src.scale_track_interpolate(t, st)
 			if is_hips:
 				var p: Vector3 = v
@@ -204,6 +228,38 @@ static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Ve
 				v = rest + vert + fwd * step
 			an.track_insert_key(nt, kt, v)
 	return an
+
+## iki klip kesitini art arda tek klipte birleştirir (30 kare/sn örnekleme; iz kümesi ilk klipten)
+static func _concat(a: Animation, a0: float, a1: float, b: Animation, b0: float, b1: float) -> Animation:
+	var an := Animation.new()
+	var la := a1 - a0
+	an.length = la + (b1 - b0)
+	var n := int(ceil(an.length * 30.0))
+	for t in a.get_track_count():
+		var ty := a.track_get_type(t)
+		if ty != Animation.TYPE_POSITION_3D and ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_SCALE_3D: continue
+		var pth := a.track_get_path(t)
+		var tb := b.find_track(pth, ty)
+		var nt := an.add_track(ty)
+		an.track_set_path(nt, pth)
+		for i in n + 1:
+			var kt := minf(an.length, i / 30.0)
+			var v
+			var src_a := kt <= la or tb < 0
+			var st := a0 + minf(kt, la) if src_a else b0 + (kt - la)
+			var sa: Animation = a if src_a else b
+			var ti := t if src_a else tb
+			match ty:
+				Animation.TYPE_POSITION_3D: v = sa.position_track_interpolate(ti, st)
+				Animation.TYPE_ROTATION_3D: v = sa.rotation_track_interpolate(ti, st)
+				_: v = sa.scale_track_interpolate(ti, st)
+			an.track_insert_key(nt, kt, v)
+	return an
+
+## etkin saldırının gövde yön kayması (radyan; ör. okçu yana döner) — saldırı yoksa 0
+func atk_yaw() -> float:
+	if throwT < 0.0 or lastAtk.is_empty(): return 0.0
+	return float(lastAtk.get("yaw", 0.0))
 
 ## saldırı oynatma hızı: klip atış aralığına sığmalı (saldırı hızı arttıkça hızlanır)
 func _rate_for(a: Dictionary) -> float:
@@ -278,7 +334,7 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 	var env := 0.0
 	if throwT >= 0.0 and not fullBody:
 		env = clampf(throwT / 0.1, 0.0, 1.0) * clampf((throwLen + 0.2 - throwT) / 0.25, 0.0, 1.0)
-	aimTwist = lerpf(aimTwist, clampf(aim_rel, -1.2, 1.2) * env, minf(1.0, dt * 18.0))
+	aimTwist = lerpf(aimTwist, clampf(aim_rel + atk_yaw(), -1.5, 1.5) * env, minf(1.0, dt * 18.0))
 	# dururken hafif nefes ve ağırlık aktarımı
 	_bt += dt
 	var still := (1.0 - moveB) * (0.0 if throwT >= 0.0 and fullBody else 1.0)

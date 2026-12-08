@@ -155,7 +155,7 @@ def cmd_merge(a):
         while len(ab) % 8: ab.append(0)
         A.setdefault("bufferViews", []).append({"buffer": 0, "byteOffset": len(ab), "byteLength": bv["byteLength"]})
         ab.extend(rb[o:o + bv["byteLength"]]); im["bufferView"] = len(A["bufferViews"]) - 1
-        im["name"] = a.img % i if "%" in a.img else a.img
+        if a.img != "keep": im["name"] = a.img % i if "%" in a.img else a.img
         A["images"].append(im)
     A["samplers"] = R.get("samplers", []); A["textures"] = R.get("textures", []); A["materials"] = R.get("materials", [])
     nm = len(A["materials"])
@@ -177,7 +177,7 @@ def main():
     p = sp.add_parser("static"); p.add_argument("glb"); p.add_argument("id")
     p = sp.add_parser("rig"); p.add_argument("id"); p.add_argument("--fingers", action="store_true"); p.add_argument("--height", type=float, default=1.8)
     p = sp.add_parser("anim"); p.add_argument("id"); p.add_argument("actions", nargs="+")
-    p = sp.add_parser("merge"); p.add_argument("id"); p.add_argument("out"); p.add_argument("--img", default="Image_%d", help="gömülü doku adı (Godot <glb>_<ad> olarak çıkarır; mevcut dokuyu yeniden kullanmak için)")
+    p = sp.add_parser("merge"); p.add_argument("id"); p.add_argument("out"); p.add_argument("--img", default="Image_%d", help="gömülü doku adı (Godot <glb>_<ad> olarak çıkarır; mevcut dokuyu yeniden kullanmak için; 'keep' = rig'deki adı koru)")
     a = ap.parse_args()
     {"static": cmd_static, "rig": cmd_rig, "anim": cmd_anim, "merge": cmd_merge}[a.cmd](a)
 

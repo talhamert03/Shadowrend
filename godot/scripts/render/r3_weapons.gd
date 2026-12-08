@@ -39,8 +39,9 @@ var S: Node3D
 var cam: Basis
 var _charWeapon := ""
 
-func _init(r) -> void:
+func _init(r = null) -> void:
 	r3 = r
+	if r == null: return       # geliştirici araçları: yalnız model üreticileri
 	S = r3.scene
 	_build_bow()
 	_build_sling()
@@ -108,6 +109,8 @@ func on_character(_id: String, md) -> void:
 	# elde tutulan silah (animasyon setli kahraman): süzülen görsel kurulmaz, bıçak ele bağlanır
 	_handId = str(md.handWeapon) if md and md.get("handWeapon") != null else ""
 	_handSet = md != null and md.has("anims")
+	_keepFloat = md != null and bool(md.get("keepFloat", false))
+	_handThrow = md != null and bool(md.get("handThrow", false))
 	handR = null; handL = null; handSrc = null; _swHand = false
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
@@ -117,7 +120,8 @@ func on_character(_id: String, md) -> void:
 		if newW != "": _build_sword(SWORD_SPECS[newW])
 	var Wd = D.WEAPONS.get(fw) if fw != "" else null
 	# animasyon setli kahramanda süzülen odak yok: silah elde ya da el boş (büyü elden çıkar)
-	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) and not _handSet else "")
+	# keepFloat: büyü odağı (kuzgun putu, yıldız küresi…) kahramanın yanında süzülmeye devam eder; el yalnız hareket eder
+	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) and (not _handSet or _keepFloat) else "")
 	_zb_setup(fw == "saat")
 
 # ═══════════ KARE ═══════════
@@ -145,6 +149,8 @@ func update(g, dt: float) -> void:
 # Mermi çıkışı (weapons.floatPos / simsekPos) çıkış kemiğinin dünya konumudur.
 var _handId := ""
 var _handSet := false
+var _keepFloat := false
+var _handThrow := false        # atışta eldeki silah elden çıkar, kısa süre sonra yeniden belirir (bumerang, iksir…)
 var _swHand := false
 var handR: Node3D
 var handL: Node3D
@@ -224,16 +230,24 @@ func _update_hand(g, dt: float) -> void:
 	if W == null: return
 	if handSrc and is_instance_valid(handSrc):
 		var sp := handSrc.global_position
-		W.floatPos = Vector2(sp.x, sp.z)
+		if not _keepFloat: W.floatPos = Vector2(sp.x, sp.z)
 		W.simsekPos = Vector2(sp.x, sp.z)
 		W.handPos3 = sp
+		# elde yay/sapan: ok-taş çıkışı elden, nişan en yakın hedefe
+		if _handId == "yay" or _handId == "sapan":
+			var tg = W.nearest
+			var aim: float = atan2(tg.x - sp.x, tg.y - sp.z) if tg else atan2(cos(g.player.facing), sin(g.player.facing))
+			if _handId == "yay":
+				W.bowPos = Vector2(sp.x, sp.z); W.bowAim = aim
+			else:
+				W.slingPos = Vector2(sp.x, sp.z); W.slingAim = aim
 	if handR == null or not is_instance_valid(handR) or _swHand: return
 	var show: bool = W.lvl(_handId) > 0
 	handR.visible = show
 	if handL and is_instance_valid(handL): handL.visible = show
-	if not show or _handId != "hilal": return
+	if not show or not (_handId == "hilal" or _handThrow): return
 	# hilal: atış karesinde sağ eldeki bıçak elden çıkar, kısa süre sonra ay ışığıyla yeniden belirir
-	var fc: int = W.floatFireCount
+	var fc: int = W.floatFireCount if _handId == "hilal" else int(W.fireN.get(_handId, 0))
 	if _handLast < 0: _handLast = fc
 	if fc != _handLast:
 		_handLast = fc
@@ -1269,7 +1283,7 @@ func _build_bow() -> void:
 func _update_bow(g, dt: float) -> void:
 	if bowRig == null: return
 	var W = g.weapons
-	var show: bool = W != null and W.lvl("yay") > 0
+	var show: bool = W != null and W.lvl("yay") > 0 and not (_handSet and _handId == "yay")
 	bowRig.visible = show
 	if not show:
 		bowNock.visible = false
@@ -1336,7 +1350,7 @@ func _build_sling() -> void:
 func _update_sling(g, dt: float) -> void:
 	if slingRig == null: return
 	var W = g.weapons
-	var show: bool = _charWeapon == "sapan" and W != null and W.lvl("sapan") > 0
+	var show: bool = _charWeapon == "sapan" and W != null and W.lvl("sapan") > 0 and not (_handSet and _handId == "sapan")
 	slingRig.visible = show
 	if not show:
 		_slingInit = false
@@ -1776,7 +1790,7 @@ func _build_blade() -> void:
 func _update_blade(g, dt: float) -> void:
 	if bladePivot == null: return
 	var W = g.weapons
-	var show: bool = _charWeapon == "pala" and W != null and W.lvl("pala") > 0
+	var show: bool = _charWeapon == "pala" and W != null and W.lvl("pala") > 0 and not (_handSet and _handId == "pala")
 	bladePivot.visible = show
 	if not show:
 		_bladeInit = false
