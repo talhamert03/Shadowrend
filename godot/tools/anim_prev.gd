@@ -51,7 +51,7 @@ func _initialize() -> void:
 			var w := RefCounted.new()
 			w.set_script(load("res://scripts/render/r3_weapons.gd"))
 			w.set("r3", {"MODELS": JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/models_meta.json"))})
-			hn.add_child(w.call("_wscene", hw.substr(2)))
+			hn.add_child(w.call("_build_staff") if hw == "w:kazan" else w.call("_wscene", hw.substr(2)))
 		else:
 			hn.add_child((load(hw) as PackedScene).instantiate())
 	ap = inst.find_child("AnimationPlayer", true, false)

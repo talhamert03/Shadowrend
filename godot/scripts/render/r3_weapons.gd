@@ -198,7 +198,7 @@ func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
 			swordSpinner.transform = Transform3D()
 			_swHand = true
 		else:
-			var m := _wscene(_handId)
+			var m: Node3D = _build_staff() if _handId == "kazan" else _wscene(_handId)
 			if m == null: continue
 			if not PROC_WEAPONS.has(_handId):
 				Shd.convert_tree(m, {"rim": true, "metal": 0.22, "rough": 0.44, "emissive": Color("#120e0a"), "emissive_k": 1.0, "keep_emap": false})

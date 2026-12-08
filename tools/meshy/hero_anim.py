@@ -144,7 +144,56 @@ def cmd_anim(a):
     dl(out["animation_glb_url"], os.path.join(d, "anim.glb"))
     print("anim ok", a.id, "kredi", t.get("consumed_credits"))
 
+def cmd_merge_rigmesh(a):
+    """çok malzemeli modeller: anim.glb ağı tek parçaya indirger (dokular karışır) —
+    rig.glb'nin ağ/malzemesi korunur, klipler anim.glb'den ad eşlemesiyle aktarılır"""
+    d = os.path.join(a.work, a.id)
+    R, rb = rd(os.path.join(d, "rig.glb")); A, ab = rd(os.path.join(d, "anim.glb"))
+    rn = {n.get("name"): i for i, n in enumerate(R["nodes"])}
+    def copy_acc(ai):
+        acc = dict(A["accessors"][ai]); bv = A["bufferViews"][acc["bufferView"]]
+        o = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        comp = {5126: 4, 5121: 1, 5123: 2, 5125: 4}[acc["componentType"]]
+        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[acc["type"]]
+        ln = comp * n * acc["count"]
+        stride = bv.get("byteStride", comp * n)
+        data = bytearray()
+        for i in range(acc["count"]): data += ab[o + i * stride:o + i * stride + comp * n]
+        while len(rb) % 8: rb.append(0)
+        R["bufferViews"].append({"buffer": 0, "byteOffset": len(rb), "byteLength": ln})
+        rb.extend(data)
+        acc["bufferView"] = len(R["bufferViews"]) - 1; acc.pop("byteOffset", None)
+        R["accessors"].append(acc)
+        return len(R["accessors"]) - 1
+    # iskelet düğümlerinin dönüşümleri (anim.glb Z-yukarı kök dönüşü taşır) anim.glb'den alınır
+    for n in A["nodes"]:
+        nm = n.get("name")
+        if nm in rn and "mesh" not in n:
+            rn_ = R["nodes"][rn[nm]]
+            for k in ("translation", "rotation", "scale", "matrix"):
+                rn_.pop(k, None)
+                if k in n: rn_[k] = n[k]
+    R["animations"] = []
+    for an in A.get("animations", []):
+        smap = {}; ns = []; nc = []
+        for c in an["channels"]:
+            nm = A["nodes"][c["target"]["node"]].get("name")
+            if nm not in rn: continue
+            si = c["sampler"]
+            if si not in smap:
+                s0 = an["samplers"][si]
+                smap[si] = len(ns)
+                ns.append({"input": copy_acc(s0["input"]), "output": copy_acc(s0["output"]), "interpolation": s0.get("interpolation", "LINEAR")})
+            nc.append({"sampler": smap[si], "target": {"node": rn[nm], "path": c["target"]["path"]}})
+        R["animations"].append({"name": an.get("name"), "channels": nc, "samplers": ns})
+    for i, im in enumerate(R.get("images", [])):
+        if a.img != "keep": im["name"] = a.img % i if "%" in a.img else a.img
+    R, rb = compact(R, rb)
+    wr(a.out, R, rb)
+    print("merge(rig ağı)", a.out, len(rb) // 1024, "KB", "klipler:", [x["name"] for x in R["animations"]])
+
 def cmd_merge(a):
+    if a.rigmesh: return cmd_merge_rigmesh(a)
     d = os.path.join(a.work, a.id)
     R, rb = rd(os.path.join(d, "rig.glb")); A, ab = rd(os.path.join(d, "anim.glb"))
     # anim.glb: iskelet + klipler (dokusuz) — rig.glb'nin görsel/doku/malzemesini kopyala
@@ -178,6 +227,7 @@ def main():
     p = sp.add_parser("rig"); p.add_argument("id"); p.add_argument("--fingers", action="store_true"); p.add_argument("--height", type=float, default=1.8)
     p = sp.add_parser("anim"); p.add_argument("id"); p.add_argument("actions", nargs="+")
     p = sp.add_parser("merge"); p.add_argument("id"); p.add_argument("out"); p.add_argument("--img", default="Image_%d", help="gömülü doku adı (Godot <glb>_<ad> olarak çıkarır; mevcut dokuyu yeniden kullanmak için; 'keep' = rig'deki adı koru)")
+    p.add_argument("--rigmesh", action="store_true", help="ağ/malzeme rig.glb'den (çok parçalı modeller)")
     a = ap.parse_args()
     {"static": cmd_static, "rig": cmd_rig, "anim": cmd_anim, "merge": cmd_merge}[a.cmd](a)
 
