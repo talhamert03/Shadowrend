@@ -188,7 +188,7 @@ func _build_admin() -> void:
 	_dim.draw.connect(func(): _dim.draw_rect(Rect2(-40, -40, _W + 80, _H + 80), Color(0.02, 0.0, 0.02, 0.8)))
 	add_child(_dim)
 	var pw := minf(340.0, _W - 36.0)
-	var ph := 448.0 if _adm == "panel" else 330.0
+	var ph := 496.0 if _adm == "panel" else 330.0
 	_panel = Node2D.new()
 	_panel.position = Vector2(_W * 0.5, _H * 0.5)
 	add_child(_panel)
@@ -243,6 +243,17 @@ func _build_admin() -> void:
 		Store.set_item("kh_admw", "1" if D.ADM_WORLDS else "")
 		Store.rev += 1
 		_adm_done("dünyalar " + ("açıldı" if D.ADM_WORLDS else "kilitlendi")))
+	y += 48.0
+	_small_btn("TÜM KAHRAMANLARI AÇ", x0, y, cw, Color("#6a2a5a"), func():
+		var n := 0
+		for id in D.CHARACTERS:
+			if not g.owns_char(id):
+				g.meta.charsOwned.append(id)
+				g.meta.charLevels[id] = 1
+				n += 1
+		g.save_meta()
+		Store.rev += 1
+		_adm_done(str(n) + " kahraman açıldı" if n > 0 else "tüm kahramanlar zaten açık"))
 	y += 48.0
 	_small_btn("PANELİ KİLİTLE", x0, y, bw, Color("#5a1a20"), func():
 		Store.set_item("kh_adm", "")
