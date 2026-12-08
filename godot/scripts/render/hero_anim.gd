@@ -1,12 +1,15 @@
 class_name HeroAnim
 extends RefCounted
 ## Animasyon setli kahraman (meta: heroes.<id>.anims) — AnimationTree ile yumuşak geçişli
-## durma ↔ koşu karışımı + atış katmanı:
-##   • koşarken atış yalnız gövdenin üstüne (omurga, kollar, baş) bindirilir, bacaklar koşmaya devam eder
-##   • dururken atış tüm bedenle oynar (çömelip öne savurma); yürümeye başlanırsa yumuşakça söner
-## Klipler yerinde oynatılır: kalçanın yatay kayması atılır (dikey sekme kalır), atış kesitinde
-## öne adım yarıya indirilir. Bırakma anı (release) silahın fireDelay'iyle eşlenir → bıçak elden
-## tam savrulduğu karede çıkar.
+## durma ↔ koşu karışımı + saldırı katmanı:
+##   • koşarken saldırı yalnız gövdenin üstüne (omurga, kollar, baş) bindirilir, bacaklar koşmaya devam eder
+##   • dururken saldırı tüm bedenle oynar; yürümeye başlanırsa yumuşakça söner
+## Klipler yerinde oynatılır: kalçanın yatay kayması atılır (dikey sekme kalır), saldırı kesitinde
+## öne adım 'step' payıyla korunur.
+## Eşleme (oynanış değişmez): silahın atış aralığı ölçülür, bir sonraki atış tahmin edilip hazırlık
+## hareketi önceden başlar → klipteki vuruş/bırakma anı (release) tam atış karesine denk gelir.
+## Tahmin tutmazsa (ilk atış, hız değişimi) klip bırakma anının hemen öncesinden oynatılır.
+## Kafa dengeleyici: kliplerin yana yatık baş duruşu dünya dikeyine göre düzeltilir.
 
 const UPPER := ["Spine", "Spine01", "Spine02", "neck", "Head", "head_end", "headfront",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "LeftHand_End",
@@ -15,52 +18,82 @@ const UPPER := ["Spine", "Spine01", "Spine02", "neck", "Head", "head_end", "head
 var tree: AnimationTree
 var sk: Skeleton3D
 var moveB := 0.0             # 0 durma … 1 koşu (yumuşatılmış)
-var throwT := -1.0           # atış başından beri geçen süre (−1: atış yok)
-var throwLen := 0.5          # atışın oyun süresi (sn)
-var releaseT := 0.25         # bırakma anı (sn, atış başından)
-var fullBody := false        # bu atış tüm bedenle mi
+var throwT := -1.0           # saldırı başından beri geçen süre (−1: saldırı yok)
+var throwLen := 0.5          # saldırının oyun süresi (sn)
+var releaseT := 0.25         # bırakma anı (sn, saldırı başından)
+var fullBody := false        # bu saldırı tüm bedenle mi
 var aimTwist := 0.0          # koşarken gövdenin hedefe burulması (rad)
+var atk: Array = []          # [{len, rel, rate, name}] — kesilmiş klip süreleri (klip saniyesi)
+var cur := 0                 # sıradaki saldırı klibi
+var lastAtk := {}            # en son başlayan saldırı (çizici savuruş yönünü buradan okur)
 var _spine: Array = []       # burulma kemikleri [kemik, pay]
-var _fd := 0.25
 var _bt := 0.0
+var _nu: AnimationNodeAnimation
+var _nf: AnimationNodeAnimation
+# eşleme
+var _since := 99.0           # son atıştan beri (sn)
+var _interval := 0.0         # ölçülen atış aralığı (0: henüz yok)
+var _pend := false           # tahminle başlatılmış, atışı bekleyen saldırı
+var _pendT := 0.0
+var _rate := 1.0             # oynayan saldırının hızı
+# kafa
+var _head := -1
+var _neck := -1
+var _right := Vector3.RIGHT
+var _upS := Vector3.UP
+var headW := 0.85
 
-func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary, fire_delay: float) -> bool:
+func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary, _fire_delay := 0.0) -> bool:
 	sk = skel
 	var src := func(n: String) -> Animation: return ap.get_animation(n) if ap.has_animation(n) else null
 	var idle: Animation = src.call(str(cfg.get("idle", "")))
 	var run: Animation = src.call(str(cfg.get("run", "")))
-	var th: Dictionary = cfg.get("throw", {})
-	var thr: Animation = src.call(str(th.get("clip", "")))
-	if idle == null or run == null or thr == null or sk == null: return false
+	var list: Array = cfg.get("attacks", [])
+	if list.is_empty() and cfg.has("throw"): list = [cfg.throw]
+	if idle == null or run == null or list.is_empty() or sk == null: return false
 	var hips := sk.find_bone("Hips")
 	var rest: Vector3 = sk.get_bone_rest(hips).origin if hips >= 0 else Vector3.ZERO
-	# kalça konum izleri iskelet uzayında; dünya "yukarı"sı o uzayda hangi yön
+	# kalça konum izleri iskelet uzayında; dünya "yukarı"sı ve modelin ileri yönü o uzayda
 	var rel: Transform3D = inst.global_transform.affine_inverse() * sk.global_transform
 	var up := (rel.basis.inverse() * Vector3.UP).normalized()
-	var a0 := float(th.get("from", 0.0))
-	var a1 := float(th.get("to", thr.length))
-	_fd = maxf(0.08, fire_delay)
-	var rel_t := float(th.get("release", (a0 + a1) * 0.5))
-	# oynatma hızı: klipteki bırakma anı, silahın atış gecikmesine denk gelsin
-	var spd := clampf((rel_t - a0) / _fd, 0.8, 3.0)
-	throwLen = (a1 - a0) / spd
-	releaseT = (rel_t - a0) / spd
+	var fwd := (rel.basis.inverse() * Vector3(0, 0, 1)).normalized()
+	_upS = up
+	_right = up.cross(fwd).normalized()
+	headW = float(cfg.get("headFix", 0.85))
 	var lib := AnimationLibrary.new()
 	lib.add_animation("idle", _inplace(idle, 0.0, idle.length, rest, up, 0.0, true))
 	lib.add_animation("run", _inplace(run, 0.0, run.length, rest, up, 0.0, true))
-	lib.add_animation("throw", _inplace(thr, a0, a1, rest, up, float(th.get("step", 0.5)), false))
+	for i in list.size():
+		var th: Dictionary = list[i]
+		var a: Animation = src.call(str(th.get("clip", "")))
+		if a == null: continue
+		var a0 := float(th.get("from", 0.0))
+		var a1 := float(th.get("to", a.length))
+		var nm := "a%d" % atk.size()
+		var cut: Array = th.get("cut", [])
+		var c0 := float(cut[0]) if cut.size() == 2 else a1
+		var c1 := float(cut[1]) if cut.size() == 2 else a1
+		lib.add_animation(nm, _inplace(a, a0, a1, rest, up, float(th.get("step", 0.4)), false, c0, c1))
+		var relT := float(th.get("release", (a0 + a1) * 0.5))
+		if relT > c1: relT -= c1 - c0
+		atk.append({"name": nm, "len": a1 - a0 - (c1 - c0), "rel": relT - a0,
+			"rate": float(th.get("rate", 1.0)), "sweep": float(th.get("sweep", 1.0))})
+	if atk.is_empty(): return false
 	if ap.has_animation_library("hv"): ap.remove_animation_library("hv")
 	ap.add_animation_library("hv", lib)
 	ap.active = false
-	# düğüm ağacı: idle/run → loco(Blend2) → osU(üst gövde atışı) → osF(tam beden atışı) → çıkış
+	# düğüm ağacı: idle/run → loco(Blend2) → osU(üst gövde saldırısı) → osF(tam beden) → çıkış
+	# saldırı kolları: klip → seek (bırakma anına atlama) → hız → OneShot
 	var bt := AnimationNodeBlendTree.new()
 	var n_idle := AnimationNodeAnimation.new(); n_idle.animation = &"hv/idle"
 	var n_run := AnimationNodeAnimation.new(); n_run.animation = &"hv/run"
-	var n_tu := AnimationNodeAnimation.new(); n_tu.animation = &"hv/throw"
-	var n_tf := AnimationNodeAnimation.new(); n_tf.animation = &"hv/throw"
+	_nu = AnimationNodeAnimation.new(); _nu.animation = &"hv/a0"
+	_nf = AnimationNodeAnimation.new(); _nf.animation = &"hv/a0"
 	var ts_run := AnimationNodeTimeScale.new()
 	var ts_u := AnimationNodeTimeScale.new()
 	var ts_f := AnimationNodeTimeScale.new()
+	var sk_u := AnimationNodeTimeSeek.new()
+	var sk_f := AnimationNodeTimeSeek.new()
 	var loco := AnimationNodeBlend2.new()
 	loco.sync = false
 	var osu := AnimationNodeOneShot.new()
@@ -70,29 +103,34 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	var osf := AnimationNodeOneShot.new()
 	osf.fadein_time = 0.12; osf.fadeout_time = 0.22
 	osf.fadein_curve = _ease(); osf.fadeout_curve = _ease()
-	# üst gövde süzgeci: atış klibindeki iz yollarından (kemik adına göre)
-	var tl: Animation = lib.get_animation("throw")
+	# üst gövde süzgeci: saldırı klibindeki iz yollarından (kemik adına göre; parmaklar dahil)
+	var tl: Animation = lib.get_animation("a0")
 	for i in tl.get_track_count():
 		var pth := tl.track_get_path(i)
-		if UPPER.has(str(pth.get_concatenated_subnames())):
+		var bn := str(pth.get_concatenated_subnames())
+		if UPPER.has(bn) or bn.begins_with("LeftHand") or bn.begins_with("RightHand"):
 			osu.set_filter_path(pth, true)
 	bt.add_node("idle", n_idle, Vector2(0, 0))
 	bt.add_node("run", n_run, Vector2(0, 120))
 	bt.add_node("ts_run", ts_run, Vector2(150, 120))
 	bt.add_node("loco", loco, Vector2(300, 60))
-	bt.add_node("tu", n_tu, Vector2(300, 220))
-	bt.add_node("ts_u", ts_u, Vector2(450, 220))
+	bt.add_node("tu", _nu, Vector2(150, 240))
+	bt.add_node("sk_u", sk_u, Vector2(300, 240))
+	bt.add_node("ts_u", ts_u, Vector2(450, 240))
 	bt.add_node("osu", osu, Vector2(600, 60))
-	bt.add_node("tf", n_tf, Vector2(600, 220))
-	bt.add_node("ts_f", ts_f, Vector2(750, 220))
+	bt.add_node("tf", _nf, Vector2(450, 360))
+	bt.add_node("sk_f", sk_f, Vector2(600, 360))
+	bt.add_node("ts_f", ts_f, Vector2(750, 360))
 	bt.add_node("osf", osf, Vector2(900, 60))
 	bt.connect_node("ts_run", 0, "run")
 	bt.connect_node("loco", 0, "idle")
 	bt.connect_node("loco", 1, "ts_run")
-	bt.connect_node("ts_u", 0, "tu")
+	bt.connect_node("sk_u", 0, "tu")
+	bt.connect_node("ts_u", 0, "sk_u")
 	bt.connect_node("osu", 0, "loco")
 	bt.connect_node("osu", 1, "ts_u")
-	bt.connect_node("ts_f", 0, "tf")
+	bt.connect_node("sk_f", 0, "tf")
+	bt.connect_node("ts_f", 0, "sk_f")
 	bt.connect_node("osf", 0, "osu")
 	bt.connect_node("osf", 1, "ts_f")
 	bt.connect_node("output", 0, "osf")
@@ -103,14 +141,14 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	tree.root_node = tree.get_path_to(ap.get_node(ap.root_node))
 	tree.anim_player = tree.get_path_to(ap)
 	tree.set("parameters/ts_run/scale", float(cfg.get("runRate", 1.0)))
-	tree.set("parameters/ts_u/scale", spd)
-	tree.set("parameters/ts_f/scale", spd)
 	tree.set("parameters/loco/blend_amount", 0.0)
 	tree.active = true
 	tree.advance(0.0)
 	for bn in [["Spine", 0.3], ["Spine01", 0.35], ["Spine02", 0.35]]:
 		var b := sk.find_bone(bn[0])
 		if b >= 0: _spine.append([b, bn[1]])
+	_head = sk.find_bone("Head")
+	_neck = sk.find_bone("neck")
 	return true
 
 static func _ease() -> Curve:
@@ -121,9 +159,13 @@ static func _ease() -> Curve:
 
 ## kesit + yerinde: [a0, a1] aralığı 0'dan başlar; kalça konumu = dinlenme + dikey bileşen
 ## (+ isteğe bağlı öne adımın 'step' payı, kesitin başına göre)
-static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Vector3, step: float, loop: bool) -> Animation:
+## cut [c0, c1]: klibin ortasındaki bekleme (ör. uzatılmış kolun asılı kaldığı an) çıkarılır;
+## iki uçtaki pozlar benzer seçilir → dikiş görünmez
+static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Vector3, step: float, loop: bool, c0 := -1.0, c1 := -1.0) -> Animation:
 	var an := Animation.new()
-	var L := maxf(0.05, a1 - a0)
+	if c0 < 0.0 or c1 <= c0: c0 = a1; c1 = a1
+	var gap := c1 - c0
+	var L := maxf(0.05, a1 - a0 - gap)
 	an.length = L
 	an.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	var hips_v0 = null
@@ -138,12 +180,16 @@ static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Ve
 		an.track_set_interpolation_loop_wrap(nt, loop)
 		var times: Array = [0.0]
 		for k in src.track_get_key_count(t):
-			var kt := src.track_get_key_time(t, k) - a0
+			var sk_t := src.track_get_key_time(t, k)
+			if sk_t > c0 and sk_t < c1: continue
+			var kt := sk_t - a0 - (gap if sk_t >= c1 else 0.0)
 			if kt > 0.0005 and kt < L - 0.0005: times.append(kt)
+		if gap > 0.0 and c0 - a0 > 0.0005: times.append(c0 - a0)
 		times.append(L)
+		times.sort()
 		for kt in times:
 			var v
-			var st: float = a0 + kt
+			var st: float = a0 + kt + (gap if a0 + kt > c0 + 0.0001 else 0.0)
 			match ty:
 				Animation.TYPE_POSITION_3D: v = src.position_track_interpolate(t, st)
 				Animation.TYPE_ROTATION_3D: v = src.rotation_track_interpolate(t, st)
@@ -159,36 +205,83 @@ static func _inplace(src: Animation, a0: float, a1: float, rest: Vector3, up: Ve
 			an.track_insert_key(nt, kt, v)
 	return an
 
-## atış başlat (aim: gövdeye göre hedef yönü, rad; koşarken üst gövde o yöne burulur)
-func fire(moving: bool) -> void:
+## saldırı oynatma hızı: klip atış aralığına sığmalı (saldırı hızı arttıkça hızlanır)
+func _rate_for(a: Dictionary) -> float:
+	var r: float = a.rate
+	if _interval > 0.0: r = maxf(r, a.len / maxf(0.12, _interval * 0.92))
+	return clampf(r, 0.5, 4.0)
+
+## hazırlık süresi (oyun sn): klip başından vuruş anına
+func windup() -> float:
+	var a: Dictionary = atk[cur]
+	return a.rel / _rate_for(a)
+
+## saldırıyı başlat; skip_to ≥ 0 ise klip o klip-saniyesinden oynar
+func _start(moving: bool, skip_to := -1.0) -> void:
+	var a: Dictionary = atk[cur]
+	lastAtk = a
+	cur = (cur + 1) % atk.size()
+	_rate = _rate_for(a)
+	throwLen = a.len / _rate
+	releaseT = a.rel / _rate
 	fullBody = not moving
-	throwT = 0.0
+	throwT = maxf(0.0, skip_to) / _rate
+	var an := StringName("hv/" + str(a.name))
 	if fullBody:
+		_nf.animation = an
+		tree.set("parameters/ts_f/scale", _rate)
+		tree.set("parameters/sk_f/seek_request", maxf(0.0, skip_to))
 		tree.set("parameters/osf/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	else:
+		_nu.animation = an
+		tree.set("parameters/ts_u/scale", _rate)
+		tree.set("parameters/sk_u/seek_request", maxf(0.0, skip_to))
 		tree.set("parameters/osu/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
-func update(dt: float, moving: bool, aim_rel: float) -> void:
+## silah ateşlendi (oyun karesi). Tahmin tuttuysa hazırlık zaten oynuyor; tutmadıysa vuruş anından oynat.
+func fire(moving: bool) -> void:
+	var m := _since
+	_since = 0.0
+	if m < 6.0:
+		if _interval <= 0.0: _interval = m
+		elif m < _interval * 1.6: _interval = lerpf(_interval, m, 0.5)
+	if _pend:
+		_pend = false
+		return
+	var a: Dictionary = atk[cur]
+	_start(moving, maxf(0.0, a.rel - 0.07 * _rate_for(a)))
+
+func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void:
+	_since += dt
+	if _pend:
+		_pendT += dt
+		if _pendT > releaseT + 0.4: _pend = false   # atış gelmedi (hedef kaçtı): klip kendiliğinden biter
+	elif has_target and _interval > 0.0 and (throwT < 0.0 or throwT > releaseT + 0.05):
+		var lead := windup()
+		if _since >= _interval - lead and _since < _interval + 0.3:
+			_start(moving)
+			_pend = true
+			_pendT = 0.0
 	var tgt := 1.0 if moving else 0.0
 	moveB = move_toward(moveB, tgt, dt / 0.16)
 	var sm := moveB * moveB * (3.0 - 2.0 * moveB)
 	tree.set("parameters/loco/blend_amount", sm)
 	if throwT >= 0.0:
 		throwT += dt
-		# tam beden atış sırasında yürümeye başlandı → atış yumuşakça söner, bacaklar koşuya geçer
+		# tam beden saldırı sırasında yürümeye başlandı → saldırı yumuşakça söner, bacaklar koşuya geçer
 		if fullBody and moving and throwT < throwLen - 0.15:
 			tree.set("parameters/osf/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 			fullBody = false
 		if throwT > throwLen + 0.25: throwT = -1.0
 	tree.advance(dt)
-	# koşarken atış: üst gövde hedefe doğru burulur (atış zarfıyla)
+	# koşarken saldırı: üst gövde hedefe doğru burulur (saldırı zarfıyla)
 	var env := 0.0
 	if throwT >= 0.0 and not fullBody:
 		env = clampf(throwT / 0.1, 0.0, 1.0) * clampf((throwLen + 0.2 - throwT) / 0.25, 0.0, 1.0)
 	aimTwist = lerpf(aimTwist, clampf(aim_rel, -1.2, 1.2) * env, minf(1.0, dt * 18.0))
-	# dururken hafif nefes ve ağırlık aktarımı (duruş klibi neredeyse hareketsiz)
+	# dururken hafif nefes ve ağırlık aktarımı
 	_bt += dt
-	var still := 1.0 - moveB
+	var still := (1.0 - moveB) * (0.0 if throwT >= 0.0 and fullBody else 1.0)
 	if still > 0.01 and _spine.size():
 		var br := sin(_bt * 1.9) * 0.022 * still
 		var sw := sin(_bt * 0.8) * 0.03 * still
@@ -197,3 +290,24 @@ func update(dt: float, moving: bool, aim_rel: float) -> void:
 	if absf(aimTwist) > 0.002:
 		for e in _spine:
 			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.UP, aimTwist * e[1]))
+	_level_head()
+
+## baş yana yatıklığı (dünya dikeyine göre, gövdenin sağ ekseni boyunca) giderilir; öne/arkaya
+## eğilme ve sağa-sola bakış klipte kalır. Boyun yarı, baş kalanını taşır → kırık görünmez.
+func _level_head() -> void:
+	if _head < 0 or headW <= 0.0: return
+	if _neck >= 0: _roll_fix(_neck, headW * 0.45)
+	_roll_fix(_head, headW)
+
+func _roll_fix(b: int, w: float) -> void:
+	var gp := sk.get_bone_global_pose(b)
+	var y := gp.basis.y.normalized()
+	var lat := y.dot(_right)
+	if absf(lat) < 0.004: return
+	var y2 := (y - _right * lat * w).normalized()
+	var q := Quaternion(y, y2)
+	var par := sk.get_bone_parent(b)
+	var pb: Basis = sk.get_bone_global_pose(par).basis if par >= 0 else Basis()
+	var nb := Basis(q) * gp.basis
+	var lb := (pb.inverse() * nb).orthonormalized()
+	sk.set_bone_pose_rotation(b, lb.get_rotation_quaternion())

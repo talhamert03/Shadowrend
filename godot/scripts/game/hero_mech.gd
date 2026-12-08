@@ -967,6 +967,7 @@ func _fire_drain(id: String, dt: float) -> void:
 		return
 	cand.sort_custom(func(a, b): return a[0] < b[0])
 	_arm(id, Wd, L)
+	p.atkN += 1
 	var dmg := _v(Wd, "dmg", L, 26.0)
 	for k in mini(want, cand.size()):
 		var e = cand[k][1]
@@ -1020,13 +1021,18 @@ func drop_pos(q: Dictionary, kk := -1.0) -> Vector3:
 	var k: float = clampf(q.t / q.dur if kk < 0.0 else kk, 0.0, 1.0)
 	var e := k * k * (3.0 - 2.0 * k)
 	var tx: float = p.x; var ty: float = p.y
+	var hy := 24.0
+	var hp: Vector3 = wm.handPos3
+	if hp != Vector3.ZERO:
+		# animasyon setli kahraman: kan çeken avuca akar
+		tx = hp.x; ty = hp.z; hy = hp.y
 	var dx: float = tx - q.sx; var dy: float = ty - q.sy
 	var L := maxf(1.0, sqrt(dx * dx + dy * dy))
 	var nx := -dy / L; var ny := dx / L
 	var bend: float = sin(k * PI) * q.amp
 	var x: float = q.sx + dx * e + nx * bend
 	var y: float = q.sy + dy * e + ny * bend
-	var h: float = 14.0 + sin(k * PI) * q.h + sin(q.ph + k * 9.0) * 3.0 + k * 10.0
+	var h: float = 14.0 + sin(k * PI) * q.h + sin(q.ph + k * 9.0) * 3.0 * (1.0 - k) + k * (hy - 14.0)
 	return Vector3(x, h, y)
 
 

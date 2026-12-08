@@ -575,10 +575,10 @@ func load_character(char_id: String) -> void:
 	if heroAnim and md.has("anims"):
 		var sk0 := inst.find_children("*", "Skeleton3D", true, false)
 		var hs := HeroAnim.new()
-		_setGun = str(md.get("handWeapon", ""))
-		var fd := 0.25
-		var Wd = D.WEAPONS.get(_setGun) if _setGun != "" else null
-		if Wd is Dictionary and Wd.has("fireDelay"): fd = float(Wd.fireDelay)
+		# eşlenen silah: meta anims.weapon ya da kahramanın imza silahı
+		var ch = D.CHARACTERS.get(char_id, {})
+		_setGun = str(md.anims.get("weapon", ch.get("weapon", "") if ch is Dictionary else ""))
+		var fd := 0.0
 		if sk0.size() and hs.setup(inst, heroAnim, sk0[0], md.anims, fd):
 			heroSet = hs
 			heroSkel = sk0[0]
@@ -1249,13 +1249,25 @@ func _update_hero_set(g, p, dt: float) -> void:
 	var tgt = W.nearest if W else null
 	if tgt:
 		_setAim = atan2(tgt.x - p.x, tgt.y - p.y)
-	var cnt: int = int(W.gunCount.get(_setGun, 0)) if W else 0
+	var cnt: int = int(W.fireN.get(_setGun, 0)) if W else 0
 	if _setLast < 0: _setLast = cnt
 	if cnt != _setLast:
 		_setLast = cnt
 		heroSet.fire(p.moving)
+	# hedef silah menzilinde mi (tahminli hazırlık yalnız vuruş gelecekse başlar)
+	var inR := false
+	if tgt and W.lvl(_setGun) > 0:
+		var Wd = D.WEAPONS.get(_setGun)
+		var L: int = W.lvl(_setGun) - 1
+		var rg := 640.0
+		if Wd is Dictionary and Wd.get("range") is Array:
+			rg = float(Wd.range[clampi(L, 0, Wd.range.size() - 1)])
+		elif Wd is Dictionary and (Wd.get("range") is float or Wd.get("range") is int):
+			rg = float(Wd.range)
+		rg += float(tgt.radius) * 0.9 if "radius" in tgt else 0.0
+		inR = W.nearestD2 <= rg * rg * 1.05
 	if not p.moving and heroSet.throwT >= 0.0 and heroSet.fullBody:
-		# dururken atış: gövde hedefe hızla döner (dönüş atışın ilk yarısında tamamlanır)
+		# dururken saldırı: gövde hedefe hızla döner (dönüş hazırlığın ilk yarısında tamamlanır)
 		var d := _setAim - _yaw
 		while d > PI: d -= TAU
 		while d < -PI: d += TAU
@@ -1264,7 +1276,7 @@ func _update_hero_set(g, p, dt: float) -> void:
 	var rel := _setAim - _yaw
 	while rel > PI: rel -= TAU
 	while rel < -PI: rel += TAU
-	heroSet.update(dt, p.moving, rel)
+	heroSet.update(dt, p.moving, rel, inR)
 	if heroMesh and _heroBaseValid: heroMesh.position.y = _heroBaseY
 
 ## three bone.rotateX/Y(a): yerel eksende sonradan çarpım

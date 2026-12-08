@@ -100,8 +100,11 @@ func collect_gem(v: float, xpV = null) -> void:
 	totalMoney += mats
 	gain_xp((v if xpV == null else float(xpV)) * xpMult)
 
+var atkN := 0   # saldırı tetik sayacı (animasyon eşlemesi)
+
 func trigger_ranged_attack(dir = null) -> void:
 	attackT = 0.36
+	atkN += 1
 	if dir is float: faceLeft = cos(dir) < 0
 
 func trigger_melee_attack(dir) -> void:

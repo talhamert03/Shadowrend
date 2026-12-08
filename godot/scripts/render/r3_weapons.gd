@@ -107,15 +107,17 @@ func on_character(_id: String, md) -> void:
 	var fw: String = str(md.floatingWeapon) if md and md.get("floatingWeapon") != null else ""
 	# elde tutulan silah (animasyon setli kahraman): süzülen görsel kurulmaz, bıçak ele bağlanır
 	_handId = str(md.handWeapon) if md and md.get("handWeapon") != null else ""
-	handR = null; handL = null
+	_handSet = md != null and md.has("anims")
+	handR = null; handL = null; handSrc = null; _swHand = false
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
 	var curW: String = _sw.weapon if _sw else ""
-	if curW != newW:
+	if curW != newW or (_handSet and newW != ""):
 		_dispose_sword()
 		if newW != "": _build_sword(SWORD_SPECS[newW])
 	var Wd = D.WEAPONS.get(fw) if fw != "" else null
-	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) else "")
+	# animasyon setli kahramanda süzülen odak yok: silah elde ya da el boş (büyü elden çıkar)
+	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) and not _handSet else "")
 	_zb_setup(fw == "saat")
 
 # ═══════════ KARE ═══════════
@@ -135,38 +137,68 @@ func update(g, dt: float) -> void:
 	_update_judgement(dt)
 	_update_arcs(dt)
 
-# ═══════════ ELDE SİLAH (meta: heroes.<id>.handWeapon — animasyon setli kahramanlar) ═══════════
-# Bıçaklar kemiğe (BoneAttachment3D) bağlı: sağ el fırlatır, sol el ikinci bıçağı taşır. Mermi çıkışı
-# (weapons.floatPos) sağ elin dünya konumudur; atış karesinde sağ eldeki bıçak elden çıkar
-# (gizlenir), kısa süre sonra ay ışığıyla yeniden belirir.
+# ═══════════ ELDE SİLAH (animasyon setli kahramanlar — meta: heroes.<id>.anims) ═══════════
+# Silah kemiğe (BoneAttachment3D) bağlı, el ile birlikte oynar. Meta:
+#   handWeapon  elde görünen silah (hilal: iki elde hançer · imza kılıçları: alev/iz donanımıyla) — yoksa el boş
+#   handSide    "R" | "L" | "both"   · handXf [x, y, z, rx°, ry°, rz°, ölçek] (kemik uzayı, oyun birimi)
+#   srcBone     mermi/büyü çıkış kemiği (RightHand) · srcOff [x, y, z] avuç içi kayması
+# Mermi çıkışı (weapons.floatPos / simsekPos) çıkış kemiğinin dünya konumudur.
 var _handId := ""
+var _handSet := false
+var _swHand := false
 var handR: Node3D
 var handL: Node3D
+var handSrc: Node3D
 var _handLast := -1
+var _swSweep := 1.0
 var _handHide := 0.0
 var _handGrow := 1.0
 
-## render3d iskelet hazır olunca çağırır. xf: [x, y, z, rx°, ry°, rz°, ölçek] (kemik uzayında, oyun birimi)
+func _bone_node(sk: Skeleton3D, bn: String) -> Node3D:
+	if sk.find_bone(bn) < 0: return null
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = bn
+	sk.add_child(ba)
+	var h := Node3D.new()
+	ba.add_child(h)
+	return h
+
+## render3d iskelet hazır olunca çağırır
 func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
-	if _handId == "" or sk == null: return
-	var xf: Array = md.get("handXf", [0, 6, 1, 0, 0, 0, 1.0])
-	for side in [1, -1]:
-		var bn := "RightHand" if side == 1 else "LeftHand"
-		if sk.find_bone(bn) < 0: continue
-		var ba := BoneAttachment3D.new()
-		ba.bone_name = bn
-		sk.add_child(ba)
-		var h := Node3D.new()
-		ba.add_child(h)
-		var sc := inv_scale * float(xf[6] if xf.size() > 6 else 1.0)
-		var rot := Vector3(deg_to_rad(float(xf[3])), deg_to_rad(float(xf[4])) * side, deg_to_rad(float(xf[5])) * side)
-		h.transform = Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE * sc), Vector3(float(xf[0]) * side, float(xf[1]), float(xf[2])) * inv_scale)
-		h.add_child(_build_hand_crescent())
-		if side == 1: handR = h
-		else: handL = h
+	if sk == null or not _handSet: return
+	var src := str(md.get("srcBone", "RightHand"))
+	var so: Array = md.get("srcOff", [0, 4, 1])
+	handSrc = _bone_node(sk, src)
+	if handSrc: handSrc.position = Vector3(float(so[0]), float(so[1]), float(so[2])) * inv_scale
 	_handLast = -1
 	_handHide = 0.0
 	_handGrow = 1.0
+	if _handId == "": return
+	var xf: Array = md.get("handXf", [0, 6, 1, 0, 0, 0, 1.0])
+	var side := str(md.get("handSide", "both" if _handId == "hilal" else "R"))
+	var sides: Array = [1, -1] if side == "both" else ([-1] if side == "L" else [1])
+	for sd in sides:
+		var h := _bone_node(sk, "RightHand" if sd == 1 else "LeftHand")
+		if h == null: continue
+		var sc := inv_scale * float(xf[6] if xf.size() > 6 else 1.0)
+		var rot := Vector3(deg_to_rad(float(xf[3])), deg_to_rad(float(xf[4])) * sd, deg_to_rad(float(xf[5])) * sd)
+		h.transform = Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE * sc), Vector3(float(xf[0]) * sd, float(xf[1]), float(xf[2])) * inv_scale)
+		if _handId == "hilal":
+			h.add_child(_build_hand_crescent())
+		elif _sw and _sw.weapon == _handId and swordSpinner and sd == sides[0]:
+			# imza kılıcı: bıçak + alev halesi ele geçer; savuruş izi/dalga/şok halkası dünya uzayında kalır
+			swordSpinner.get_parent().remove_child(swordSpinner)
+			h.add_child(swordSpinner)
+			swordSpinner.transform = Transform3D()
+			_swHand = true
+		else:
+			var m := _wscene(_handId)
+			if m == null: continue
+			if not PROC_WEAPONS.has(_handId):
+				Shd.convert_tree(m, {"rim": true, "metal": 0.22, "rough": 0.44, "emissive": Color("#120e0a"), "emissive_k": 1.0, "keep_emap": false})
+			h.add_child(m)
+		if sd == 1 or handR == null: handR = h
+		else: handL = h
 
 ## tek hilal hançer: kavisli bıçak (iç kavis ele dönük), ortasından çıkan kısa sap, sapın başında ay taşı
 func _build_hand_crescent() -> Node3D:
@@ -187,14 +219,20 @@ func _build_hand_crescent() -> Node3D:
 	return root
 
 func _update_hand(g, dt: float) -> void:
-	if _handId == "" or handR == null or not is_instance_valid(handR): return
+	if not _handSet: return
 	var W = g.weapons
-	var show: bool = W != null and W.lvl(_handId) > 0
+	if W == null: return
+	if handSrc and is_instance_valid(handSrc):
+		var sp := handSrc.global_position
+		W.floatPos = Vector2(sp.x, sp.z)
+		W.simsekPos = Vector2(sp.x, sp.z)
+		W.handPos3 = sp
+	if handR == null or not is_instance_valid(handR) or _swHand: return
+	var show: bool = W.lvl(_handId) > 0
 	handR.visible = show
 	if handL and is_instance_valid(handL): handL.visible = show
-	if not show: return
-	var hp := handR.global_position
-	W.floatPos = Vector2(hp.x, hp.z)
+	if not show or _handId != "hilal": return
+	# hilal: atış karesinde sağ eldeki bıçak elden çıkar, kısa süre sonra ay ışığıyla yeniden belirir
 	var fc: int = W.floatFireCount
 	if _handLast < 0: _handLast = fc
 	if fc != _handLast:
@@ -1555,8 +1593,12 @@ func _update_sword(g, dt: float) -> void:
 				_swTo = _swWindup - TAU
 			else:
 				var half := 1.0 if kind == "twin" else 1.15
-				_swWindup = _near_angle(tgtYaw + half + 0.30, _swordYaw)
-				_swTo = _swWindup - (2 * half + 0.30)
+				# elde kılıç: iz, oynayan klibin savuruş yönünde (sağdan sola / ters el)
+				var sw := 1.0
+				if _swHand and r3.heroSet and kind == "normal": sw = float(r3.heroSet.lastAtk.get("sweep", 1.0))
+				_swSweep = sw
+				_swWindup = _near_angle(tgtYaw + (half + 0.30) * sw, _swordYaw)
+				_swTo = _swWindup - (2 * half + 0.30) * sw
 			_swRollFrom = _swordRoll
 			_swRollTo = _swRollFrom + (PI * 4 if kind == "spin" else TAU)
 			_thrDir = dir
@@ -1598,7 +1640,7 @@ func _update_sword(g, dt: float) -> void:
 			swordTrail.mesh = _trail_mesh(segs)
 			var sr: float = W.swingRange if W.swingRange else _trailBaseR
 			var rk := maxf(0.7, sr / _trailBaseR)
-			swordTrail.scale = Vector3(rk, rk, 1)
+			swordTrail.scale = Vector3(rk, rk * _swSweep, 1)
 			_op(swordTrail, sin(sN * PI) * (0.62 if spinning else 0.5))
 			swordTrail.visible = true
 		else:
@@ -1631,10 +1673,15 @@ func _update_sword(g, dt: float) -> void:
 	var ppx: float = fx + (p.x - fx) * orbitK
 	var ppz: float = fz + (p.y - fz) * orbitK
 	var ppy := fy - orbitK * 5
-	swordPivot.position = Vector3(ppx, ppy, ppz)
-	swordPivot.rotation.y = _swordYaw
-	swordInner.rotation = Vector3(roll, 0, pitch)
-	swordSpinner.rotation.x = _swordRoll
+	if _swHand:
+		# kılıç elde: kemikle oynar; savuruş izi kahramanın çevresinde, vuruş yönünde çizilir
+		swordPivot.position = Vector3(p.x, 46, p.y)
+		swordPivot.rotation.y = _swordYaw
+	else:
+		swordPivot.position = Vector3(ppx, ppy, ppz)
+		swordPivot.rotation.y = _swordYaw
+		swordInner.rotation = Vector3(roll, 0, pitch)
+		swordSpinner.rotation.x = _swordRoll
 	var heat := sin(_swordSwingT * PI) if _swordSwingT < 1 else 0.0
 	# BIÇAK HALESİ: imza kartı sayısıyla güçlenir
 	var wk = W.W.get(wid)
@@ -2123,6 +2170,15 @@ func _update_shard(g, dt: float) -> void:
 	_shVZ += ((az - _shZ) * K - _shVZ * Dd) * sdt
 	_shVY += ((ay - _shY) * K - _shVY * Dd) * sdt
 	_shX += _shVX * sdt; _shZ += _shVZ * sdt; _shY += _shVY * sdt
+	# animasyon setli Fırtına Kızı: kristal yok, şimşek avucunda çatırdar (çıkış = el)
+	var hand := _handSet and handSrc != null and is_instance_valid(handSrc)
+	var hk := 1.0
+	if hand:
+		var hp := handSrc.global_position
+		_shX = hp.x; _shY = hp.y; _shZ = hp.z
+		_shVX = 0; _shVY = 0; _shVZ = 0
+		hk = 0.5
+	shardInner.visible = not hand
 	shardPivot.position = Vector3(_shX, _shY, _shZ)
 	_shYaw += dt * 1.4
 	shardInner.rotation.y = _shYaw
@@ -2142,11 +2198,11 @@ func _update_shard(g, dt: float) -> void:
 		_shBlink = 0.66 + randf() * 0.52
 	var bl := _shBlink
 	var cy := _shY
-	_bb(shardGlow, 0, _shX, cy, _shZ, 27, 27, 0, (0.40 + ch * 0.38) * bl, (0.62 + ch * 0.22) * bl, 0.86 * bl)
-	_bb(shardGlow, 1, _shX, cy, _shZ, 62, 62, 0, (0.10 + ch * 0.18) * bl, (0.30 + ch * 0.18) * bl, 0.70 * bl)
-	_bb(shardGlow, 2, _shX, cy, _shZ, 124, 124, 0, 0.04 * bl, 0.13 * bl, 0.34 * bl)
+	_bb(shardGlow, 0, _shX, cy, _shZ, 27 * hk, 27 * hk, 0, (0.40 + ch * 0.38) * bl, (0.62 + ch * 0.22) * bl, 0.86 * bl)
+	_bb(shardGlow, 1, _shX, cy, _shZ, 62 * hk, 62 * hk, 0, (0.10 + ch * 0.18) * bl, (0.30 + ch * 0.18) * bl, 0.70 * bl)
+	_bb(shardGlow, 2, _shX, cy, _shZ, 124 * hk, 124 * hk, 0, 0.04 * bl, 0.13 * bl, 0.34 * bl)
 	var mf := ch * ch
-	_bb(shardGlow, 3, _shX, cy, _shZ, 48 + ch * 66, 48 + ch * 66, 0, mf * 0.55, mf * 0.72, mf * 0.90)
+	_bb(shardGlow, 3, _shX, cy, _shZ, (48 + ch * 66) * hk, (48 + ch * 66) * hk, 0, mf * 0.55, mf * 0.72, mf * 0.90)
 	shardGlow.commit(4)
 	var cap := 3 if Quality.stress > 0.6 else _shArcs.size()
 	var ac := 0
@@ -2169,7 +2225,7 @@ func _update_shard(g, dt: float) -> void:
 			s.t = s.max + randf() * 0.14
 		if s.t <= 0 or s.t > s.max: continue
 		var k: float = s.t / s.max
-		_bb(shardArcs, ac, _shX + cos(s.ang) * s.rad, _shY + sin(s.ang) * s.rad * 0.9, _shZ, s.len, s.len * 0.34, s.tilt, k * 0.48, k * 0.68, k * 0.86)
+		_bb(shardArcs, ac, _shX + cos(s.ang) * s.rad * hk, _shY + sin(s.ang) * s.rad * 0.9 * hk, _shZ, s.len * hk, s.len * 0.34 * hk, s.tilt, k * 0.48, k * 0.68, k * 0.86)
 		ac += 1
 	shardArcs.commit(ac)
 	if burst:

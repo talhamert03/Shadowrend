@@ -93,10 +93,11 @@ var boltT := 3.0
 var bombT := 1.6
 var gunT := {}
 ## silah başına tetik sayacı (çizici: elde tutulan silahın atış animasyonunu başlatır)
-var gunCount := {}
+var fireN := {}   # imza silahı başına atış sayacı (animasyon setli kahraman bunu dinler)
 
 var simsekT := 0.4
 var simsekPos := Vector2.ZERO
+var handPos3 := Vector3.ZERO   # animasyon setli kahramanın büyü eli (dünya; çizici yazar)
 var simsekFireCount := 0
 var simsekStormT = null
 
@@ -185,7 +186,7 @@ func reset() -> void:
 	_waveTok = 0
 	orbitA = 0; zoneT = 2.0; boltT = 3.0; bombT = 1.6
 	gunT = {}
-	simsekT = 0.4; simsekPos = Vector2.ZERO; simsekFireCount = 0; simsekStormT = null
+	simsekT = 0.4; simsekPos = Vector2.ZERO; handPos3 = Vector3.ZERO; simsekFireCount = 0; simsekStormT = null
 	nearest = null; nearestD2 = INF
 	pending = []
 	flamePos = Vector2.ZERO; flameFireCount = 0
@@ -221,6 +222,12 @@ static func wi(Wd: Dictionary, key: String) -> int:
 
 # ═══════════ GÜNCELLEME ═══════════
 
+## silahın güncellemesi sırasında oyuncu saldırı tetiklediyse o silahın atış sayacını artırır
+func _fired(id: String, n0: int) -> int:
+	var n: int = game.player.atkN
+	if n != n0: fireN[id] = int(fireN.get(id, 0)) + 1
+	return n
+
 func update(dt: float) -> void:
 	find_nearest()
 	var meleeId := ""
@@ -234,14 +241,25 @@ func update(dt: float) -> void:
 			if slots[id] > 0 and W.has(id) and W[id].get("melee", false):
 				meleeId = id
 				break
-	if meleeId != "": update_sword(dt, meleeId)
+	var pl = game.player
+	var n0: int = pl.atkN
+	if meleeId != "":
+		update_sword(dt, meleeId)
+		n0 = _fired(meleeId, n0)
 	if lvl("bicak"): update_orbit(dt)
 	if lvl("kor"): update_kor(dt)
 	if lvl("yildirim"): update_bolt(dt)
 	if lvl("bomba"): update_bomb(dt)
-	if lvl("simsek"): update_simsek(dt)
-	if lvl("topatar"): update_broadside(dt)
-	if lvl("alev"): update_cyclone(dt)
+	n0 = pl.atkN
+	if lvl("simsek"):
+		update_simsek(dt)
+		n0 = _fired("simsek", n0)
+	if lvl("topatar"):
+		update_broadside(dt)
+		n0 = _fired("topatar", n0)
+	if lvl("alev"):
+		update_cyclone(dt)
+		n0 = _fired("alev", n0)
 	for id in slots:
 		if slots[id] > 0 and W.has(id):
 			var kd = W[id].get("kind")
@@ -250,6 +268,8 @@ func update(dt: float) -> void:
 			elif kd == "blades": update_blades(id, dt)
 			elif kd == "tether": update_tether(id, dt)
 			elif HeroMech.KINDS.has(kd): mech.update(id, kd, dt)
+			else: continue
+			n0 = _fired(id, n0)
 	if not _delayed.is_empty(): _update_delayed(dt)
 	mech.tick(dt)
 	var i := pending.size() - 1
@@ -721,7 +741,6 @@ func update_gun(id: String, dt: float) -> void:
 	gunT[id] = Wd.cooldown[L] * p.atkMult
 	var aimAng := atan2(nearest.y - p.y, nearest.x - p.x)
 	p.trigger_ranged_attack(aimAng)
-	gunCount[id] = int(gunCount.get(id, 0)) + 1
 	if JS.truthy(Wd.get("fireDelay")):
 		pending.append({"id": id, "t": float(Wd.fireDelay)})
 		return
@@ -1709,6 +1728,7 @@ func update_simsek(dt: float) -> void:
 		simsekT = 0.22
 		return
 	simsekT = Wd.cooldown[L] * p.atkMult
+	p.atkN += 1
 	fire_chain(L, Wd)
 
 func fire_chain(L: int, Wd: Dictionary) -> void:

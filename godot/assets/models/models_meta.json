@@ -23,43 +23,38 @@
   "seher": {
    "file": "heroes/seher.glb",
    "height": 91.2,
-   "scale": 91.2,
-   "pos": [
-    -0.06869337580191015,
-    44.6418668867901,
-    0.07977873665538304
-   ],
-   "topY": 89.26803219578815,
-   "walkClip": "NlaTrack",
+   "baseScale": 50.666666666666664,
+   "rigPos": [-0.0068, 0.0, -0.0465],
+   "topY": 89.3,
    "walkRate": 1,
    "floatingWeapon": "kilic",
    "lift": 0,
-   "tris": 44228,
-   "clips": [
-    "NlaTrack"
-   ],
-   "hasBones": true
+   "hasBones": true,
+   "src": "meshy",
+   "poseClip": "Combat_Stance",
+   "handWeapon": "kilic",
+   "handSide": "R",
+   "handXf": [-3.5, 3.8, 3.5, 0, 45, 0, 0.55],
+   "anims": {"idle": "Combat_Stance", "run": "Run_02", "attacks": [
+    {"clip": "Right_Hand_Sword_Slash", "from": 0.1, "to": 1.35, "release": 0.55, "step": 0.4, "sweep": 1},
+    {"clip": "Charged_Slash", "from": 0.92, "to": 2.05, "release": 1.18, "step": 0.4, "sweep": -1}]}
   },
   "simsek": {
    "file": "heroes/simsek.glb",
    "height": 93.6,
-   "scale": 93.6,
-   "pos": [
-    0.004276032239658889,
-    -0.0012021747127950438,
-    0.1348519853360175
-   ],
-   "topY": 91.52480049510791,
-   "walkClip": "NlaTrack.001",
-   "walkRate": 1.5,
+   "baseScale": 52.0,
+   "rigPos": [-0.0063, 0.0, -0.0179],
+   "topY": 91.5,
+   "walkRate": 1,
    "floatingWeapon": "simsek",
    "lift": 0,
-   "tris": 46558,
-   "clips": [
-    "NlaTrack",
-    "NlaTrack.001"
-   ],
-   "hasBones": true
+   "hasBones": true,
+   "src": "meshy",
+   "poseClip": "Idle_5",
+   "srcBone": "RightHand",
+   "anims": {"idle": "Idle_5", "run": "Run_02", "attacks": [
+    {"clip": "mage_soell_cast_7", "from": 0.35, "to": 2.3, "release": 0.86, "cut": [1.05, 1.5], "step": 0.35},
+    {"clip": "mage_soell_cast_4", "from": 0.1, "to": 1.2, "release": 0.55, "step": 0.3}]}
   },
   "savasci": {
    "file": "heroes/savasci.glb",
@@ -521,55 +516,18 @@
    "file": "heroes/kanrahip.glb",
    "height": 91.2,
    "baseScale": 50.666666666666664,
-   "rigPos": [
-    0.0092,
-    0.0,
-    -0.3422
-   ],
+   "rigPos": [-0.0032, 0.0, -0.1934],
    "topY": 91.0,
-   "walkClip": "Armature|walking_man|baselayer",
-   "walkRate": 1, "walkAmp": 0.6,
+   "walkRate": 1,
    "floatingWeapon": "kadeh",
    "lift": 0.35,
-   "clips": [
-    "Armature|walking_man|baselayer"
-   ],
    "hasBones": true,
    "src": "meshy",
-   "armFix": {
-    "LeftArm": [
-     0,
-     0,
-     -14
-    ],
-    "RightArm": [
-     0,
-     0,
-     14
-    ],
-    "LeftForeArm": [
-     12,
-     0,
-     0
-    ],
-    "RightForeArm": [
-     12,
-     0,
-     0
-    ],
-    "LeftHand": [
-     0,
-     70,
-     0,
-     0.78
-    ],
-    "RightHand": [
-     0,
-     -70,
-     0,
-     0.78
-    ]
-   }
+   "poseClip": "Idle_9",
+   "srcBone": "RightHand",
+   "anims": {"idle": "Idle_9", "run": "Run_02", "attacks": [
+    {"clip": "Charged_Spell_Cast_1", "from": 1.5, "to": 3.75, "release": 1.95, "cut": [2.1, 2.85], "step": 0.3},
+    {"clip": "mage_soell_cast_3", "from": 0.7, "to": 3.15, "release": 0.97, "cut": [1.1, 2.6], "step": 0.3}]}
   },
   "gecedans": {
    "file": "heroes/gecedans.glb",
@@ -584,6 +542,7 @@
    "poseClip": "Combat_Stance",
    "handWeapon": "hilal",
    "handXf": [0, 5, 1, 0, 0, 0, 0.72],
+   "handSide": "both",
    "anims": {"idle": "Combat_Stance", "run": "Run_02", "runRate": 1.0, "throw": {"clip": "Female_Crouch_Pick_Throw_Forward", "from": 1.98, "to": 2.85, "release": 2.43, "step": 0.5}}
   },
   "ejder": {
