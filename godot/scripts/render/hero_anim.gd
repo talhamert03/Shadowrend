@@ -55,6 +55,7 @@ var _neck := -1
 var _right := Vector3.RIGHT
 var _upS := Vector3.UP
 var headW := 0.85
+var _armDown := 0.0          # armDown (°): saldırı dışında üst kol dikeyden en fazla bu kadar açılır (0: kapalı)
 
 func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary, _fire_delay := 0.0) -> bool:
 	sk = skel
@@ -73,6 +74,7 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	_upS = up
 	_right = up.cross(fwd).normalized()
 	headW = float(cfg.get("headFix", 0.85))
+	_armDown = deg_to_rad(float(cfg.get("armDown", 0.0)))
 	var lib := AnimationLibrary.new()
 	lib.add_animation("idle", _inplace(idle, 0.0, idle.length, rest, up, 0.0, true))
 	# pelerinli/cübbeli kahramanlar: koşuda bacak açısı ve öne eğilme yumuşatılır
@@ -414,8 +416,45 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 		for e in _spine:
 			sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * Quaternion(Vector3.RIGHT, br) * Quaternion(Vector3.UP, sw * e[1]))
 	_clamp_arms()
+	_arm_down()
+	_face_forward(dt)
 	_level_head()
+	_upright_pose()
 	if _dbg: _debug(dt, moving, aim_rel)
+	if _pdbg: _pose_dbg(dt, moving)
+
+# geliştirici: posedbg — duruş ölçümü (yana yatma, baş eğikliği, elin gövdeye girmesi)
+static var _pdbg := OS.has_environment("POSEDBG")
+var _pT := 0.0
+func _bp(n: String) -> Vector3:
+	var b := sk.find_bone(n)
+	return sk.get_bone_global_pose(b).origin if b >= 0 else Vector3.INF
+func _pose_dbg(dt: float, moving: bool) -> void:
+	_pT += dt
+	if fmod(_pT, 0.5) > dt: return
+	var up := _upS
+	var hp := _bp("Hips"); var nk := _bp("neck"); var c2 := _bp("Spine02"); var hd := _bp("Head"); var he := _bp("head_end")
+	var lu := _bp("LeftUpLeg"); var ru := _bp("RightUpLeg")
+	var hs := (ru - lu); hs -= up * hs.dot(up); var hw := hs.length() * 0.5; hs = hs.normalized()
+	var side := _bp("RightArm") - _bp("LeftArm"); side -= up * side.dot(up); side = side.normalized()
+	var tw := rad_to_deg(hs.signed_angle_to(side, up))
+	var hy := rad_to_deg(_right.signed_angle_to(hs, up)); var cy := rad_to_deg(_right.signed_angle_to(side, up))
+	var hf := _bp("headfront") - hd; hf -= up * hf.dot(up)
+	var gy := rad_to_deg(up.cross(side).signed_angle_to(hf, up)) if hf.length_squared() > 1e-10 else 999.0
+	var fw := up.cross(side)
+	var tilt := func(a: Vector3, b: Vector3) -> Vector2:
+		var d := (b - a).normalized()
+		return Vector2(rad_to_deg(asin(clampf(d.dot(side), -1, 1))), rad_to_deg(asin(clampf(d.dot(fw), -1, 1))))
+	var o := "POSE thr=%.2f ffw=%.2f t=%.1f mv=%d sp=%s ch=%s hd=%s hw=%.3f tw=%.0f hy=%.0f cy=%.0f gy=%.0f" % [throwT, _ffW, _pT, int(moving), str(tilt.call(hp, nk).round()), str(tilt.call(c2, nk).round()), str(tilt.call(hd, he).round()), hw, tw, hy, cy, gy]
+	for sd in ["Left", "Right"]:
+		for bn in ["Hand", "ForeArm"]:
+			var p := _bp(sd + bn)
+			var ax := nk - hp; var t := clampf((p - hp).dot(ax) / ax.length_squared(), 0.0, 1.0)
+			var q := p - (hp + ax * t); q -= up * q.dot(up)
+			o += " %s%s=%.2f" % [sd[0], bn[0], q.length() / maxf(hw, 1e-4)]
+	for pr in [["LeftArm", "LeftForeArm"], ["LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm"], ["RightForeArm", "RightHand"]]:
+		o += " %s=%.0f" % [pr[0].substr(0, 1) + pr[0].substr(pr[0].length() - 3), rad_to_deg((_bp(pr[1]) - _bp(pr[0])).angle_to(-up))]
+	print(o)
 
 # geliştirici: animdbg — karede ani kemik dönüşlerini yazdırır (kol savrulması/kafa yatması avı)
 static var _dbg := OS.get_cmdline_user_args().has("animdbg")
@@ -469,6 +508,103 @@ func _level_head() -> void:
 	var R := Basis(_upS, yaw)
 	if _neck >= 0 and _bindB.has(_neck): _lock(_neck, R * (_bindB[_neck] as Basis), headW * 0.5)
 	_lock(_head, R * (_bindB[_head] as Basis), headW)
+
+## DİKLEŞTİRİCİ: klipler (ve kilit referansı olan bekleme karesi) gövdeyi/başı yana yatık tutabiliyor.
+## Omuz hattına göre yanal yatma ölçülür: gövde (Spine→neck) ±2° (koşu ±4°, tam beden saldırı ±12°),
+## baş (Head→head_end) ±1,5° içine çekilir; baş öne/arkaya eğimi −4°…+10° aralığına sıkıştırılır.
+## Düzeltme en kısa yay dönüşüyle kemiğin küresel yönelimine uygulanır → baş/göğüs yönü (yaw) korunur.
+var _uB := {}
+func _upright_pose() -> void:
+	if _uB.is_empty(): return
+	if _uB.Spine < 0 or _uB.neck < 0 or _uB.LeftArm < 0 or _uB.RightArm < 0: return
+	var side := _gp(_uB.RightArm) - _gp(_uB.LeftArm)
+	side -= _upS * side.dot(_upS)
+	if side.length_squared() < 1e-8: return
+	side = side.normalized()
+	var fw := _upS.cross(side).normalized()
+	var lat := 12.0 if throwT >= 0.0 and fullBody else lerpf(2.0, 4.0, moveB)
+	_straighten(_uB.Spine, _gp(_uB.neck) - _gp(_uB.Spine), side, fw, lat, -90.0, 90.0)
+	if _uB.Head >= 0:
+		var hv: Vector3 = (_gp(_uB.head_end) - _gp(_uB.Head)) if _uB.head_end >= 0 else sk.get_bone_global_pose(_uB.Head).basis.orthonormalized().y
+		# baş göğsün baktığı yöne bakar (klipteki yana bakış ±6°'ye iner)
+		if _uB.headfront >= 0:
+			var hy := fw.signed_angle_to(_hflat(_gp(_uB.headfront) - _gp(_uB.Head)), _upS)
+			var lim := deg_to_rad(6.0 if throwT < 0.0 else 20.0)
+			if absf(hy) > lim: _rot_up(_uB.Head, clampf(hy, -lim, lim) - hy)
+		hv = (_gp(_uB.head_end) - _gp(_uB.Head)) if _uB.head_end >= 0 else sk.get_bone_global_pose(_uB.Head).basis.orthonormalized().y
+		_straighten(_uB.Head, hv, side, fw, 1.5, -4.0, 10.0)
+
+## YÖN HİZASI: bazı bekleme klipleri (dövüş duruşu) kalçayı 40-77°, göğsü 15-55° yana çevirir →
+## karakter oyunda yan duruyordu. Her karede kalça ±10°, göğüs ±5° (koşuda ±10°) içine çekilir;
+## kalça düzeltmesi tüm bedeni, omurga düzeltmesi yalnız üst gövdeyi döndürür. Saldırıda gövde
+## burulması korunur (pay yumuşakça söner).
+var _ffW := 1.0
+func _face_forward(dt: float) -> void:
+	if _uB.is_empty():
+		for n in ["Hips", "Spine", "neck", "Head", "head_end", "headfront", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg"]: _uB[n] = sk.find_bone(n)
+	if _uB.Hips < 0 or _uB.Spine < 0 or _uB.LeftUpLeg < 0 or _uB.RightUpLeg < 0 or _uB.LeftArm < 0 or _uB.RightArm < 0: return
+	_ffW = move_toward(_ffW, 0.0 if throwT >= 0.0 else 1.0, dt / 0.2)
+	var ref := -_right
+	var hy := _yaw_of(_gp(_uB.RightUpLeg) - _gp(_uB.LeftUpLeg), ref)
+	var hl := deg_to_rad(lerpf(35.0, 10.0, _ffW))
+	var th := (clampf(hy, -hl, hl) - hy)
+	if absf(th) > 0.002: _rot_up(_uB.Hips, th)
+	var cy := _yaw_of(_gp(_uB.RightArm) - _gp(_uB.LeftArm), ref)
+	var lim := deg_to_rad(lerpf(5.0, 10.0, moveB))
+	var tc := (clampf(cy, -lim, lim) - cy) * _ffW
+	if absf(tc) > 0.002: _rot_up(_uB.Spine, tc)
+
+## KOL İNDİRME: bazı GLB'lerde ortak bekleme klibi kolları A-duruşunda (45°+) açık bırakıyor;
+## üst kol aşağı yönle armDown'dan büyük açı yapıyorsa en kısa yayla aşağı çekilir (saldırıda söner)
+func _arm_down() -> void:
+	if _armDown <= 0.0 or _ffW <= 0.01: return
+	for pr in [["LeftArm", "LeftForeArm", 0.0], ["RightArm", "RightForeArm", 0.0], ["LeftForeArm", "LeftHand", 0.3], ["RightForeArm", "RightHand", 0.3]]:
+		var a := sk.find_bone(pr[0]); var f := sk.find_bone(pr[1])
+		if a < 0 or f < 0: continue
+		var lim: float = _armDown + pr[2]
+		var v := (_gp(f) - _gp(a)).normalized()
+		var ang := v.angle_to(-_upS)
+		if ang <= lim: continue
+		var ax := v.cross(-_upS)
+		if ax.length_squared() < 1e-8: continue
+		var q := Quaternion(ax.normalized(), (ang - lim) * _ffW)
+		var par := sk.get_bone_parent(a)
+		var pb: Basis = sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+		var g := sk.get_bone_global_pose(a).basis.orthonormalized()
+		sk.set_bone_pose_rotation(a, (pb.inverse() * (Basis(q) * g)).orthonormalized().get_rotation_quaternion())
+
+func _hflat(v: Vector3) -> Vector3:
+	return v - _upS * v.dot(_upS)
+
+func _yaw_of(v: Vector3, ref: Vector3) -> float:
+	v -= _upS * v.dot(_upS)
+	if v.length_squared() < 1e-10: return 0.0
+	return ref.signed_angle_to(v, _upS)
+
+func _rot_up(b: int, ang: float) -> void:
+	var par := sk.get_bone_parent(b)
+	var pb: Basis = sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+	var g := sk.get_bone_global_pose(b).basis.orthonormalized()
+	sk.set_bone_pose_rotation(b, (pb.inverse() * (Basis(_upS, ang) * g)).orthonormalized().get_rotation_quaternion())
+
+func _gp(b: int) -> Vector3:
+	return sk.get_bone_global_pose(b).origin
+
+func _straighten(b: int, v: Vector3, side: Vector3, fw: Vector3, latMax: float, pMin: float, pMax: float) -> void:
+	if v.length_squared() < 1e-10: return
+	v = v.normalized()
+	var a := asin(clampf(v.dot(side), -1.0, 1.0))
+	var p := asin(clampf(v.dot(fw), -1.0, 1.0))
+	var a2 := clampf(a, -deg_to_rad(latMax), deg_to_rad(latMax))
+	var p2 := clampf(p, deg_to_rad(pMin), deg_to_rad(pMax))
+	if absf(a2 - a) < 0.002 and absf(p2 - p) < 0.002: return
+	var u := sqrt(maxf(0.0, 1.0 - sin(a2) * sin(a2) - sin(p2) * sin(p2)))
+	var v2 := (side * sin(a2) + fw * sin(p2) + _upS * u).normalized()
+	var q := Quaternion(v, v2)
+	var par := sk.get_bone_parent(b)
+	var pb: Basis = sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+	var g := sk.get_bone_global_pose(b).basis.orthonormalized()
+	sk.set_bone_pose_rotation(b, (pb.inverse() * (Basis(q) * g)).orthonormalized().get_rotation_quaternion())
 
 func _lock(b: int, want: Basis, w: float) -> void:
 	var par := sk.get_bone_parent(b)
