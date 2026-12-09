@@ -46,7 +46,7 @@ H={ # idle, attacks, extra
 'baltaci':('Idle',['HHS','CUS'],{'handWeapon':'balta','handXf':HV,'handRest':[165, 6, 0, 0]}),
 'mezarci':('Idle',['HHS','CS'],{'handWeapon':'kurek','handXf':HV,'handRest':[168, 4, 0, 0]}),
 'tirpanci':('Idle',['RS1','RS2','HHS'],{'handWeapon':'tirpan','handXf':[-15,3.8,15,0,45,0,0.85],'handRest':[8, 6, 0, 0]}),
-'mizrakci':('Idle_9',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85],'handRest':[6, 6, 0, 0]}),
+'mizrakci':('Idle_9',['TS','CUS'],{'handWeapon':'mizrak','handXf':[-18,3.8,18,0,45,0,0.85],'handRest':[16, -6, -10, 0]}),
 'kamci':('Idle_9',['RHS','CUS'],{'handWeapon':'kamci','handXf':[0,6,0,180,0,0,1.5]}),
 'okcu':('Idle_9',['ARC','ARCq'],{'handWeapon':'yay','handSide':'L','srcBone':'LeftHand','handXf':[0,4,5,90,0,0,1]}),
 'avci':('Idle_9',['AIM'],{'handWeapon':'arbalet','handXf':[0,6,0,90,0,0,0.6],'handSide':'L','srcBone':'LeftHand'}),
