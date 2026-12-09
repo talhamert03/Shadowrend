@@ -926,13 +926,14 @@ func _build_raven_idol() -> Node3D:
 	return root
 
 ## ele özel eşyalar (süzülen sürümleri elde orantısız duruyordu): orijin = avuç, +Y yukarı, +Z kahramanın önü
-const HAND_ITEMS := ["tuzak_el", "tarot_el", "zincir_el", "bumerang_el"]
+const HAND_ITEMS := ["tuzak_el", "tarot_el", "zincir_el", "bumerang_el", "kamci_el"]
 func _build_hand_item(mid: String) -> Node3D:
 	match mid:
 		"tuzak_el": return _build_trap_hand()
 		"tarot_el": return _build_tarot_hand()
 		"zincir_el": return _build_chain_hand()
 		"bumerang_el": return _build_boomerang_hand()
+		"kamci_el": return _build_whip_hand()
 		"kazan": return _build_staff()
 		"prizma": return _build_prism()
 	return _build_proc(mid) if PROC_WEAPONS.has(mid) else _wscene(mid)
@@ -978,6 +979,32 @@ func _build_chain_hand() -> Node3D:
 	Render3D.mesh_node(Geo.torus(3.4, 1.1, 7, 16, PI * 1.1), iron, root).transform = Transform3D(Basis(Vector3(0, 1, 0), -PI / 2) * Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), PI), c + Vector3(0, -8.0, 3.4))
 	Render3D.mesh_node(Geo.cone(1.15, 3.8, 6), iron, root).transform = Transform3D(Basis(Vector3(1, 0, 0), -0.35), c + Vector3(0, -5.4, 6.9))
 	Render3D.mesh_node(Geo.sphere(0.8, 8, 6), glow, root).position = c + Vector3(0.9, -4.6, 0)
+	return root
+
+## ELDE KAMÇI (Kamçı Ustası): avuçta örgülü deri sap; kamçı elden sarkan üç gevşek halka
+## (yan düzlemde, kameraya dönük) ve altında dikenli uç + gül — bacağa değil yana sarkar
+func _build_whip_hand() -> Node3D:
+	var root := Node3D.new()
+	var leather := _pmat("#4a0a14", "#ff1a3a", 0.5, 0.6, 0.1, Color(0.08, 0.01, 0.02))
+	var grip := _pmat("#2a1410", "#3a0a08", 0.2, 0.55, 0.2, Color(0.05, 0.02, 0.02), 1.0)
+	var gold := _pmat("#c89a4a", "#5a3008", 0.4, 0.3, 0.85, Color(0.12, 0.07, 0.02), 1.0)
+	var thorn := _pmat("#2a3a1a", "#5aff4a", 0.2, 0.5, 0.1, Color(0.03, 0.05, 0.02), 1.0)
+	var rose := Shd.lit({"color": Color("#ff3a5a"), "emissive": Color("#ff0a2a"), "emissive_k": 1.8, "roughness": 0.4, "rim": true})
+	# sap: avuçtan yukarı kısa, altında pirinç bilezik ve topuz
+	Render3D.mesh_node(Geo.cylinder(0.85, 1.0, 6.0, 8), grip, root).position = Vector3(0, 1.0, 0)
+	Render3D.mesh_node(Geo.sphere(1.3, 8, 6), gold, root).position = Vector3(0, 4.3, 0)
+	Render3D.mesh_node(Geo.torus(1.05, 0.35, 5, 10), gold, root).position = Vector3(0, -2.0, 0)
+	# halkalar: ekseni yanal (X) — halka düzlemi dikey ve ileri-geri; kamera tepeden elips görür
+	var side := Basis(Vector3(0, 0, 1), PI / 2)
+	for i in 3:
+		var r := 4.6 - i * 0.5
+		Render3D.mesh_node(Geo.torus(r, 0.55, 6, 22), leather, root).transform = Transform3D(Basis(Vector3(0, 1, 0), 0.22 * (i - 1)) * side, Vector3(0.5 * (i - 1), -2.4 - r, 0.4 * (i - 1)))
+	# serbest uç: halkanın altından sarkan ince deri, dikenler ve gül
+	Render3D.mesh_node(Geo.cylinder(0.45, 0.3, 7.0, 6), leather, root).transform = Transform3D(Basis(Vector3(1, 0, 0), 0.25), Vector3(0, -13.8, 0.9))
+	for k in 4:
+		var y := -11.5 - k * 1.6
+		Render3D.mesh_node(Geo.cone(0.35, 1.3, 4), thorn, root).transform = Transform3D(Basis(Vector3(0, 1, 0), k * 1.7) * Basis(Vector3(0, 0, 1), -PI / 2), Vector3(0.4, y, 0.6 + (y + 11.5) * -0.25))
+	Render3D.mesh_node(Geo.icosahedron(1.5), rose, root).position = Vector3(0, -17.6, 1.8)
 	return root
 
 ## ELDE BUMERANG: bir ucundan tutulan, dik duran (kahramanın yanında aşağı sarkan) bumerang

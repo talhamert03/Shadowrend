@@ -1234,10 +1234,10 @@
     0.85
    ],
    "handRest": [
-    8,
-    6,
+    14,
+    -4,
     0,
-    0
+    -90
    ]
   },
   "gulcadi": {
@@ -1466,6 +1466,12 @@
     0,
     0,
     0.6
+   ],
+   "handRest": [
+    -90,
+    40,
+    -2,
+    25
    ]
   },
   "kukla": {
@@ -1837,13 +1843,16 @@
    "handWeapon": "kamci",
    "handXf": [
     0,
-    6,
-    0,
-    180,
+    5,
     0,
     0,
-    1.5
-   ]
+    0,
+    0,
+    1.15
+   ],
+   "handModel": "kamci_el",
+   "handUpright": true,
+   "handOut": 14
   },
   "golge": {
    "file": "heroes/golge.glb",
@@ -1881,8 +1890,9 @@
       "step": 0.4
      }
     ],
-    "legAmp": 0.6,
-    "leanAmp": 0.7
+    "legAmp": 0.42,
+    "leanAmp": 0.4,
+    "armAmp": 0.75
    }
   },
   "kemik": {
