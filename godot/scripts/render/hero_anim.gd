@@ -80,14 +80,22 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	var damp := {}
 	var la := float(cfg.get("legAmp", 1.0))
 	var sa := float(cfg.get("leanAmp", 1.0))
+	# sönüm hedefi: bekleme klibinin ilk karesi (düğüm rest'i bazı GLB'lerde dik değil)
+	var idleQ := func(bn: String, b: int) -> Quaternion:
+		for ti in idle.get_track_count():
+			if idle.track_get_type(ti) == Animation.TYPE_ROTATION_3D and str(idle.track_get_path(ti).get_concatenated_subnames()) == bn:
+				return idle.rotation_track_interpolate(ti, 0.0)
+		return sk.get_bone_rest(b).basis.get_rotation_quaternion()
 	if la < 0.999:
 		for bn in ["LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg", "LeftFoot", "RightFoot"]:
 			var b := sk.find_bone(bn)
-			if b >= 0: damp[bn] = [sk.get_bone_rest(b).basis.get_rotation_quaternion(), la]
+			if b >= 0: damp[bn] = [idleQ.call(bn, b), la]
 	if sa < 0.999:
-		for bn in ["Spine", "Spine01", "Spine02", "neck", "Head"]:
+		# kalça da: koşudaki öne devrilme kalçadan gelir; etek/cüppe kalçaya bağlı olduğundan
+		# kalça eğildikçe arkaya çarşaf gibi açılıyordu
+		for bn in ["Hips", "Spine", "Spine01", "Spine02", "neck", "Head"]:
 			var b := sk.find_bone(bn)
-			if b >= 0: damp[bn] = [sk.get_bone_rest(b).basis.get_rotation_quaternion(), sa]
+			if b >= 0: damp[bn] = [idleQ.call(bn, b), sa]
 	# cübbeli kahramanlar: koşuda kol salınımı bekleme duruşuna yaklaştırılır — Meshy cübbeyi
 	# ellere de bağlar; kollar geniş savrulunca etek kanat gibi açılıyordu
 	var aa := float(cfg.get("armAmp", 1.0))

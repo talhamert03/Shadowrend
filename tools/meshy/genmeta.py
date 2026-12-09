@@ -95,7 +95,8 @@ for h,(idle,atks,extra) in H.items():
     an=old.get('anims',{}) if isinstance(old.get('anims'),dict) else {}
     na={k:an[k] for k in ['legAmp','leanAmp','armAmp','armMax','runRate','headFix'] if k in an}
     if h in ROBE:
-        na['legAmp']=0.4; na['leanAmp']=0.55; na['armAmp']=0.5
+        na['legAmp']=min(na.get('legAmp',1),0.45); na['leanAmp']=min(na.get('leanAmp',1),0.45); na['armAmp']=min(na.get('armAmp',1),0.5)
+        d.setdefault('skirt',{'r0':0.09,'r1':0.22,'amt':0.85})
     na.update({'idle':idle,'run':'Run_02','attacks':[T[a] for a in atks]})
     d['anims']=na
 json.dump(M,open(P,'w'),indent=1,ensure_ascii=False)

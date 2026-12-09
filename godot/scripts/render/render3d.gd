@@ -573,6 +573,7 @@ func load_character(char_id: String) -> void:
 	if md.has("rigidPart"):
 		var rp_cfg = md.rigidPart
 		for c in (rp_cfg if rp_cfg is Array else [rp_cfg]): _rigid_part(inst, c)
+	if md.get("skirt") is Dictionary: _skirt_soft(inst, md.skirt)
 	heroAnim = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if heroAnim and md.has("anims"):
 		var sk0 := inst.find_children("*", "Skeleton3D", true, false)
@@ -690,6 +691,92 @@ static func _damp_walk(an: Animation, amp: float) -> void:
 			for i in k:
 				var v: Vector3 = an.track_get_key_value(t, i)
 				an.track_set_key_value(t, i, c + (v - c) * amp)
+
+## ETEK YUMUŞATMA (uzun cüppe/elbise): bacak kemiklerine bağlı köşelerin bacak ağırlığı, bacak
+## ekseninden uzaklığa göre kademeli (smoothstep r0→r1, en çok amt) kalçaya aktarılır. Etek koşuda
+## bacakla arkaya çarşaf gibi açılmaz; geçiş sürekli olduğundan dikiş/doku yırtılması olmaz.
+func _skirt_soft(inst: Node, cfg: Dictionary) -> void:
+	var sk_a := inst.find_children("*", "Skeleton3D", true, false)
+	if sk_a.is_empty(): return
+	var sk: Skeleton3D = sk_a[0]
+	var hips := sk.find_bone("Hips")
+	if hips < 0: return
+	var r0: float = float(cfg.get("r0", 0.09)); var r1: float = float(cfg.get("r1", 0.22)); var amt: float = float(cfg.get("amt", 0.85))
+	var chains := []
+	for sd in ["Left", "Right"]:
+		var ch := []
+		for nm in ["UpLeg", "Leg", "Foot", "ToeBase"]:
+			var b := sk.find_bone(sd + nm)
+			if b >= 0: ch.append(b)
+		chains.append(ch)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.skin == null or not (m.mesh is ArrayMesh): continue
+		var hb := -1
+		var legSet := {}
+		var segs := []   # [a, b] ağ uzayında
+		var bindOf := {}
+		for i in m.skin.get_bind_count():
+			var bn := m.skin.get_bind_name(i)
+			var bi := sk.find_bone(bn) if bn != "" else m.skin.get_bind_bone(i)
+			bindOf[bi] = i
+			if bi == hips: hb = i
+		if hb < 0: continue
+		for ch in chains:
+			for j in ch.size():
+				if not bindOf.has(ch[j]): continue
+				legSet[bindOf[ch[j]]] = true
+				if j + 1 < ch.size() and bindOf.has(ch[j + 1]):
+					segs.append([m.skin.get_bind_pose(bindOf[ch[j]]).affine_inverse() * Vector3.ZERO, m.skin.get_bind_pose(bindOf[ch[j + 1]]).affine_inverse() * Vector3.ZERO])
+		if segs.is_empty(): continue
+		var src := m.mesh as ArrayMesh
+		var dst := ArrayMesh.new()
+		var moved := 0
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var BI = arr[Mesh.ARRAY_BONES]
+			var BW = arr[Mesh.ARRAY_WEIGHTS]
+			if BI == null or BW == null or V.is_empty():
+				dst.add_surface_from_arrays(src.surface_get_primitive_type(si), arr)
+				dst.surface_set_material(si, src.surface_get_material(si))
+				continue
+			var nw: int = BI.size() / V.size()
+			for vi in V.size():
+				var legw := 0.0
+				for k in nw:
+					if legSet.has(int(BI[vi * nw + k])): legw += float(BW[vi * nw + k])
+				if legw < 0.01: continue
+				var p: Vector3 = V[vi]
+				var d := 1e9
+				for sg in segs:
+					var a: Vector3 = sg[0]; var ab: Vector3 = sg[1] - sg[0]
+					var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-8), 0.0, 1.0)
+					d = minf(d, p.distance_to(a + ab * t))
+				var sf := smoothstep(r0, r1, d) * amt
+				if sf <= 0.001: continue
+				var add := legw * sf
+				var hk := -1; var mk := 0
+				for k in nw:
+					var bi2 := int(BI[vi * nw + k])
+					if legSet.has(bi2): BW[vi * nw + k] = float(BW[vi * nw + k]) * (1.0 - sf)
+					if bi2 == hb and float(BW[vi * nw + k]) > 0.0: hk = k
+					if float(BW[vi * nw + k]) < float(BW[vi * nw + mk]): mk = k
+				if hk >= 0: BW[vi * nw + hk] = float(BW[vi * nw + hk]) + add
+				else:
+					BI[vi * nw + mk] = hb
+					BW[vi * nw + mk] = add
+				var tot := 0.0
+				for k in nw: tot += float(BW[vi * nw + k])
+				if tot > 1e-6:
+					for k in nw: BW[vi * nw + k] = float(BW[vi * nw + k]) / tot
+				moved += 1
+			arr[Mesh.ARRAY_BONES] = BI
+			arr[Mesh.ARRAY_WEIGHTS] = BW
+			dst.add_surface_from_arrays(src.surface_get_primitive_type(si), arr, [], {}, src.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_VERTEX & ~Mesh.ARRAY_FORMAT_INDEX)
+			dst.surface_set_material(si, src.surface_get_material(si))
+		if moved > 0: m.mesh = dst
+		if OS.has_environment("RIGDBG"): print("SKIRT moved=", moved, " segs=", segs.size(), " mesh=", m.name)
 
 ## bacağa bağlı sarkan parça (ör. pelerin/kın) bacakla savrulmasın: kemik ekseninden r'den uzak
 ## köşeleri hedef kemiğe (kalça) bağlar — yükleme anında bir kez, ağın kopyası üzerinde
