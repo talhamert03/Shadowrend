@@ -204,7 +204,11 @@ func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary,
 	if _chest < 0: _chest = sk.find_bone("Spine01")
 	for b in [_head, _neck, _chest]:
 		if b < 0: continue
-		_bindB[b] = (bind.get(b, sk.get_bone_global_rest(b).basis) as Basis).orthonormalized()
+		# referans: bekleme klibinin ilk karesindeki doğal duruş (klip baş/boynu dik ve ileri
+		# bakar). Bağlama duruşu bazı GLB'lerde (yeniden bağlanan klipler) başı öne 60-90°
+		# düşürüyordu → yüz yerine tepe görünüyordu. Bağlama yalnızca yedek.
+		var ip := sk.get_bone_global_pose(b).basis.orthonormalized()
+		_bindB[b] = ip if ip.determinant() > 0.5 else (bind.get(b, sk.get_bone_global_rest(b).basis) as Basis).orthonormalized()
 	_fwdS = fwd
 	_armMax = deg_to_rad(float(cfg.get("armMax", 50.0 if float(cfg.get("armAmp", 1.0)) < 0.999 else 0.0)))
 	if _armMax > 0.0:

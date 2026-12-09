@@ -131,8 +131,11 @@ func _fire_hook(id: String, dt: float) -> void:
 	var cnt := int(_v(Wd, "volley", L, 1.0))
 	var tl: Array = wm.aim_targets(s.x, s.y, cnt, rng + 40.0)
 	for k in cnt:
-		var a := atan2(tl[k].y - s.y, tl[k].x - s.x) if k < tl.size() else base + (k - (cnt - 1) * 0.5) * 0.12
+		var tg = tl[k] if k < tl.size() else (n if k == 0 else null)
+		var a := atan2(tg.y - s.y, tg.x - s.x) if tg != null else base + (k - (cnt - 1) * 0.5) * 0.12
+		# kilitli hedef: kanca uçarken hedefi izler (hareketli düşmanı ıskalamaz)
 		hooks.append({"x": s.x, "y": s.y, "dir": a, "d": 0.0, "maxD": rng, "ret": false, "dmg": _v(Wd, "dmg", L, 20.0),
+			"tgt": tg, "tok": tg.lifeTok if tg != null else -1,
 			"hit": {}, "pulled": [], "spd": _v(Wd, "speed", L, 900.0), "pull": _v(Wd, "knock", L, 1.0), "slam": _v(Wd, "pin", L, 0.0), "t": 0.0,
 			"fl": wm.wi(Wd, "flame") + int(_v(Wd, "burn", L, 0.0)), "flT": 0.0, "flHit": {}})
 	game.player.trigger_ranged_attack(base)
@@ -147,16 +150,29 @@ func _tick_hooks(dt: float) -> void:
 		var s := _src()
 		if int(h.fl) > 0: _burn_chain(h, s, dt)
 		if not h.ret:
+			var px0: float = h.x
+			var py0: float = h.y
+			var tg = h.get("tgt")
+			if tg != null and _alive(tg, h.tok) and not h.hit.has(tg.get_instance_id()):
+				var ta := atan2(tg.y - s.y, tg.x - s.x)
+				h.dir += clampf(wrapf(ta - h.dir, -PI, PI), -9.0 * dt, 9.0 * dt)
+				var td := sqrt((tg.x - s.x) * (tg.x - s.x) + (tg.y - s.y) * (tg.y - s.y))
+				h.maxD = maxf(h.maxD, minf(td + 24.0, h.maxD + 120.0))
 			h.d = minf(h.maxD, h.d + h.spd * dt)
 			h.x = s.x + cos(h.dir) * h.d
 			h.y = s.y + sin(h.dir) * h.d
-			for e in g.enemies.query_circle(h.x, h.y, 40.0, scratch):
+			# süpürülen çarpışma: bu karede kancanın geçtiği tüm hat (yüksek hızda atlama yok)
+			var sx: float = h.x - px0
+			var sy: float = h.y - py0
+			var sl2: float = maxf(1.0, sx * sx + sy * sy)
+			for e in g.enemies.query_circle((h.x + px0) * 0.5, (h.y + py0) * 0.5, 40.0 + sqrt(sl2) * 0.5, scratch):
 				if e.hp <= 0 or e.entryT > 0: continue
 				var iid: int = e.get_instance_id()
 				if h.hit.has(iid): continue
-				var dx: float = e.x - h.x
-				var dy: float = e.y - h.y
-				var rr: float = 16.0 + e.radius
+				var u: float = clampf(((e.x - px0) * sx + (e.y - py0) * sy) / sl2, 0.0, 1.0)
+				var dx: float = e.x - (px0 + sx * u)
+				var dy: float = e.y - (py0 + sy * u)
+				var rr: float = 22.0 + e.radius
 				if dx * dx + dy * dy > rr * rr: continue
 				h.hit[iid] = true
 				_hit(e, h.dmg, h.dir)
