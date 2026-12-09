@@ -1011,9 +1011,10 @@ func _build_whip_hand() -> Node3D:
 func _build_boomerang_hand() -> Node3D:
 	var b := _build_boomerang()
 	var inner: Node3D = b.get_child(0)
-	# düz (XZ) duran modeli dik düzleme (XY) çevir, sol ucunu avuca al, diğer ucu aşağı baksın
-	inner.transform = Transform3D(Basis(Vector3(0, 0, 1), -PI / 2) * Basis(Vector3(1, 0, 0), PI / 2).scaled(Vector3.ONE * 0.8), Vector3.ZERO)
-	var tip := inner.transform * Vector3(-21.0, 0.0, 9.0)
+	# yatay (XZ) duran bumerang avuçta yatık tutulur: arka kanat ucu avuçta, gövde öne uzanır, burnu hafif
+	# kalkık → yukarıdan bakışta net "V" okunur, aşağı sarkıp üçüncü bacak gibi görünmez
+	inner.transform = Transform3D(Basis(Vector3(1, 0, 0), -0.22) * Basis(Vector3.UP, -PI / 2).scaled(Vector3.ONE * 0.8), Vector3.ZERO)
+	var tip := inner.transform * Vector3(-20.0, 0.0, 8.0)
 	inner.position -= tip
 	return b
 

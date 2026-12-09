@@ -701,14 +701,34 @@ func _skirt_soft(inst: Node, cfg: Dictionary) -> void:
 	var sk: Skeleton3D = sk_a[0]
 	var hips := sk.find_bone("Hips")
 	if hips < 0: return
-	var r0: float = float(cfg.get("r0", 0.09)); var r1: float = float(cfg.get("r1", 0.22)); var amt: float = float(cfg.get("amt", 0.85))
-	var chains := []
+	var legs := []
 	for sd in ["Left", "Right"]:
 		var ch := []
 		for nm in ["UpLeg", "Leg", "Foot", "ToeBase"]:
 			var b := sk.find_bone(sd + nm)
 			if b >= 0: ch.append(b)
-		chains.append(ch)
+		legs.append(ch)
+	_soft_pass(inst, sk, legs, hips, float(cfg.get("r0", 0.09)), float(cfg.get("r1", 0.22)), float(cfg.get("amt", 0.85)), "SKIRT")
+	# pelerin/etek kol kemiklerine de bağlıysa koşuda kolla birlikte kanat gibi açılır: koldan uzak
+	# köşeler göğse (Spine02) devredilir — kol/kollu giysi (yakın köşeler) olduğu gibi kalır
+	var ac = cfg.get("arm", {"r0": 0.075, "r1": 0.17, "amt": 0.9})
+	if ac is Dictionary and float(ac.get("amt", 0.0)) > 0.0:
+		var chest := -1
+		for nm in ["Spine02", "Spine01", "Spine"]:
+			chest = sk.find_bone(nm)
+			if chest >= 0: break
+		if chest < 0: return
+		var arms := []
+		for sd in ["Left", "Right"]:
+			var ch := []
+			for nm in ["Shoulder", "Arm", "ForeArm", "Hand"]:
+				var b := sk.find_bone(sd + nm)
+				if b >= 0: ch.append(b)
+			arms.append(ch)
+		_soft_pass(inst, sk, arms, chest, float(ac.get("r0", 0.075)), float(ac.get("r1", 0.17)), float(ac.get("amt", 0.9)), "CAPE")
+
+## zincir kemiklerine ağırlıklı ama kemik ekseninden r0..r1 uzak köşelerin ağırlığını hedef kemiğe kaydırır
+func _soft_pass(inst: Node, sk: Skeleton3D, chains: Array, hips: int, r0: float, r1: float, amt: float, tag: String) -> void:
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m.skin == null or not (m.mesh is ArrayMesh): continue
@@ -728,6 +748,11 @@ func _skirt_soft(inst: Node, cfg: Dictionary) -> void:
 				legSet[bindOf[ch[j]]] = true
 				if j + 1 < ch.size() and bindOf.has(ch[j + 1]):
 					segs.append([m.skin.get_bind_pose(bindOf[ch[j]]).affine_inverse() * Vector3.ZERO, m.skin.get_bind_pose(bindOf[ch[j + 1]]).affine_inverse() * Vector3.ZERO])
+			# zincirin ucu (el/ayak ucu) kemik ötesine uzanır: son parçayı %70 uzat ki parmak/burun köşeleri kaymasın
+			if ch.size() >= 2 and bindOf.has(ch[-1]) and bindOf.has(ch[-2]):
+				var e1: Vector3 = m.skin.get_bind_pose(bindOf[ch[-1]]).affine_inverse() * Vector3.ZERO
+				var e0: Vector3 = m.skin.get_bind_pose(bindOf[ch[-2]]).affine_inverse() * Vector3.ZERO
+				segs.append([e1, e1 + (e1 - e0) * 0.7])
 		if segs.is_empty(): continue
 		var src := m.mesh as ArrayMesh
 		var dst := ArrayMesh.new()
@@ -776,7 +801,7 @@ func _skirt_soft(inst: Node, cfg: Dictionary) -> void:
 			dst.add_surface_from_arrays(src.surface_get_primitive_type(si), arr, [], {}, src.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_VERTEX & ~Mesh.ARRAY_FORMAT_INDEX)
 			dst.surface_set_material(si, src.surface_get_material(si))
 		if moved > 0: m.mesh = dst
-		if OS.has_environment("RIGDBG"): print("SKIRT moved=", moved, " segs=", segs.size(), " mesh=", m.name)
+		if OS.has_environment("RIGDBG"): print(tag, " moved=", moved, " segs=", segs.size(), " mesh=", m.name)
 
 ## bacağa bağlı sarkan parça (ör. pelerin/kın) bacakla savrulmasın: kemik ekseninden r'den uzak
 ## köşeleri hedef kemiğe (kalça) bağlar — yükleme anında bir kez, ağın kopyası üzerinde

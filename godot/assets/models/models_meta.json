@@ -1245,7 +1245,8 @@
    ],
    "handThrow": true,
    "handModel": "bumerang_el",
-   "handUpright": true
+   "handUpright": true,
+   "handOut": 12
   },
   "tirpanci": {
    "file": "heroes/tirpanci.glb",
@@ -1979,7 +1980,7 @@
    ],
    "handModel": "kamci_el",
    "handUpright": true,
-   "handOut": 14,
+   "handOut": 22,
    "skirt": {
     "r0": 0.09,
     "r1": 0.22,
