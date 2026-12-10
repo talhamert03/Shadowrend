@@ -108,7 +108,7 @@ func on_character(_id: String, md) -> void:
 	var fw: String = str(md.floatingWeapon) if md and md.get("floatingWeapon") != null else ""
 	# elde tutulan silah (animasyon setli kahraman): süzülen görsel kurulmaz, bıçak ele bağlanır
 	_handId = str(md.handWeapon) if md and md.get("handWeapon") != null else ""
-	_handSet = md != null and md.has("anims")
+	_handSet = md != null and md.has("anims") and HeroAnim.ATTACKS
 	_keepFloat = md != null and bool(md.get("keepFloat", false))
 	_handThrow = md != null and bool(md.get("handThrow", false))
 	_handUpright = md != null and bool(md.get("handUpright", false))

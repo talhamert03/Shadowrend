@@ -57,6 +57,10 @@ var _upS := Vector3.UP
 var headW := 0.85
 var _armDown := 0.0          # armDown (°): saldırı dışında üst kol dikeyden en fazla bu kadar açılır (0: kapalı)
 
+## false: Meshy saldırı klipleri oynatılmaz, silah elde tutulmaz — kahraman yalnız bekleme/koşu
+## animasyonlarını kullanır, silahlar eskisi gibi yanında süzülür
+const ATTACKS := false
+
 func setup(inst: Node3D, ap: AnimationPlayer, skel: Skeleton3D, cfg: Dictionary, _fire_delay := 0.0) -> bool:
 	sk = skel
 	var src := func(n: String) -> Animation: return ap.get_animation(n) if ap.has_animation(n) else null
@@ -370,6 +374,7 @@ func _start(moving: bool, skip_to := -1.0) -> bool:
 
 ## silah ateşlendi (oyun karesi). Tahmin tuttuysa hazırlık zaten oynuyor; tutmadıysa vuruş anından oynat.
 func fire(moving: bool) -> void:
+	if not ATTACKS: return
 	var m := _since
 	_since = 0.0
 	if m < 6.0:
@@ -390,7 +395,7 @@ func update(dt: float, moving: bool, aim_rel: float, has_target := true) -> void
 	if _pend:
 		_pendT += dt
 		if _pendT > releaseT + 0.4: _pend = false   # atış gelmedi (hedef kaçtı): klip kendiliğinden biter
-	elif has_target and _interval > 0.0 and (throwT < 0.0 or throwT > releaseT + 0.05):
+	elif ATTACKS and has_target and _interval > 0.0 and (throwT < 0.0 or throwT > releaseT + 0.05):
 		var lead := windup()
 		if _since >= _interval - lead and _since < _interval + 0.3 and _start(moving):
 			_pend = true
