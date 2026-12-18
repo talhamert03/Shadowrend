@@ -60,6 +60,8 @@ var _charmScratch: Array = []
 var eliteChance := 0.0
 var bossKind := "titan"
 var bossId := "hasatci"
+var bossSpawnT := -1.0   # geliştirici/bot: boss doğuş saati
+var bossHp0 := 0.0
 
 var wave := 1
 var spawning := false
@@ -506,6 +508,8 @@ func spawn_boss() -> void:
 	bossSpawned = true
 	var hm := (bossHpMul if bossHpMul else hpMul) * (1 + bossCount * 0.55)
 	var e := obtain("boss", g.player.x, g.viewT - 140, hm, dmgMul)
+	bossSpawnT = g.time
+	bossHp0 = e.maxHp
 	if g.arena:
 		e.x = maxf(g.arena.l + 40, minf(g.arena.r - 40, e.x))
 		e.y = maxf(g.arena.t + 40, minf(g.arena.b - 40, e.y))

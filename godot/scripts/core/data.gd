@@ -351,7 +351,11 @@ func missionDef(w: int, m: int) -> Dictionary:
 	var bossHpMul := bossCurve * (1 + (m - 1) * 0.08) * grace * (1.0 if (w == 1 and m <= 2) else 1.1)
 	var mixOffset: float = (w - 1) * 2 + floor((m - 1) / 2.0)
 	var bossId := bossFor(w, m)
-	if rival: bossHpMul *= 0.62
+	# dev boss dövüşü (v6): denge botu ölçümü — beklenen güçte (dünyanın kahraman seviyesi + ekipmanı,
+	# koşu içi Sv 11–13) boss eski canla D1'de ~30 sn, D2+'da 4–12 sn'de eriyordu. Hedef: dünya boss'u
+	# ~50 sn, rakip boss ~30 sn (botun becerisi 0,5; gündelik oyuncuda 1–2 dk).
+	bossHpMul *= 1.7 if w == 1 else 5.0 + (w - 2) * 0.8
+	if rival: bossHpMul *= 0.65
 	var objective: String
 	if rival:
 		objective = "RAKİP BOSS: " + str(BOSSES[bossId].name)

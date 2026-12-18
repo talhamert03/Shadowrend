@@ -936,7 +936,8 @@
     "dmgPct": 0.1,
     "atkPct": 0.07,
     "critChance": 0.03,
-    "maxHp": 6
+    "maxHp": 18,
+    "armor": 1
    },
    "perks": [
     "İmza: Batak Asası — omzunda süzülen zehir kristalli asa",

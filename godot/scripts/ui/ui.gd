@@ -710,7 +710,7 @@ func _process(_dt: float) -> void:
 			# geliştirici: bossbench=sn (wave=son ile) — boss dalgasında sabit sürede verilen hasar
 			_benchDone = true
 			var bb = g.enemies.boss
-			print("BBENCH ", JSON.stringify({"char": g.player.charId, "rar": JS.i(g.char_def().get("rarity")), "dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1),
+			print("BBENCH ", JSON.stringify({"char": g.player.charId, "rar": JS.i(g.char_def().get("rarity")), "dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1), "bossT": snappedf(g.enemies.bossSpawnT, 0.1), "bossHp": g.enemies.bossHp0,
 				"bossFrac": snappedf(1.0 - (bb.hp / bb.maxHp if bb else 0.0), 0.001), "plv": g.player.level}))
 			get_tree().quit()
 		var now := Time.get_ticks_msec() / 1000.0
@@ -854,7 +854,7 @@ func show_mission_end(won, info) -> void:
 			"world": g.worldId, "mission": g.missionId, "wave": g.wave, "waves": m.get("waves", 0), "time": snappedf(g.time, 0.1),
 			"kills": g.kills, "plv": g.player.level, "hp": snappedf(g.player.hp, 1), "maxHp": g.player.maxHp, "gear": _arg("gear"), "seed": _arg("seed"),
 			"minHp": snappedf(g.input.botMinHp, 0.01), "hurt": int(g.input.botHurt), "skill": _arg("botskill", "0.5"), "whp": _arg("whp"),
-			"dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1), "rar": JS.i(g.char_def().get("rarity"))}))
+			"bossT": snappedf(g.enemies.bossSpawnT, 0.1), "bossHp": g.enemies.bossHp0, "dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1), "rar": JS.i(g.char_def().get("rarity"))}))
 		get_tree().quit()
 		return
 	hud.hide_hud()
