@@ -543,6 +543,7 @@ func _start_run_now(wi: int, mi: int) -> void:
 	Store.set_item("kh_lastWorld", str(worldId))
 	time = 0
 	kills = 0
+	Combat.devDmg = 0.0
 	_cbN = 0; _cbT = -9; _cbTier = 0; _cbBest = 0
 	_stressT = 0; _achK = 0; _achU = 0
 	freeze = 0
@@ -626,7 +627,11 @@ func _start_run_now(wi: int, mi: int) -> void:
 		_arenaWorld = worldId
 	audio.unlock()
 	audio.play("gatelock")
-	begin_wave(1)
+	# geliştirici: wave=N — görev N. dalgadan başlar (boss testi)
+	var sw := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("wave="): sw = clampi(int(a.substr(5)), 1, int(msn.waves))
+	begin_wave(sw)
 	ui.show_game()
 	objectives.begin()
 

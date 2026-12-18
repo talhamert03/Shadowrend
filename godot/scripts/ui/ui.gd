@@ -844,7 +844,8 @@ func show_mission_end(won, info) -> void:
 		print("BOTRESULT ", JSON.stringify({"won": bool(won), "char": g.meta.selectedChar, "lvl": g.char_level(),
 			"world": g.worldId, "mission": g.missionId, "wave": g.wave, "waves": m.get("waves", 0), "time": snappedf(g.time, 0.1),
 			"kills": g.kills, "plv": g.player.level, "hp": snappedf(g.player.hp, 1), "maxHp": g.player.maxHp, "gear": _arg("gear"), "seed": _arg("seed"),
-			"minHp": snappedf(g.input.botMinHp, 0.01), "hurt": int(g.input.botHurt), "skill": _arg("botskill", "0.5"), "whp": _arg("whp")}))
+			"minHp": snappedf(g.input.botMinHp, 0.01), "hurt": int(g.input.botHurt), "skill": _arg("botskill", "0.5"), "whp": _arg("whp"),
+			"dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1), "rar": JS.i(g.char_def().get("rarity"))}))
 		get_tree().quit()
 		return
 	hud.hide_hud()

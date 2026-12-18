@@ -29,6 +29,9 @@ var _bossRigs := {}
 var _bossKey := ""
 var _bossDef = null
 var _bossKind := "lord"
+var bossAP: AnimationPlayer = null
+var _bossClip := ""
+var _bossState := ""
 var _bossYaw = null
 var _bossEmI := -1.0
 var _bossTopY := 108.0
@@ -130,6 +133,11 @@ func _scene(path: String) -> PackedScene:
 	return _scenes[path]
 
 func _boss_key_for(floor_id) -> String:
+	# görevin boss'u (dünya boss'u ya da rakip boss): D.BOSSES kimliği → model anahtarı
+	var bid := ""
+	if r3.game and r3.game.enemies: bid = str(r3.game.enemies.bossId)
+	if bid == "batak" and r3.MODELS.bosses.has("bataklik"): return "bataklik"
+	if bid != "" and r3.MODELS.bosses.has(bid): return bid
 	return "bataklik" if floor_id == "bataklik" and r3.MODELS.bosses.has("bataklik") else "lord"
 
 func _ensure_boss_model(floor_id = null) -> void:
@@ -141,7 +149,8 @@ func _ensure_boss_model(floor_id = null) -> void:
 	if bossRig: bossRig.visible = false
 	if _bossRigs.has(key):
 		var c: Array = _bossRigs[key]
-		bossRig = c[0]; bossMats = c[1]
+		bossRig = c[0]; bossMats = c[1]; bossAP = c[2]
+		_bossClip = ""
 		bossRig.visible = true
 		bossFallback.visible = false
 		_bossEmI = -1
@@ -155,8 +164,19 @@ func _ensure_boss_model(floor_id = null) -> void:
 	rig.rotation_order = EULER_ORDER_XYZ
 	_bossLift = float(_bossDef.get("lift", 0.0))
 	var mats := Shd.convert_tree(inst, {"lift": _bossLift, "rough_max": 0.48, "metal_min": 0.08, "metal_max": 0.22, "rim": true, "outline": 2.0})
-	_bossRigs[key] = [rig, mats]
-	bossRig = rig; bossMats = mats
+	# dev boss (Meshy iskeletli): yürüme / yer darbesi / büyü klipleri
+	var ap: AnimationPlayer = null
+	if _bossKind == "titan":
+		var s0: float = float(_bossDef.get("scale", 110.0))
+		inst.scale = Vector3(s0, s0, s0)
+		ap = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap:
+			for nm in ap.get_animation_list():
+				var an := ap.get_animation(nm)
+				if an: an.loop_mode = Animation.LOOP_LINEAR if nm.find("Walk") >= 0 else Animation.LOOP_NONE
+	_bossRigs[key] = [rig, mats, ap]
+	bossRig = rig; bossMats = mats; bossAP = ap
+	_bossClip = ""
 	_bossEmI = -1
 	bossFallback.visible = false
 
@@ -786,6 +806,7 @@ func _drive_boss(g, e, sh: int, dt: float) -> int:
 		_bossTopY = 108 * sc
 		return sh
 	if _bossKind == "ejder": _dragon_pose(g.time, e.atkAnim, e.state, e.stateT)
+	elif _bossKind == "titan": _titan_pose(e, dt)
 	else: _boss_pose(g.time, e.atkAnim, e.state, e.stateT)
 	rig.position = Vector3(0, P.y, P.push)
 	rig.rotation = Vector3(P.pitch, 0, P.roll)
@@ -801,6 +822,54 @@ func _drive_boss(g, e, sh: int, dt: float) -> int:
 	return sh
 
 func boss_top_y() -> float: return _bossTopY
+
+## DEV BOSS: Meshy klipleri oyun durumuna bağlanır. Yürürken ağır yürüyüş (hıza göre oynatma hızı),
+## uyarı başında darbe/büyü klibi baştan — klibin vuruş karesi uyarının bittiği ana denk gelecek
+## şekilde hız ayarlanır; sıçramada yay biçimli yükseliş.
+func _titan_play(nm: String, spd: float, restart := false) -> void:
+	if bossAP == null: return
+	var full := ""
+	for a in bossAP.get_animation_list():
+		if a.find(nm) >= 0:
+			full = a
+			break
+	if full == "": return
+	if restart or _bossClip != full:
+		bossAP.play(full, 0.18)
+		if restart: bossAP.seek(0.0, true)
+		_bossClip = full
+	bossAP.speed_scale = spd
+
+func _titan_pose(e, dt: float) -> void:
+	P.y = 0.0; P.pitch = 0.0; P.roll = 0.0; P.push = 0.0; P.glow = 0.0; P.shadow = 1.0
+	var st: String = e.state
+	var fresh: bool = st != _bossState
+	_bossState = st
+	if e.entryT > 0.0 or e.weakT > 0.0:
+		_titan_play("Spell_Cast" if e.weakT > 0.0 else "Walk", 0.6 if e.weakT > 0.0 else 0.0, fresh and e.weakT > 0.0)
+		if e.entryT > 0.0: P.y = -40.0 * clampf(e.entryT / 1.8, 0.0, 1.0)
+		return
+	if st.begins_with("cast_"):
+		var m: String = st.substr(5)
+		var heavy: bool = m in ["slam", "quake", "leap", "charge"]
+		# darbe klibi ~2,1 sn, vuruş ~%55'te; büyü klibi ~2,6 sn, salınım ~%60'ta
+		var hitAt: float = 1.15 if heavy else 1.5
+		var spd: float = clampf(hitAt / maxf(0.25, e.stateT + 0.05), 0.9, 2.6) if fresh else bossAP.speed_scale if bossAP else 1.0
+		_titan_play("Ground_Slam" if heavy else "Spell_Cast", spd, fresh)
+		P.glow = 0.6
+		return
+	if st == "leapair":
+		var k := 1.0 - clampf(e.stateT / 0.45, 0.0, 1.0)
+		P.y = 70.0 * sin(k * PI)
+		P.shadow = 1.0 - 0.4 * sin(k * PI)
+		return
+	if st == "charging":
+		_titan_play("Walk", 2.6)
+		P.pitch = 0.16
+		return
+	# yürüyüş: kıpırdamıyorsa klip yavaşlar (nefes alır gibi)
+	var mv: float = clampf(e.mvAmt / maxf(1.0, e.speed), 0.0, 1.5)
+	_titan_play("Walk", 0.35 + mv * 0.85)
 
 static func _ease(k: float) -> float: return k * k * (3 - 2 * k)
 
