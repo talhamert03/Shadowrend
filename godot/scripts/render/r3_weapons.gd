@@ -39,9 +39,8 @@ var S: Node3D
 var cam: Basis
 var _charWeapon := ""
 
-func _init(r = null) -> void:
+func _init(r) -> void:
 	r3 = r
-	if r == null: return       # geliştirici araçları: yalnız model üreticileri
 	S = r3.scene
 	_build_bow()
 	_build_sling()
@@ -106,27 +105,14 @@ static func _near_angle(a: float, ref: float) -> float:
 ## Karakter değişti: imza kılıcı rigini kur/sök (Seher ↔ Kraliçe ↔ Ayaz)
 func on_character(_id: String, md) -> void:
 	var fw: String = str(md.floatingWeapon) if md and md.get("floatingWeapon") != null else ""
-	# elde tutulan silah (animasyon setli kahraman): süzülen görsel kurulmaz, bıçak ele bağlanır
-	_handId = str(md.handWeapon) if md and md.get("handWeapon") != null else ""
-	_handSet = md != null and md.has("anims") and HeroAnim.ATTACKS
-	_keepFloat = md != null and bool(md.get("keepFloat", false))
-	_handThrow = md != null and bool(md.get("handThrow", false))
-	_handUpright = md != null and bool(md.get("handUpright", false))
-	_handSc = 0.0
-	_handOut = float(md.get("handOut", 0.0)) if md != null else 0.0
-	_handRest = md.get("handRest", []) if md != null and md.get("handRest") is Array else []
-	_restW = 1.0; _restLocal = Transform3D(); _restHas = false
-	handR = null; handL = null; handSrc = null; _swHand = false
 	_charWeapon = fw
 	var newW: String = fw if SWORD_SPECS.has(fw) else ""
 	var curW: String = _sw.weapon if _sw else ""
-	if curW != newW or (_handSet and newW != ""):
+	if curW != newW:
 		_dispose_sword()
 		if newW != "": _build_sword(SWORD_SPECS[newW])
 	var Wd = D.WEAPONS.get(fw) if fw != "" else null
-	# animasyon setli kahramanda süzülen odak yok: silah elde ya da el boş (büyü elden çıkar)
-	# keepFloat: büyü odağı (kuzgun putu, yıldız küresi…) kahramanın yanında süzülmeye devam eder; el yalnız hareket eder
-	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) and (not _handSet or _keepFloat) else "")
+	_float_rebuild(fw if Wd is Dictionary and Wd.get("floatVisual", false) else "")
 	_zb_setup(fw == "saat")
 
 # ═══════════ KARE ═══════════
@@ -141,204 +127,9 @@ func update(g, dt: float) -> void:
 	_update_flame(g, dt)
 	_update_cannon(g, dt)
 	_update_float(g, dt)
-	_update_hand(g, dt)
 	_update_zblades(g, dt)
 	_update_judgement(dt)
 	_update_arcs(dt)
-
-# ═══════════ ELDE SİLAH (animasyon setli kahramanlar — meta: heroes.<id>.anims) ═══════════
-# Silah kemiğe (BoneAttachment3D) bağlı, el ile birlikte oynar. Meta:
-#   handWeapon  elde görünen silah (hilal: iki elde hançer · imza kılıçları: alev/iz donanımıyla) — yoksa el boş
-#   handSide    "R" | "L" | "both"   · handXf [x, y, z, rx°, ry°, rz°, ölçek] (kemik uzayı, oyun birimi)
-#   srcBone     mermi/büyü çıkış kemiği (RightHand) · srcOff [x, y, z] avuç içi kayması
-# Mermi çıkışı (weapons.floatPos / simsekPos) çıkış kemiğinin dünya konumudur.
-var _handId := ""
-var _handSet := false
-var _keepFloat := false
-var _handUpright := false     # handUpright: eşya avuçta dünya-dik tutulur (gül, kafatası, totem…) — el kemiğinin yönünden bağımsız
-var _handSc := 0.0
-var _handOut := 0.0            # handOut: eşya merkezi kalça ekseninden en az bu kadar (dünya birimi) dışarıda tutulur — bacağa/gövdeye girmez
-var _handRest: Array = []      # handRest [dışa°, öne°, kaydırma, yön°]: saldırı yokken ağır silah dünya-dik (hafif dışa/öne eğik) taşınır,
-var _restW := 1.0              # saldırıda kemiğe bağlı savrulur; arada yumuşak geçiş (kürek, tırpan, balta…)
-var _restLocal := Transform3D()
-var _restHas := false
-var _handThrow := false        # atışta eldeki silah elden çıkar, kısa süre sonra yeniden belirir (bumerang, iksir…)
-var _swHand := false
-var handR: Node3D
-var handL: Node3D
-var handSrc: Node3D
-var _handLast := -1
-var _swSweep := 1.0
-var _handHide := 0.0
-var _handGrow := 1.0
-
-func _bone_node(sk: Skeleton3D, bn: String) -> Node3D:
-	if sk.find_bone(bn) < 0: return null
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = bn
-	sk.add_child(ba)
-	var h := Node3D.new()
-	ba.add_child(h)
-	return h
-
-## render3d iskelet hazır olunca çağırır
-func attach_hand(sk: Skeleton3D, inv_scale: float, md) -> void:
-	if sk == null or not _handSet: return
-	var src := str(md.get("srcBone", "RightHand"))
-	var so: Array = md.get("srcOff", [0, 4, 1])
-	handSrc = _bone_node(sk, src)
-	if handSrc: handSrc.position = Vector3(float(so[0]), float(so[1]), float(so[2])) * inv_scale
-	_handLast = -1
-	_handHide = 0.0
-	_handGrow = 1.0
-	if _handId == "": return
-	var xf: Array = md.get("handXf", [0, 6, 1, 0, 0, 0, 1.0])
-	var side := str(md.get("handSide", "both" if _handId == "hilal" else "R"))
-	var sides: Array = [1, -1] if side == "both" else ([-1] if side == "L" else [1])
-	for sd in sides:
-		var h := _bone_node(sk, "RightHand" if sd == 1 else "LeftHand")
-		if h == null: continue
-		var sc := inv_scale * float(xf[6] if xf.size() > 6 else 1.0)
-		var rot := Vector3(deg_to_rad(float(xf[3])), deg_to_rad(float(xf[4])) * sd, deg_to_rad(float(xf[5])) * sd)
-		h.transform = Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE * sc), Vector3(float(xf[0]) * sd, float(xf[1]), float(xf[2])) * inv_scale)
-		if _handId == "hilal":
-			h.add_child(_build_hand_crescent())
-		elif _sw and _sw.weapon == _handId and swordSpinner and sd == sides[0]:
-			# imza kılıcı: bıçak + alev halesi ele geçer; savuruş izi/dalga/şok halkası dünya uzayında kalır
-			swordSpinner.get_parent().remove_child(swordSpinner)
-			h.add_child(swordSpinner)
-			swordSpinner.transform = Transform3D()
-			_swHand = true
-		else:
-			var mid := str(md.get("handModel", _handId))
-			var m: Node3D = _build_hand_item(mid)
-			if m == null: continue
-			if not PROC_WEAPONS.has(mid) and not HAND_ITEMS.has(mid) and mid != "prizma":
-				Shd.convert_tree(m, {"rim": true, "metal": 0.22, "rough": 0.44, "emissive": Color("#120e0a"), "emissive_k": 1.0, "keep_emap": false})
-			h.add_child(m)
-		if sd == 1 or handR == null: handR = h
-		else: handL = h
-
-## avuçtaki eşyayı dünya-dik tut: konum el kemiğine bağlı kalır, yön yalnız kahramanın bakışıyla döner
-func _upright(h: Node3D) -> void:
-	if h.get_child_count() == 0: return
-	var m: Node3D = h.get_child(0)
-	if _handSc <= 0.0: _handSc = m.global_transform.basis.get_scale().x
-	var sk := h.get_parent().get_parent() as Node3D
-	var f: Vector3 = sk.global_transform.basis.z if sk else Vector3.BACK
-	f.y = 0.0
-	var yaw := atan2(f.x, f.z) if f.length_squared() > 1e-6 else 0.0
-	var p := h.global_position
-	var skel := sk as Skeleton3D
-	if _handOut > 0.0 and skel:
-		var hb := skel.find_bone("Hips")
-		if hb >= 0:
-			var hp: Vector3 = skel.global_transform * skel.get_bone_global_pose(hb).origin
-			var v := Vector3(p.x - hp.x, 0.0, p.z - hp.z)
-			var d := v.length()
-			if d < _handOut:
-				v = v / d if d > 0.01 else Vector3(f.z, 0.0, -f.x).normalized()
-				p += v * (_handOut - d)
-	m.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * _handSc), p)
-
-## dinlenme duruşu: saldırı yokken silahın uzun ekseni (+X) el konumundan y yönüne (dikten dışa a°, öne b°;
-## a>90 → baş aşağı) durur, saldırı başlayınca
-## kemik dönüşüne kısa sürede geçer, bitince yavaşça dikleşir → sap gövdeye/bacağa girmez, yatay savrulmaz
-func _rest_pose(h: Node3D, dt: float) -> void:
-	if h.get_child_count() == 0: return
-	var m: Node3D = h.get_child(0)
-	if not _restHas:
-		_restLocal = m.transform; _restHas = true
-	m.transform = _restLocal
-	var hs = r3.heroSet if r3 else null
-	var atk: bool = hs != null and hs.throwT >= 0.0
-	_restW = move_toward(_restW, 0.0 if atk else 1.0, dt / (0.12 if atk else 0.4))
-	if _restW <= 0.001: return
-	var sk := h.get_parent().get_parent() as Node3D
-	var f: Vector3 = sk.global_transform.basis.z if sk else Vector3.BACK
-	f.y = 0.0
-	f = f.normalized() if f.length_squared() > 1e-6 else Vector3.BACK
-	var bg := m.global_transform
-	var sc := bg.basis.get_scale().x
-	var hp := h.global_position
-	var out := Vector3(f.z, 0.0, -f.x)
-	var skel := sk as Skeleton3D
-	if skel:
-		var hb := skel.find_bone("Hips")
-		if hb >= 0:
-			var c: Vector3 = skel.global_transform * skel.get_bone_global_pose(hb).origin
-			var v := Vector3(hp.x - c.x, 0.0, hp.z - c.z)
-			v -= f * v.dot(f)
-			if v.length_squared() > 1e-4: out = v.normalized()
-	var a := deg_to_rad(float(_handRest[0])); var b := deg_to_rad(float(_handRest[1]))
-	var y := (Vector3.UP * cos(a) * cos(b) + out * sin(a) + f * sin(b)).normalized()
-	var z := f.rotated(y, deg_to_rad(float(_handRest[3]) if _handRest.size() > 3 else 0.0))
-	z = (z - y * z.dot(y)).normalized()
-	var B := Basis(y, z.cross(y), z)   # silah düzeni: sap orijinde, uzun eksen +X → y yönüne
-	var rest := Transform3D(B.scaled(Vector3.ONE * sc), hp + y * float(_handRest[2]) * sc)
-	var w := _restW * _restW * (3.0 - 2.0 * _restW)
-	m.global_transform = bg.interpolate_with(rest, w)
-
-## tek hilal hançer: kavisli bıçak (iç kavis ele dönük), ortasından çıkan kısa sap, sapın başında ay taşı
-func _build_hand_crescent() -> Node3D:
-	var root := Node3D.new()
-	var steel := _pmat("#d8ccf2", "#4a2a8a", 0.7, 0.18, 0.85, Color(0.1, 0.05, 0.2))
-	var edge := _pmat("#ffffff", "#b07aff", 1.6, 0.1, 0.6, Color(0.14, 0.06, 0.26), 1.0)
-	var grip := _pmat("#2a1838", "#1a0a2a", 0.3, 0.6, 0.3, Color(0.05, 0.02, 0.08), 1.0)
-	var moon := Shd.lit({"color": Color("#d8b8ff"), "emissive": Color("#8a4aff"), "emissive_k": 2.4, "roughness": 0.1, "rim": true})
-	var c := PI * 0.5
-	var outer := _arc_pts(Vector2.ZERO, 10.0, c - 1.95, c + 1.95, 20)
-	var inner := _arc_pts(Vector2(0, -4.0), 8.4, c + 1.72, c - 1.72, 18)
-	var cres := PackedVector2Array()
-	cres.append_array(outer)
-	cres.append_array(inner)
-	_plate(root, cres, 1.3, steel, Transform3D(Basis(), Vector3(0, 0, 0)), 0.8, edge)
-	Render3D.mesh_node(Geo.cylinder(0.85, 1.0, 6.5, 8), grip, root).position = Vector3(0, 1.0, 0)
-	Render3D.mesh_node(Geo.icosahedron(1.6), moon, root).position = Vector3(0, 4.6, 0)
-	return root
-
-func _update_hand(g, dt: float) -> void:
-	if not _handSet: return
-	var W = g.weapons
-	if W == null: return
-	if handSrc and is_instance_valid(handSrc):
-		var sp := handSrc.global_position
-		if not _keepFloat: W.floatPos = Vector2(sp.x, sp.z)
-		W.simsekPos = Vector2(sp.x, sp.z)
-		W.handPos3 = sp
-		# elde yay/sapan: ok-taş çıkışı elden, nişan en yakın hedefe
-		if _handId == "yay" or _handId == "sapan":
-			var tg = W.nearest
-			var aim: float = atan2(tg.x - sp.x, tg.y - sp.z) if tg else atan2(cos(g.player.facing), sin(g.player.facing))
-			if _handId == "yay":
-				W.bowPos = Vector2(sp.x, sp.z); W.bowAim = aim
-			else:
-				W.slingPos = Vector2(sp.x, sp.z); W.slingAim = aim
-	if handR == null or not is_instance_valid(handR): return
-	if _swHand:
-		if _handRest.size() >= 3: _rest_pose(handR, dt)
-		return
-	var show: bool = W.lvl(_handId) > 0
-	if _handUpright and show: _upright(handR)
-	elif _handRest.size() >= 3 and show: _rest_pose(handR, dt)
-	handR.visible = show
-	if handL and is_instance_valid(handL): handL.visible = show
-	if not show or not (_handId == "hilal" or _handThrow): return
-	# hilal: atış karesinde sağ eldeki bıçak elden çıkar, kısa süre sonra ay ışığıyla yeniden belirir
-	var fc: int = W.floatFireCount if _handId == "hilal" else int(W.fireN.get(_handId, 0))
-	if _handLast < 0: _handLast = fc
-	if fc != _handLast:
-		_handLast = fc
-		_handHide = 0.2
-		_handGrow = 0.0
-	if _handHide > 0.0:
-		_handHide -= dt
-		handR.get_child(0).scale = Vector3.ONE * 0.001
-	else:
-		_handGrow = minf(1.0, _handGrow + dt / 0.16)
-		var u := _handGrow
-		var k := 1.0 + sin(u * PI) * 0.25 if u < 1.0 else 1.0
-		handR.get_child(0).scale = Vector3.ONE * maxf(0.001, u * k)
 
 # ═══════════ SÜZÜLEN ODAK (veriyle: WEAPONS.<id>.floatVisual — Ruh Feneri, Batak Asası) ═══════════
 # Kahramanın omzu üstünde yay-sönümle süzülür, hafifçe sallanır; atışta geri teper, şişer ve
@@ -925,131 +716,6 @@ func _build_raven_idol() -> Node3D:
 		m.transform = Transform3D(Basis(Vector3(0, 1, 0), an) * Basis(Vector3(0, 0, 1), 0.3), Vector3(cos(an) * 14.0, 0, sin(an) * 14.0))
 	return root
 
-## ele özel eşyalar (süzülen sürümleri elde orantısız duruyordu): orijin = avuç, +Y yukarı, +Z kahramanın önü
-const HAND_ITEMS := ["tuzak_el", "tarot_el", "zincir_el", "bumerang_el", "kamci_el"]
-func _build_hand_item(mid: String) -> Node3D:
-	match mid:
-		"tuzak_el": return _build_trap_hand()
-		"tarot_el": return _build_tarot_hand()
-		"zincir_el": return _build_chain_hand()
-		"bumerang_el": return _build_boomerang_hand()
-		"kamci_el": return _build_whip_hand()
-		"kazan": return _build_staff()
-		"prizma": return _build_prism()
-	return _build_proc(mid) if PROC_WEAPONS.has(mid) else _wscene(mid)
-
-## ELDE TAROT (Falcı): parmak uçlarında yelpaze açılmış üç kart — mor sırt, altın çerçeve, ortada
-## parlayan göz/ay/yıldız simgesi; kartlar avuçtaki ortak köşeden açılır, yüzleri öne bakar
-func _build_tarot_hand() -> Node3D:
-	var root := Node3D.new()
-	var face := _pmat("#2a1240", "#6a2aa0", 0.6, 0.55, 0.1, Color(0.06, 0.02, 0.09), 1.0)
-	var gold := _pmat("#f0c860", "#8a5a10", 0.9, 0.28, 0.85, Color(0.12, 0.07, 0.02), 0.9)
-	var cols := ["#7fd8ff", "#ffd86a", "#ff7ab8"]
-	for i in 3:
-		var card := Node3D.new()
-		root.add_child(card)
-		card.transform = Transform3D(Basis(Vector3(0, 0, 1), (1 - i) * 0.38), Vector3((i - 1) * 0.5, 0.0, i * 0.35))
-		var body := Node3D.new(); card.add_child(body); body.position = Vector3(0, 4.6, 0)
-		Render3D.mesh_node(Geo.box(5.4, 8.6, 0.35), gold, body)
-		Render3D.mesh_node(Geo.box(4.6, 7.8, 0.45), face, body)
-		var sym := Shd.lit({"color": Color(cols[i]), "emissive": Color(cols[i]), "emissive_k": 2.6, "roughness": 0.2, "rim": false})
-		Render3D.mesh_node(Geo.torus(1.3, 0.28, 5, 14), gold, body).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3(0, 0.4, 0.3))
-		Render3D.mesh_node(Geo.icosahedron(0.85), sym, body).position = Vector3(0, 0.4, 0.45)
-		for sd in [-1.0, 1.0]:
-			Render3D.mesh_node(Geo.icosahedron(0.38), sym, body).position = Vector3(0, sd * 2.9, 0.4)
-	return root
-
-## ELDE ZİNCİR KANCASI (Zincirci): avuçtaki sargılı kabzadan sarkan dövme zincir ve ucunda ağır kanca —
-## kanca kahramanın önüne kıvrılır (XY düzlemi değil YZ: bacağa ince profil)
-func _build_chain_hand() -> Node3D:
-	var root := Node3D.new()
-	var iron := _pmat("#7a746e", "#2a1a10", 0.3, 0.34, 0.85, Color(0.05, 0.04, 0.03))
-	var dark := _pmat("#3e3a38", "#0a0806", 0.1, 0.5, 0.7, Color(0.03, 0.03, 0.03), 1.0)
-	var rust := _pmat("#8a5a3a", "#3a1a08", 0.4, 0.6, 0.5, Color(0.08, 0.04, 0.02), 1.0)
-	var glow := Shd.lit({"color": Color("#ffb070"), "emissive": Color("#ff5a1a"), "emissive_k": 2.2, "roughness": 0.3, "rim": false})
-	var side := Basis(Vector3(0, 0, 1), PI / 2)
-	Render3D.mesh_node(Geo.cylinder(0.95, 0.95, 5.0, 8), rust, root).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)
-	for k in 6:
-		var lk := Render3D.mesh_node(Geo.torus(1.25, 0.42, 5, 10), dark, root)
-		lk.transform = Transform3D(Basis(Vector3(0, 1, 0), PI / 2 if k % 2 else 0.0) * side, Vector3(0, -2.0 - k * 2.05, 0))
-	var c := Vector3(0, -14.5, 0)
-	Render3D.mesh_node(Geo.torus(1.6, 0.6, 6, 12), iron, root).transform = Transform3D(side, c)
-	Render3D.mesh_node(Geo.cylinder(1.1, 1.3, 7.0, 8), iron, root).position = c + Vector3(0, -4.6, 0)
-	# kıvrık uç: alt uçtan öne ve yukarı dönen yay + sivri uç (YZ düzleminde)
-	Render3D.mesh_node(Geo.torus(3.4, 1.1, 7, 16, PI * 1.1), iron, root).transform = Transform3D(Basis(Vector3(0, 1, 0), -PI / 2) * Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), PI), c + Vector3(0, -8.0, 3.4))
-	Render3D.mesh_node(Geo.cone(1.15, 3.8, 6), iron, root).transform = Transform3D(Basis(Vector3(1, 0, 0), -0.35), c + Vector3(0, -5.4, 6.9))
-	Render3D.mesh_node(Geo.sphere(0.8, 8, 6), glow, root).position = c + Vector3(0.9, -4.6, 0)
-	return root
-
-## ELDE KAMÇI (Kamçı Ustası): avuçta örgülü deri sap; kamçı elden sarkan üç gevşek halka
-## (yan düzlemde, kameraya dönük) ve altında dikenli uç + gül — bacağa değil yana sarkar
-func _build_whip_hand() -> Node3D:
-	var root := Node3D.new()
-	var leather := _pmat("#4a0a14", "#ff1a3a", 0.5, 0.6, 0.1, Color(0.08, 0.01, 0.02))
-	var grip := _pmat("#2a1410", "#3a0a08", 0.2, 0.55, 0.2, Color(0.05, 0.02, 0.02), 1.0)
-	var gold := _pmat("#c89a4a", "#5a3008", 0.4, 0.3, 0.85, Color(0.12, 0.07, 0.02), 1.0)
-	var thorn := _pmat("#2a3a1a", "#5aff4a", 0.2, 0.5, 0.1, Color(0.03, 0.05, 0.02), 1.0)
-	var rose := Shd.lit({"color": Color("#ff3a5a"), "emissive": Color("#ff0a2a"), "emissive_k": 1.8, "roughness": 0.4, "rim": true})
-	# sap: avuçtan yukarı kısa, altında pirinç bilezik ve topuz
-	Render3D.mesh_node(Geo.cylinder(0.85, 1.0, 6.0, 8), grip, root).position = Vector3(0, 1.0, 0)
-	Render3D.mesh_node(Geo.sphere(1.3, 8, 6), gold, root).position = Vector3(0, 4.3, 0)
-	Render3D.mesh_node(Geo.torus(1.05, 0.35, 5, 10), gold, root).position = Vector3(0, -2.0, 0)
-	# halkalar: ekseni yanal (X) — halka düzlemi dikey ve ileri-geri; kamera tepeden elips görür
-	var side := Basis(Vector3(0, 0, 1), PI / 2)
-	for i in 3:
-		var r := 4.6 - i * 0.5
-		Render3D.mesh_node(Geo.torus(r, 0.55, 6, 22), leather, root).transform = Transform3D(Basis(Vector3(0, 1, 0), 0.22 * (i - 1)) * side, Vector3(0.5 * (i - 1), -2.4 - r, 0.4 * (i - 1)))
-	# serbest uç: halkanın altından sarkan ince deri, dikenler ve gül
-	Render3D.mesh_node(Geo.cylinder(0.45, 0.3, 7.0, 6), leather, root).transform = Transform3D(Basis(Vector3(1, 0, 0), 0.25), Vector3(0, -13.8, 0.9))
-	for k in 4:
-		var y := -11.5 - k * 1.6
-		Render3D.mesh_node(Geo.cone(0.35, 1.3, 4), thorn, root).transform = Transform3D(Basis(Vector3(0, 1, 0), k * 1.7) * Basis(Vector3(0, 0, 1), -PI / 2), Vector3(0.4, y, 0.6 + (y + 11.5) * -0.25))
-	Render3D.mesh_node(Geo.icosahedron(1.5), rose, root).position = Vector3(0, -17.6, 1.8)
-	return root
-
-## ELDE BUMERANG: bir ucundan tutulan, dik duran (kahramanın yanında aşağı sarkan) bumerang
-func _build_boomerang_hand() -> Node3D:
-	var b := _build_boomerang()
-	var inner: Node3D = b.get_child(0)
-	# yatay (XZ) duran bumerang avuçta yatık tutulur: arka kanat ucu avuçta, gövde öne uzanır, burnu hafif
-	# kalkık → yukarıdan bakışta net "V" okunur, aşağı sarkıp üçüncü bacak gibi görünmez
-	inner.transform = Transform3D(Basis(Vector3(1, 0, 0), -0.22) * Basis(Vector3.UP, -PI / 2).scaled(Vector3.ONE * 0.8), Vector3.ZERO)
-	var tip := inner.transform * Vector3(-20.0, 0.0, 8.0)
-	inner.position -= tip
-	return b
-
-## ELDE AYI KAPANI (Tuzakçı): avuçtaki kulp halkasından sarkan kısa zincir ve altında kapalı,
-## kenarı kahramana dönük dişli kapan (YZ düzleminde; bacağa ince profil verir). Orijin = avuç.
-func _build_trap_hand() -> Node3D:
-	var root := Node3D.new()
-	var iron := _pmat("#7a7a84", "#1a1a20", 0.25, 0.32, 0.85, Color(0.05, 0.05, 0.07))
-	var dark := _pmat("#3a3a42", "#0a0a0e", 0.1, 0.5, 0.7, Color(0.03, 0.03, 0.04), 1.0)
-	var rust := _pmat("#8a4a2a", "#2a0a04", 0.3, 0.6, 0.4, Color(0.1, 0.04, 0.02), 1.0)
-	var glow := Shd.lit({"color": Color("#ffd08a"), "emissive": Color("#ff7a1a"), "emissive_k": 2.4, "roughness": 0.3, "rim": false})
-	var side := Basis(Vector3(0, 0, 1), PI / 2)   # halka düzlemi YZ
-	# kulp: avuç içinde yatay deri sargılı çubuk
-	Render3D.mesh_node(Geo.cylinder(0.9, 0.9, 5.0, 8), rust, root).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)
-	# zincir: birbirine dik dönen halkalar
-	for k in 3:
-		var lk := Render3D.mesh_node(Geo.torus(1.3, 0.4, 5, 10), dark, root)
-		lk.transform = Transform3D(Basis(Vector3(0, 1, 0), PI / 2 if k % 2 else 0.0) * side, Vector3(0, -2.2 - k * 2.2, 0))
-	# kapan gövdesi
-	var c := Vector3(0, -15.0, 0)
-	Render3D.mesh_node(Geo.torus(7.5, 1.0, 6, 26), iron, root).transform = Transform3D(side, c)
-	Render3D.mesh_node(Geo.box(1.6, 1.4, 15.6), iron, root).position = c
-	for sd in [-1.0, 1.0]:
-		# kapalı çene: yarım çember kenar + karşılıklı geçmeli dişler
-		Render3D.mesh_node(Geo.torus(6.0, 0.7, 5, 14, PI), iron, root).transform = Transform3D(Basis(Vector3(1, 0, 0), 0.0 if sd > 0 else PI) * side, c)
-		for i in 6:
-			var z := -5.0 + i * 2.0 + (0.0 if sd > 0 else 1.0)
-			Render3D.mesh_node(Geo.cone(0.75, 2.6, 4), iron, root).transform = Transform3D(Basis(Vector3(1, 0, 0), PI if sd > 0 else 0.0), c + Vector3(0, sd * 1.9, z))
-	# yay kolları + perçinler
-	for sd in [-1.0, 1.0]:
-		Render3D.mesh_node(Geo.cylinder(0.6, 0.6, 7.0, 6), dark, root).transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2), c + Vector3(0, -8.2, sd * 3.5))
-		Render3D.mesh_node(Geo.sphere(0.9, 8, 6), glow, root).position = c + Vector3(0.9, 0, sd * 7.5)
-	Render3D.mesh_node(Geo.sphere(1.2, 8, 6), glow, root).position = c + Vector3(0, -7.6, 0)
-	return root
-
 ## AYI KAPANI (Tuzakçı): yarı açık dişli demir çeneler, yaylı menteşe, zincir ve kazık; yanında
 ## asılı dikenli mayın — süzülür, hedefe döner
 func _build_trap() -> Node3D:
@@ -1486,7 +1152,7 @@ func _build_bow() -> void:
 func _update_bow(g, dt: float) -> void:
 	if bowRig == null: return
 	var W = g.weapons
-	var show: bool = W != null and W.lvl("yay") > 0 and not (_handSet and _handId == "yay")
+	var show: bool = W != null and W.lvl("yay") > 0
 	bowRig.visible = show
 	if not show:
 		bowNock.visible = false
@@ -1553,7 +1219,7 @@ func _build_sling() -> void:
 func _update_sling(g, dt: float) -> void:
 	if slingRig == null: return
 	var W = g.weapons
-	var show: bool = _charWeapon == "sapan" and W != null and W.lvl("sapan") > 0 and not (_handSet and _handId == "sapan")
+	var show: bool = _charWeapon == "sapan" and W != null and W.lvl("sapan") > 0
 	slingRig.visible = show
 	if not show:
 		_slingInit = false
@@ -1810,12 +1476,8 @@ func _update_sword(g, dt: float) -> void:
 				_swTo = _swWindup - TAU
 			else:
 				var half := 1.0 if kind == "twin" else 1.15
-				# elde kılıç: iz, oynayan klibin savuruş yönünde (sağdan sola / ters el)
-				var sw := 1.0
-				if _swHand and r3.heroSet and kind == "normal": sw = float(r3.heroSet.lastAtk.get("sweep", 1.0))
-				_swSweep = sw
-				_swWindup = _near_angle(tgtYaw + (half + 0.30) * sw, _swordYaw)
-				_swTo = _swWindup - (2 * half + 0.30) * sw
+				_swWindup = _near_angle(tgtYaw + half + 0.30, _swordYaw)
+				_swTo = _swWindup - (2 * half + 0.30)
 			_swRollFrom = _swordRoll
 			_swRollTo = _swRollFrom + (PI * 4 if kind == "spin" else TAU)
 			_thrDir = dir
@@ -1857,7 +1519,7 @@ func _update_sword(g, dt: float) -> void:
 			swordTrail.mesh = _trail_mesh(segs)
 			var sr: float = W.swingRange if W.swingRange else _trailBaseR
 			var rk := maxf(0.7, sr / _trailBaseR)
-			swordTrail.scale = Vector3(rk, rk * _swSweep, 1)
+			swordTrail.scale = Vector3(rk, rk, 1)
 			_op(swordTrail, sin(sN * PI) * (0.62 if spinning else 0.5))
 			swordTrail.visible = true
 		else:
@@ -1890,15 +1552,10 @@ func _update_sword(g, dt: float) -> void:
 	var ppx: float = fx + (p.x - fx) * orbitK
 	var ppz: float = fz + (p.y - fz) * orbitK
 	var ppy := fy - orbitK * 5
-	if _swHand:
-		# kılıç elde: kemikle oynar; savuruş izi kahramanın çevresinde, vuruş yönünde çizilir
-		swordPivot.position = Vector3(p.x, 46, p.y)
-		swordPivot.rotation.y = _swordYaw
-	else:
-		swordPivot.position = Vector3(ppx, ppy, ppz)
-		swordPivot.rotation.y = _swordYaw
-		swordInner.rotation = Vector3(roll, 0, pitch)
-		swordSpinner.rotation.x = _swordRoll
+	swordPivot.position = Vector3(ppx, ppy, ppz)
+	swordPivot.rotation.y = _swordYaw
+	swordInner.rotation = Vector3(roll, 0, pitch)
+	swordSpinner.rotation.x = _swordRoll
 	var heat := sin(_swordSwingT * PI) if _swordSwingT < 1 else 0.0
 	# BIÇAK HALESİ: imza kartı sayısıyla güçlenir
 	var wk = W.W.get(wid)
@@ -1993,7 +1650,7 @@ func _build_blade() -> void:
 func _update_blade(g, dt: float) -> void:
 	if bladePivot == null: return
 	var W = g.weapons
-	var show: bool = _charWeapon == "pala" and W != null and W.lvl("pala") > 0 and not (_handSet and _handId == "pala")
+	var show: bool = _charWeapon == "pala" and W != null and W.lvl("pala") > 0
 	bladePivot.visible = show
 	if not show:
 		_bladeInit = false
@@ -2080,10 +1737,6 @@ func _update_flame(g, dt: float) -> void:
 	if flamePivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "alev" and W != null and W.lvl("alev") > 0
-	# animasyon setli kahraman: süzülen alev yok — alev elden çıkar
-	if show and _handSet and W.handPos3 != Vector3.ZERO:
-		W.flamePos = Vector2(W.handPos3.x, W.handPos3.z)
-		show = false
 	flamePivot.visible = show
 	if not show:
 		_flInit = false
@@ -2206,12 +1859,6 @@ func _update_cannon(g, dt: float) -> void:
 	if cannonPivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "topatar" and W != null and W.lvl("topatar") > 0
-	# animasyon setli kahraman: süzülen top yok — gülle eldeki tüfekten çıkar
-	if show and _handSet and W.handPos3 != Vector3.ZERO:
-		W.cannonPos = Vector2(W.handPos3.x, W.handPos3.z)
-		var nn = W.nearest
-		if nn: W.cannonAim = -atan2(nn.y - W.handPos3.z, nn.x - W.handPos3.x)
-		show = false
 	cannonPivot.visible = show
 	if not show:
 		_caInit = false
@@ -2376,8 +2023,6 @@ func _update_shard(g, dt: float) -> void:
 	if shardPivot == null: return
 	var W = g.weapons
 	var show: bool = _charWeapon == "simsek" and W != null and W.lvl("simsek") > 0
-	# animasyon setli kahraman: süzülen kristal yok — şimşek elden çıkar (simsekPos eli izler)
-	if show and _handSet: show = false
 	shardPivot.visible = show
 	if not show:
 		shardGlow.commit(0); shardArcs.commit(0)
@@ -2399,15 +2044,6 @@ func _update_shard(g, dt: float) -> void:
 	_shVZ += ((az - _shZ) * K - _shVZ * Dd) * sdt
 	_shVY += ((ay - _shY) * K - _shVY * Dd) * sdt
 	_shX += _shVX * sdt; _shZ += _shVZ * sdt; _shY += _shVY * sdt
-	# animasyon setli Fırtına Kızı: kristal yok, şimşek avucunda çatırdar (çıkış = el)
-	var hand := _handSet and handSrc != null and is_instance_valid(handSrc)
-	var hk := 1.0
-	if hand:
-		var hp := handSrc.global_position
-		_shX = hp.x; _shY = hp.y; _shZ = hp.z
-		_shVX = 0; _shVY = 0; _shVZ = 0
-		hk = 0.5
-	shardInner.visible = not hand
 	shardPivot.position = Vector3(_shX, _shY, _shZ)
 	_shYaw += dt * 1.4
 	shardInner.rotation.y = _shYaw
@@ -2427,11 +2063,11 @@ func _update_shard(g, dt: float) -> void:
 		_shBlink = 0.66 + randf() * 0.52
 	var bl := _shBlink
 	var cy := _shY
-	_bb(shardGlow, 0, _shX, cy, _shZ, 27 * hk, 27 * hk, 0, (0.40 + ch * 0.38) * bl, (0.62 + ch * 0.22) * bl, 0.86 * bl)
-	_bb(shardGlow, 1, _shX, cy, _shZ, 62 * hk, 62 * hk, 0, (0.10 + ch * 0.18) * bl, (0.30 + ch * 0.18) * bl, 0.70 * bl)
-	_bb(shardGlow, 2, _shX, cy, _shZ, 124 * hk, 124 * hk, 0, 0.04 * bl, 0.13 * bl, 0.34 * bl)
+	_bb(shardGlow, 0, _shX, cy, _shZ, 27, 27, 0, (0.40 + ch * 0.38) * bl, (0.62 + ch * 0.22) * bl, 0.86 * bl)
+	_bb(shardGlow, 1, _shX, cy, _shZ, 62, 62, 0, (0.10 + ch * 0.18) * bl, (0.30 + ch * 0.18) * bl, 0.70 * bl)
+	_bb(shardGlow, 2, _shX, cy, _shZ, 124, 124, 0, 0.04 * bl, 0.13 * bl, 0.34 * bl)
 	var mf := ch * ch
-	_bb(shardGlow, 3, _shX, cy, _shZ, (48 + ch * 66) * hk, (48 + ch * 66) * hk, 0, mf * 0.55, mf * 0.72, mf * 0.90)
+	_bb(shardGlow, 3, _shX, cy, _shZ, 48 + ch * 66, 48 + ch * 66, 0, mf * 0.55, mf * 0.72, mf * 0.90)
 	shardGlow.commit(4)
 	var cap := 3 if Quality.stress > 0.6 else _shArcs.size()
 	var ac := 0
@@ -2454,7 +2090,7 @@ func _update_shard(g, dt: float) -> void:
 			s.t = s.max + randf() * 0.14
 		if s.t <= 0 or s.t > s.max: continue
 		var k: float = s.t / s.max
-		_bb(shardArcs, ac, _shX + cos(s.ang) * s.rad * hk, _shY + sin(s.ang) * s.rad * 0.9 * hk, _shZ, s.len * hk, s.len * 0.34 * hk, s.tilt, k * 0.48, k * 0.68, k * 0.86)
+		_bb(shardArcs, ac, _shX + cos(s.ang) * s.rad, _shY + sin(s.ang) * s.rad * 0.9, _shZ, s.len, s.len * 0.34, s.tilt, k * 0.48, k * 0.68, k * 0.86)
 		ac += 1
 	shardArcs.commit(ac)
 	if burst:

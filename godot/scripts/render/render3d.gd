@@ -32,7 +32,6 @@ var camDist := 1150.0
 const CAM_NEAR := 1.26
 ## geliştirici: kamera uzaklık çarpanı (camzoom=0.4 → yakın çekim, stil incelemesi)
 var _dev_zoom := 1.0
-var _dev_hcam := -1.0   # geliştirici: herocam=<eğim°> — kamera kahramana kilitli, alçak açıdan (inceleme)
 var _fixdt := 0.0
 var _movT := 0.0
 var cam_left := -185.0
@@ -102,11 +101,6 @@ var playerShadow: MeshInstance3D
 var heroMesh: Node3D
 var _heroInst: Node3D        # kahraman sahnesinin kökü (playerRoot'un çocuğu) — değişimde bu silinir
 var heroAnim: AnimationPlayer
-## animasyon setli kahraman (meta anims): durma/koşu/atış ağacı — yoksa null (eski yürüyüş yolu)
-var heroSet: HeroAnim
-var _setGun := ""
-var _setLast := 0
-var _setAim := 0.0
 var walkClip := ""
 var walkRate := 1.0
 var _walkPaused := false
@@ -191,7 +185,6 @@ func _ready() -> void:
 	camera.fov = CAM_FOV
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("camzoom="): _dev_zoom = float(a.substr(8))
-		if a.begins_with("herocam="): _dev_hcam = float(a.substr(8))
 		if a.begins_with("fixdt="): _fixdt = 1.0 / float(a.substr(6))
 		if a.begins_with("tilt="):
 			TILT = deg_to_rad(float(a.substr(5)))
@@ -538,7 +531,7 @@ func load_character(char_id: String) -> void:
 		_heroInst.queue_free()
 	_heroInst = null
 	heroMesh = null
-	heroAnim = null; heroSet = null; heroSkel = null; idleBones = null; _poseBase = []; _armFix = []; _hold = []; _holdArm = [-1, -1]
+	heroAnim = null; heroSkel = null; idleBones = null; _poseBase = []; _armFix = []; _hold = []; _holdArm = [-1, -1]
 	heroReady = false; _heroBaseValid = false
 	var md = MODELS.heroes.get(char_id)
 	if wpn: wpn.on_character(char_id, md)
@@ -573,22 +566,7 @@ func load_character(char_id: String) -> void:
 	if md.has("rigidPart"):
 		var rp_cfg = md.rigidPart
 		for c in (rp_cfg if rp_cfg is Array else [rp_cfg]): _rigid_part(inst, c)
-	if md.get("skirt") is Dictionary: _skirt_soft(inst, md.skirt)
 	heroAnim = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if heroAnim and md.has("anims"):
-		var sk0 := inst.find_children("*", "Skeleton3D", true, false)
-		var hs := HeroAnim.new()
-		# eşlenen silah: meta anims.weapon ya da kahramanın imza silahı
-		var ch = D.CHARACTERS.get(char_id, {})
-		_setGun = str(md.anims.get("weapon", ch.get("startWeapon", ch.get("weapon", "")) if ch is Dictionary else ""))
-		var fd := 0.0
-		if sk0.size() and hs.setup(inst, heroAnim, sk0[0], md.anims, fd):
-			heroSet = hs
-			heroSkel = sk0[0]
-			_setLast = -1
-			if wpn: wpn.attach_hand(heroSkel, 1.0 / maxf(0.001, inst.scale.x), md)
-			heroReady = true
-			return
 	if heroAnim:
 		heroAnim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var clip = md.get("walkClip")
@@ -691,117 +669,6 @@ static func _damp_walk(an: Animation, amp: float) -> void:
 			for i in k:
 				var v: Vector3 = an.track_get_key_value(t, i)
 				an.track_set_key_value(t, i, c + (v - c) * amp)
-
-## ETEK YUMUŞATMA (uzun cüppe/elbise): bacak kemiklerine bağlı köşelerin bacak ağırlığı, bacak
-## ekseninden uzaklığa göre kademeli (smoothstep r0→r1, en çok amt) kalçaya aktarılır. Etek koşuda
-## bacakla arkaya çarşaf gibi açılmaz; geçiş sürekli olduğundan dikiş/doku yırtılması olmaz.
-func _skirt_soft(inst: Node, cfg: Dictionary) -> void:
-	var sk_a := inst.find_children("*", "Skeleton3D", true, false)
-	if sk_a.is_empty(): return
-	var sk: Skeleton3D = sk_a[0]
-	var hips := sk.find_bone("Hips")
-	if hips < 0: return
-	var legs := []
-	for sd in ["Left", "Right"]:
-		var ch := []
-		for nm in ["UpLeg", "Leg", "Foot", "ToeBase"]:
-			var b := sk.find_bone(sd + nm)
-			if b >= 0: ch.append(b)
-		legs.append(ch)
-	_soft_pass(inst, sk, legs, hips, float(cfg.get("r0", 0.09)), float(cfg.get("r1", 0.22)), float(cfg.get("amt", 0.85)), "SKIRT")
-	# pelerin/etek kol kemiklerine de bağlıysa koşuda kolla birlikte kanat gibi açılır: koldan uzak
-	# köşeler göğse (Spine02) devredilir — kol/kollu giysi (yakın köşeler) olduğu gibi kalır
-	var ac = cfg.get("arm", {"r0": 0.075, "r1": 0.17, "amt": 0.9})
-	if ac is Dictionary and float(ac.get("amt", 0.0)) > 0.0:
-		var chest := -1
-		for nm in ["Spine02", "Spine01", "Spine"]:
-			chest = sk.find_bone(nm)
-			if chest >= 0: break
-		if chest < 0: return
-		var arms := []
-		for sd in ["Left", "Right"]:
-			var ch := []
-			for nm in ["Shoulder", "Arm", "ForeArm", "Hand"]:
-				var b := sk.find_bone(sd + nm)
-				if b >= 0: ch.append(b)
-			arms.append(ch)
-		_soft_pass(inst, sk, arms, chest, float(ac.get("r0", 0.075)), float(ac.get("r1", 0.17)), float(ac.get("amt", 0.9)), "CAPE")
-
-## zincir kemiklerine ağırlıklı ama kemik ekseninden r0..r1 uzak köşelerin ağırlığını hedef kemiğe kaydırır
-func _soft_pass(inst: Node, sk: Skeleton3D, chains: Array, hips: int, r0: float, r1: float, amt: float, tag: String) -> void:
-	for mi in inst.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.skin == null or not (m.mesh is ArrayMesh): continue
-		var hb := -1
-		var legSet := {}
-		var segs := []   # [a, b] ağ uzayında
-		var bindOf := {}
-		for i in m.skin.get_bind_count():
-			var bn := m.skin.get_bind_name(i)
-			var bi := sk.find_bone(bn) if bn != "" else m.skin.get_bind_bone(i)
-			bindOf[bi] = i
-			if bi == hips: hb = i
-		if hb < 0: continue
-		for ch in chains:
-			for j in ch.size():
-				if not bindOf.has(ch[j]): continue
-				legSet[bindOf[ch[j]]] = true
-				if j + 1 < ch.size() and bindOf.has(ch[j + 1]):
-					segs.append([m.skin.get_bind_pose(bindOf[ch[j]]).affine_inverse() * Vector3.ZERO, m.skin.get_bind_pose(bindOf[ch[j + 1]]).affine_inverse() * Vector3.ZERO])
-			# zincirin ucu (el/ayak ucu) kemik ötesine uzanır: son parçayı %70 uzat ki parmak/burun köşeleri kaymasın
-			if ch.size() >= 2 and bindOf.has(ch[-1]) and bindOf.has(ch[-2]):
-				var e1: Vector3 = m.skin.get_bind_pose(bindOf[ch[-1]]).affine_inverse() * Vector3.ZERO
-				var e0: Vector3 = m.skin.get_bind_pose(bindOf[ch[-2]]).affine_inverse() * Vector3.ZERO
-				segs.append([e1, e1 + (e1 - e0) * 0.7])
-		if segs.is_empty(): continue
-		var src := m.mesh as ArrayMesh
-		var dst := ArrayMesh.new()
-		var moved := 0
-		for si in src.get_surface_count():
-			var arr := src.surface_get_arrays(si)
-			var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var BI = arr[Mesh.ARRAY_BONES]
-			var BW = arr[Mesh.ARRAY_WEIGHTS]
-			if BI == null or BW == null or V.is_empty():
-				dst.add_surface_from_arrays(src.surface_get_primitive_type(si), arr)
-				dst.surface_set_material(si, src.surface_get_material(si))
-				continue
-			var nw: int = BI.size() / V.size()
-			for vi in V.size():
-				var legw := 0.0
-				for k in nw:
-					if legSet.has(int(BI[vi * nw + k])): legw += float(BW[vi * nw + k])
-				if legw < 0.01: continue
-				var p: Vector3 = V[vi]
-				var d := 1e9
-				for sg in segs:
-					var a: Vector3 = sg[0]; var ab: Vector3 = sg[1] - sg[0]
-					var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-8), 0.0, 1.0)
-					d = minf(d, p.distance_to(a + ab * t))
-				var sf := smoothstep(r0, r1, d) * amt
-				if sf <= 0.001: continue
-				var add := legw * sf
-				var hk := -1; var mk := 0
-				for k in nw:
-					var bi2 := int(BI[vi * nw + k])
-					if legSet.has(bi2): BW[vi * nw + k] = float(BW[vi * nw + k]) * (1.0 - sf)
-					if bi2 == hb and float(BW[vi * nw + k]) > 0.0: hk = k
-					if float(BW[vi * nw + k]) < float(BW[vi * nw + mk]): mk = k
-				if hk >= 0: BW[vi * nw + hk] = float(BW[vi * nw + hk]) + add
-				else:
-					BI[vi * nw + mk] = hb
-					BW[vi * nw + mk] = add
-				var tot := 0.0
-				for k in nw: tot += float(BW[vi * nw + k])
-				if tot > 1e-6:
-					for k in nw: BW[vi * nw + k] = float(BW[vi * nw + k]) / tot
-				moved += 1
-			arr[Mesh.ARRAY_BONES] = BI
-			arr[Mesh.ARRAY_WEIGHTS] = BW
-			dst.add_surface_from_arrays(src.surface_get_primitive_type(si), arr, [], {}, src.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_VERTEX & ~Mesh.ARRAY_FORMAT_INDEX)
-			dst.surface_set_material(si, src.surface_get_material(si))
-		if moved > 0: m.mesh = dst
-		if OS.has_environment("RIGDBG"): print(tag, " moved=", moved, " segs=", segs.size(), " mesh=", m.name)
 
 ## bacağa bağlı sarkan parça (ör. pelerin/kın) bacakla savrulmasın: kemik ekseninden r'den uzak
 ## köşeleri hedef kemiğe (kalça) bağlar — yükleme anında bir kez, ağın kopyası üzerinde
@@ -970,13 +837,7 @@ func _update_camera(g) -> void:
 	var back: float = dist * sin(TILT)
 	var pos := Vector3(cx, height, cy + back)
 	var rl: float = g.shakeR
-	if _dev_hcam >= 0.0 and g.player:
-		var tl := deg_to_rad(_dev_hcam)
-		var d2 := 260.0 * _dev_zoom
-		var tgt := Vector3(g.player.x, 46.0, g.player.y)
-		camera.look_at_from_position(tgt + Vector3(0, sin(tl) * d2, cos(tl) * d2), tgt, Vector3.UP)
-	else:
-		camera.look_at_from_position(pos, Vector3(cx, 0, cy), Vector3(rl, 1, 0))
+	camera.look_at_from_position(pos, Vector3(cx, 0, cy), Vector3(rl, 1, 0))
 	RenderingServer.global_shader_parameter_set("r3_moon_dir", (MOON_POS - Vector3(cx, 0, cy)).normalized())
 	voidGround.position.x = cx
 	voidGround.position.z = cy
@@ -1308,9 +1169,6 @@ func _update_player(g, dt: float) -> void:
 		playerRoot.position.y = -f * 2.0
 	elif playerRoot.rotation.x != 0.0:
 		playerRoot.rotation.x = 0.0
-	if heroSet:
-		_update_hero_set(g, p, dt)
-		return
 	if heroSkel:
 		for e in _poseBase: heroSkel.set_bone_pose_rotation(e[0], e[1])
 	if heroAnim and walkClip != "":
@@ -1361,44 +1219,6 @@ func _update_player(g, dt: float) -> void:
 			hm.position.y += ((_heroBaseY + breathe2) - hm.position.y) * k
 			hm.rotation.z += (0 - hm.rotation.z) * k
 			hm.rotation.x += (0 - hm.rotation.x) * k
-
-## animasyon setli kahraman: atış tetiklenince (silahın tetik sayacı) atış klibi başlar; dururken
-## kahraman hedefe döner, koşarken üst gövde hedefe burulur
-func _update_hero_set(g, p, dt: float) -> void:
-	var W = g.weapons
-	var tgt = W.nearest if W else null
-	if tgt:
-		_setAim = atan2(tgt.x - p.x, tgt.y - p.y)
-	var cnt: int = int(W.fireN.get(_setGun, 0)) if W else 0
-	if _setLast < 0: _setLast = cnt
-	if cnt != _setLast:
-		_setLast = cnt
-		heroSet.fire(p.moving)
-	# hedef silah menzilinde mi (tahminli hazırlık yalnız vuruş gelecekse başlar)
-	var inR := false
-	if tgt and W.lvl(_setGun) > 0:
-		var Wd = D.WEAPONS.get(_setGun)
-		var L: int = W.lvl(_setGun) - 1
-		var rg := 640.0
-		if Wd is Dictionary and Wd.get("range") is Array:
-			rg = float(Wd.range[clampi(L, 0, Wd.range.size() - 1)])
-		elif Wd is Dictionary and (Wd.get("range") is float or Wd.get("range") is int):
-			rg = float(Wd.range)
-		rg += float(tgt.radius) * 0.9 if "radius" in tgt else 0.0
-		inR = W.nearestD2 <= rg * rg * 1.05
-	if not p.moving and heroSet.throwT >= 0.0 and heroSet.fullBody:
-		# dururken saldırı: gövde hedefe hızla döner (dönüş hazırlığın ilk yarısında tamamlanır)
-		var d := _setAim + heroSet.atk_yaw() - _yaw
-		while d > PI: d -= TAU
-		while d < -PI: d += TAU
-		# yumuşak ama kararlı dönüş: en fazla ~520°/sn (her hedef değişiminde fırıldak gibi dönmez)
-		_yaw += clampf(d * minf(1.0, dt * 14.0), -dt * 9.0, dt * 9.0)
-		playerRoot.rotation.y = _yaw
-	var rel := _setAim - _yaw
-	while rel > PI: rel -= TAU
-	while rel < -PI: rel += TAU
-	heroSet.update(dt, p.moving, rel, inR)
-	if heroMesh and _heroBaseValid: heroMesh.position.y = _heroBaseY
 
 ## three bone.rotateX/Y(a): yerel eksende sonradan çarpım
 func _rot_bone(b: int, axis: Vector3, a: float) -> void:
