@@ -41,6 +41,8 @@ func begin(t: String) -> void:
 	type = t if t else "survive"
 	# kapanan halka (KAÇIŞ) kaldırıldı: oyuncu her yere serbestçe gidebilir → hayatta kal
 	if type == "escape": type = "survive"
+	# totem savunması kaldırıldı (eski kayıtlar/kule) · rakip boss görevi boss dalgasıyla biter
+	if type == "defend" or type == "rival": type = "survive"
 	done = type == "survive" or type == "defend"
 	over = false
 	totem = {"on": false, "x": 0.0, "y": 0.0, "hp": TOTEM_HP, "hit": 0.0}
@@ -287,7 +289,7 @@ func render(ctx: Ctx2D) -> void:
 	var t: float = g.time
 	# v63 İ2 telegraf: lordun hücum hazırlığında yön şeridi
 	for b in g.enemies.pool.active:
-		if not b.isBoss or b.state != "windup" or b.bossKind == "ejder": continue
+		if not b.isBoss or not (b.state == "windup" or b.state == "cast_charge") or b.bossKind == "ejder": continue
 		var L := 520.0
 		var k := clampf(1 - b.stateT / 0.62, 0, 1)
 		ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(atan2(b.diry, b.dirx))

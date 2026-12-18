@@ -212,6 +212,7 @@ class Enemy:
 	var skT := 0.0         # dünya yeteneği bekleme süresi
 	var castT := 0.0       # yetenek uyarısı sürerken kıpırdamaz
 	var charmCd := 0.0
+	var flee := 0.0        # dalga sonu: kahramandan uzaklaşıp ekrandan çıkar (süre sayacı; 0 = normal)
 	# render tarafının yazdığı alanlar (render3d: __mdlTok/__mdlTop/__aliveTok/__bound/__score)
 	var mdlTok := 0; var mdlTop := 0.0; var aliveTok := 0; var bound = null; var score := 0.0
 	var lifeTok := 0       # oyun mantığı: her doğuşta artan kalıcı yaşam belirteci (aliveTok çizicinin kare sayacıdır)

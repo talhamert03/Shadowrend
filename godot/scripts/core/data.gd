@@ -277,25 +277,58 @@ func rarityRoll(w: float, luck: float) -> int:
 
 # ═══════════ worlds.js ═══════════
 
+## ═══════════ BOSS KADROSU ═══════════
+## her dünyanın dev boss'u (10. bölüm) + rakip boss görevlerinde (5. ve 8. bölüm) istilacı olarak
+## başka dünyalarda görünür. moves: titan zekâsının sırayla seçtiği saldırılar.
+##   charge (yön şeritli hücum) · ring (mermi halkası) · fan (nişanlı yelpaze) · slam (gövde çevresi
+##   büyük uyarılı darbe) · quake (oyuncunun altında sıralı patlamalar) · summon (yardımcı sürü) ·
+##   leap (oyuncunun üstüne sıçrama) · nova (iç içe genişleyen halkalar)
+const BOSSES := {
+	"hasatci":  {"name": "KADİM HASATÇI",    "world": 1,  "col": "#ff3b4e", "moves": ["charge", "ring", "slam", "summon"]},
+	"kor":      {"name": "KOR ÇOBANI",       "world": 2,  "col": "#ff8a3c", "moves": ["quake", "fan", "charge", "slam"]},
+	"batak":    {"name": "BATAK ANASI",      "world": 3,  "col": "#59e3c8", "ai": "ejder"},
+	"piskopos": {"name": "KIZIL PİSKOPOS",   "world": 4,  "col": "#c04aff", "moves": ["nova", "fan", "summon", "quake"]},
+	"hiclik":   {"name": "HİÇLİK KRALI",     "world": 5,  "col": "#a77bff", "moves": ["leap", "ring", "charge", "nova"]},
+	"gok":      {"name": "GÖK YARGICI",      "world": 6,  "col": "#ff9ec4", "moves": ["slam", "fan", "leap", "quake"]},
+	"tuz":      {"name": "TUZ MUHAFIZI",     "world": 7,  "col": "#ffd9a8", "moves": ["slam", "charge", "quake", "summon"]},
+	"ayaz":     {"name": "AYAZ LORDU",       "world": 8,  "col": "#9fd8ff", "moves": ["nova", "leap", "fan", "slam"]},
+	"fildisi":  {"name": "FİLDİŞİ BAHÇIVAN", "world": 9,  "col": "#f0e6c8", "moves": ["summon", "quake", "ring", "charge"]},
+	"cark":     {"name": "ÇARKIN İLK DİŞİ",  "world": 10, "col": "#7aa6ff", "moves": ["nova", "slam", "leap", "fan", "quake"]},
+}
+const BOSS_ORDER := ["hasatci", "kor", "batak", "piskopos", "hiclik", "gok", "tuz", "ayaz", "fildisi", "cark"]
+
+func bossFor(w: int, m: int) -> String:
+	var wi := clampi(w, 1, 10) - 1
+	if m == 5: return BOSS_ORDER[(wi + 1) % 10] if wi != 1 else BOSS_ORDER[0]
+	if m == 8: return BOSS_ORDER[(wi + 3) % 10]
+	return BOSS_ORDER[wi]
+
 func world(w: int) -> Dictionary:
 	if w >= 1 and w <= WORLDS.size(): return WORLDS[w - 1]
 	return WORLDS[0]
 
-const M_ORDER := ["survive", "defend", "survive", "hunt", "survive", "survive", "defend", "hunt", "survive"]  # kaçış (kapanan halka) kaldırıldı
+# totem savunması (SAVUN) kaldırıldı → yerine RAKİP BOSS görevleri (5. ve 8. bölüm): son dalgada
+# başka bir diyarın dev boss'u istila eder. 10. bölüm dünyanın kendi boss'u.
+const M_ORDER := ["survive", "survive", "hunt", "survive", "rival", "survive", "hunt", "rival", "survive"]
 func mType(w: int, m: int) -> String:
 	if m >= 10 or (w == 1 and m <= 2): return "survive"
 	return M_ORDER[m - 1] if m - 1 < M_ORDER.size() else "survive"
 
 func missionDef(w: int, m: int) -> Dictionary:
 	var wd: Dictionary = WORLDS[w - 1]
-	var isBoss := m == MISSIONS_PER_WORLD
-	var waves: float = 8.0 if isBoss else minf(9.0, 4.0 + ceil(m * 0.55))
-	# ilk açılış temposu (v5): yeni oyuncu ilk zaferi ~1,5 dk'da alır, Dünya 1'in ilk 5 görevi
-	# kademeli uzar (1,5 → 2,5 → 3 → 4 → 4 dk); 1-6'dan itibaren eski ~5,5 dk'lık görevler
-	var dur := -1.0
-	if w == 1 and m <= 5:
-		waves = [3.0, 4.0, 5.0, 6.0, 6.0][m - 1]
-		dur = [90.0, 150.0, 180.0, 240.0, 240.0][m - 1]
+	var mt := mType(w, m)
+	var rival := mt == "rival"
+	var isBoss := m == MISSIONS_PER_WORLD or rival
+	# kısa bölümler (v6): görevler 2–4 dk (eskiden ~5,5 dk). Boss dalgası süresizdir — boss
+	# devrilince biter; öncesindeki dalgalar ısınma.
+	var waves: float = minf(6.0, 4.0 + floor(m / 4.0))
+	var dur: float = 135.0 + 9.0 * (m - 1)
+	if isBoss:
+		waves = 5.0 if m == MISSIONS_PER_WORLD else 4.0
+		dur = 150.0 if m == MISSIONS_PER_WORLD else 120.0
+	if w == 1 and m <= 4:
+		waves = [3.0, 4.0, 4.0, 5.0][m - 1]
+		dur = [90.0, 120.0, 140.0, 160.0][m - 1]
 	# denge v4: Dünya 1 kademeli öğretici (B1-2 / B3-4 / B5-6 yumuşak), sonrası tam güç
 	var grace := 0.72 if (w == 1 and m <= 2) else (0.86 if (w == 1 and m <= 4) else (0.94 if (w == 1 and m <= 6) else 1.0))
 	# ilk iki görev: sürü yoğun ama vuruşları hafif (öğretici akış, sıkıcı değil)
@@ -317,18 +350,20 @@ func missionDef(w: int, m: int) -> Dictionary:
 	var bossCurve := JS.num(wd, "bossCurve", 1.0)
 	var bossHpMul := bossCurve * (1 + (m - 1) * 0.08) * grace * (1.0 if (w == 1 and m <= 2) else 1.1)
 	var mixOffset: float = (w - 1) * 2 + floor((m - 1) / 2.0)
-	var mt := mType(w, m)
+	var bossId := bossFor(w, m)
+	if rival: bossHpMul *= 0.62
 	var objective: String
-	if isBoss:
+	if rival:
+		objective = "RAKİP BOSS: " + str(BOSSES[bossId].name)
+	elif isBoss:
 		objective = "BOSS: " + str(wd.boss)
 	else:
 		match mt:
 			"survive": objective = JS.s(waves) + " DALGA HAYATTA KAL"
-			"defend": objective = "SAVUN · totemi " + JS.s(waves) + " dalga koru"
 			"hunt": objective = "AV · kaçan eliti devir"
 			"escape": objective = "KAÇIŞ · " + JS.s(waves) + ". dalgada çıkışa koş"
 	return {
-		"world": w, "mission": m, "waves": waves, "isBoss": isBoss,
+		"world": w, "mission": m, "waves": waves, "isBoss": isBoss, "rival": rival, "boss": bossId,
 		"hpMul": hpMul, "dmgMul": dmgMul, "bossHpMul": bossHpMul,
 		"density": JS.num(wd, "density", 1.0),
 		"aliveCap": JS.num(wd, "aliveCap", 120.0),
@@ -343,11 +378,11 @@ func missionDef(w: int, m: int) -> Dictionary:
 		"objective": objective,
 		"dur": dur,
 		"breath": (dur * 0.15) if dur > 0.0 else -1.0,
-		"estMin": maxf(2.0, JS.round_js(waves * 0.85)) if dur <= 0.0 else maxf(1.5, JS.round_js(dur / 30.0) / 2.0),
+		"estMin": maxf(1.5, JS.round_js((dur + (60.0 if isBoss else 0.0)) / 30.0) / 2.0),
 	}
 
 func missionReward(w: int, m: int) -> float:
-	return JS.round_js((22 + m * 11) * (1 + (w - 1) * 0.85) + (60 if m == 10 else 0))
+	return JS.round_js((22 + m * 11) * (1 + (w - 1) * 0.85) + (60 if m == 10 else (30 if mType(w, m) == "rival" else 0)))
 
 func replayReward(w: int, m: int) -> float:
 	# tekrar oynama ilk geçişin ~üçte biri (altın kasma yavaş; ilerleme ödüllendirilir)

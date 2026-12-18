@@ -58,7 +58,8 @@ var worldBoss := ""
 var speedMul := 1.0
 var _charmScratch: Array = []
 var eliteChance := 0.0
-var bossKind := "lord"
+var bossKind := "titan"
+var bossId := "hasatci"
 
 var wave := 1
 var spawning := false
@@ -108,7 +109,7 @@ func obtain(type: String, x: float, y: float, p_hpMul: float, p_dmgMul: float) -
 	e.x = x; e.y = y
 	e.type = type
 	e.flash = 0; e.kx = 0; e.ky = 0; e.hurtT = 0; e.atkAnim = 0; e.mvAmt = 0
-	e.vOn = false; e.hitT = 0; e.hitD = 0.15; e.stopT = 0; e.stopCd = 0; e.stopMv = false; e.slowT = 0.0; e.skT = 4.0 + randf() * 6.0; e.castT = 0.0; e.frost = 0; e.frozenT = 0.0; e.charmT = 0.0; e.charmCd = 0.0; e.pushT = 0.0; e.thief = false; e.duelTok = 0
+	e.vOn = false; e.hitT = 0; e.hitD = 0.15; e.stopT = 0; e.stopCd = 0; e.stopMv = false; e.slowT = 0.0; e.skT = 4.0 + randf() * 6.0; e.castT = 0.0; e.frost = 0; e.frozenT = 0.0; e.charmT = 0.0; e.charmCd = 0.0; e.flee = 0.0; e.pushT = 0.0; e.thief = false; e.duelTok = 0
 	e.thiefStep = 0
 	e.txt = null; e.txtT = -9
 	e.seed = randf() * 6.283
@@ -139,6 +140,13 @@ func obtain(type: String, x: float, y: float, p_hpMul: float, p_dmgMul: float) -
 		e.spitCd = D.DRAGON.spitCd * 0.6 if e.bossKind == "ejder" else B.spitCd
 		e.leapCd = D.DRAGON.leapCd * (0.6 if e.phase >= 2 else 1.0) * 0.8
 		e.state = "perch" if e.bossKind == "ejder" else "chase"
+		if e.bossKind == "titan":
+			# dev boss: daha geniş gövde, saldırı sırası boss kaydından
+			e.radius = B.radius * 1.3
+			e.speed = B.speed * 0.95
+			e.spitCd = 2.2
+			e.chargeCd = 0.0
+			e.tx = 0.0
 	else:
 		var s: Dictionary = D.ENEMY_TYPES[type]
 		e.isBoss = false
@@ -183,10 +191,15 @@ func reset() -> void:
 
 func set_world(wd: Dictionary) -> void:
 	worldColor = wd.color
-	worldBoss = wd.boss
+	# görevin boss'u (dünya boss'u ya da rakip boss) — D.BOSSES kaydı
+	var msn = game.msn
+	bossId = str(msn.get("boss", "")) if msn else ""
+	if not D.BOSSES.has(bossId): bossId = D.bossFor(int(wd.id), 10)
+	var BD: Dictionary = D.BOSSES[bossId]
+	worldBoss = BD.name
 	# genel zorluk cilası: düşmanlar biraz daha atak (+%5 hız)
 	speedMul = JS.num(wd, "speedMul", 1.0) * 1.05
-	bossKind = "ejder" if wd.floor == "bataklik" else "lord"
+	bossKind = "ejder" if BD.get("ai", "") == "ejder" else "titan"
 	worldHue = wd.hue
 
 func start_wave(w: int) -> void:
@@ -225,6 +238,19 @@ func start_wave(w: int) -> void:
 	boss = null
 	game.apply_wave_mods()
 	if game.is_boss_wave(w): spawn_boss()
+
+## dalga sonu: sürü ölmez, kahramandan kaçarak ekrandan çıkar (XP vermez, temas hasarı yok)
+func retreat_all() -> void:
+	var g = game
+	for e: Ent.Enemy in pool.active:
+		if e.hp <= 0 or e.isBoss: continue
+		if e.prey and e.hp > 0: continue
+		e.flee = 0.001
+		e.charmT = 0.0
+		e.castT = 0.0
+		e.fuse = 0.0
+	g.pools.eBullets.release_all()
+	spawning = false
 
 func clear_all() -> void:
 	var g = game
@@ -520,6 +546,17 @@ func update_enemy(e: Ent.Enemy, dt: float) -> bool:
 	var d2 := dx * dx + dy * dy
 	var mvx := 0.0
 	var mvy := 0.0
+	if e.flee > 0.0:
+		# geri çekilme: kahramandan uzağa koşar; görüş dışına çıkınca ya da 5 sn sonra kaybolur
+		e.flee += dt
+		var fd := sqrt(d2) if d2 > 0.0 else 1.0
+		var fs: float = maxf(e.speed, 70.0) * minf(2.2, 1.2 + e.flee * 1.5)
+		e.mvAmt = fs
+		e.kx *= 0.86; e.ky *= 0.86
+		e.x -= (dx / fd * fs - e.kx) * dt
+		e.y -= (dy / fd * fs - e.ky) * dt
+		if e.flee > 5.0 or (e.flee > 0.4 and not g.in_view(e.x, e.y, 60)): return true
+		return false
 
 	if e.isBoss and e.entryT > 0:
 		e.entryT -= dt
@@ -737,6 +774,7 @@ func boss_phase(e: Ent.Enemy, dt: float) -> bool:
 	e.state = "perch" if e.bossKind == "ejder" else "chase"
 	e.cdx = 0; e.cdy = 0
 	e.spitCd = maxf(e.spitCd, 2.0)
+	_tq.clear()
 	g.add_shake(0.3)
 	g.hit_stop(90)
 	g.punch(0.035)
@@ -754,6 +792,9 @@ func boss_phase(e: Ent.Enemy, dt: float) -> bool:
 func update_boss(e: Ent.Enemy, dt: float, dx: float, dy: float, d2: float) -> void:
 	if e.bossKind == "ejder":
 		update_dragon(e, dt, dx, dy, d2)
+		return
+	if e.bossKind == "titan":
+		update_titan(e, dt, dx, dy, d2)
 		return
 	var g = game
 	var B := D.BOSS
@@ -799,6 +840,159 @@ func update_boss(e: Ent.Enemy, dt: float, dx: float, dy: float, d2: float) -> vo
 			e.chargeCd = B.chargeCd * (0.6 if e.phase >= 2 else 1.0)
 			e.cdx = 0; e.cdy = 0
 			if e.phase >= 2: g.spawn_hazard(e.x, e.y, 130, e.bulletDmg * 2.2, 0.7, 1.0, 0, 1, 0, 0)
+
+
+# ═══════════ DEV BOSS ZEKÂSI (titan) ═══════════
+# Döngü: yürü (spitCd sayar) → seçilen hamlenin uyarısı (state = "cast_<hamle>", boss durur,
+# çizici saldırı klibini oynatır) → etki → yürüyüşe dön. Evre 1/2'de hamleler sıklaşır ve güçlenir.
+# Hasar bütçesi: tek hamle ≈ temas hasarının 0,8–1,6 katı; her hamle önceden görünür uyarı verir.
+const TITAN_TELL := {"slam": 0.95, "quake": 0.7, "ring": 0.55, "fan": 0.5, "summon": 0.8, "leap": 0.75, "nova": 0.8, "charge": 0.62}
+var _tq: Array = []
+
+func _titan_next(e: Ent.Enemy) -> String:
+	var mv: Array = D.BOSSES[bossId].get("moves", ["charge", "ring"])
+	# sırayla ama her turda bir kez karıştırılmış (aynı hamle art arda gelmez)
+	if _tq.is_empty():
+		_tq = mv.duplicate()
+		_tq.shuffle()
+		if e.tx >= 0.0 and _tq.size() > 1 and _tq[0] == mv[int(e.tx) % mv.size()]:
+			_tq.push_back(_tq.pop_front())
+	var m: String = _tq.pop_front()
+	e.tx = float(mv.find(m))
+	return m
+
+func update_titan(e: Ent.Enemy, dt: float, dx: float, dy: float, d2: float) -> void:
+	var g = game
+	var B := D.BOSS
+	var p = g.player
+	var d := sqrt(d2) if d2 > 0 else 1.0
+	var col: String = D.BOSSES[bossId].get("col", "#ff3b4e")
+	var ph := e.phase
+	var dm: float = e.bulletDmg
+	if e.state == "chase":
+		var near := d < e.radius + 40.0
+		e.cdx = 0.0 if near else dx / d * e.speed
+		e.cdy = 0.0 if near else dy / d * e.speed
+		e.spitCd -= dt
+		if e.spitCd <= 0.0 and g.in_view(e.x, e.y, 120):
+			var m := _titan_next(e)
+			e.state = "cast_" + m
+			e.stateT = TITAN_TELL.get(m, 0.6) * (0.85 if ph >= 2 else 1.0)
+			e.atkAnim = e.stateT + 0.35
+			e.dirx = dx / d; e.diry = dy / d
+			e.ty = 0.0
+			g.audio.play("bosswindup")
+			if g.renderer3d: g.renderer3d.spawn_cast(e.x, e.y, Color(col).r, Color(col).g, Color(col).b)
+			match m:
+				"slam":
+					g.spawn_hazard(e.x, e.y, 190.0 + ph * 20.0, dm * 2.4, e.stateT, e.stateT + 0.35, 0, 0)
+				"quake":
+					var n := 4 + ph
+					for i in n:
+						var a := randf() * TAU
+						var rr := 0.0 if i == 0 else 70.0 + randf() * 120.0
+						var dl := e.stateT + i * 0.16
+						g.spawn_hazard(p.x + cos(a) * rr, p.y + sin(a) * rr, 86.0, dm * 1.6, dl, dl + 0.3, 0, 1)
+				"leap":
+					e.cdx = 0.0; e.cdy = 0.0
+					var A = g.arena
+					var lx: float = p.x; var ly: float = p.y
+					if A:
+						lx = clampf(lx, A.l + 60, A.r - 60); ly = clampf(ly, A.t + 60, A.b - 60)
+					e.dirx = lx; e.diry = ly   # hedef konum (sıçrama başında hıza çevrilir)
+					g.spawn_hazard(lx, ly, 150.0, dm * 2.2, e.stateT + 0.45, e.stateT + 0.8, 0, 0)
+					g.audio.play("bossleap")
+				"charge":
+					g.spawn_text(e.x, e.y - e.radius - 16, "!", D.COLORS.blood, 30, true)
+			if m != "leap":
+				e.cdx = 0.0; e.cdy = 0.0
+		return
+	if e.state == "leapair":
+		e.stateT -= dt
+		if e.stateT <= 0.0:
+			e.state = "chase"
+			e.spitCd = 1.4
+			e.cdx = 0.0; e.cdy = 0.0
+			g.add_shake(0.3); g.hit_stop(70); g.audio.play("bossland")
+			g.spawn_burst(e.x, e.y, col, 16, 260, 3.6, 0.6, true)
+			if ph >= 1:
+				var n := 10 + ph * 2
+				var off := randf() * TAU
+				for i in n:
+					var a := off + float(i) / n * TAU
+					g.pools.eBullets.take().setup(e.x, e.y, cos(a) * 200.0, sin(a) * 200.0, dm * 0.8, 7, 6, 1)
+		return
+	if e.state == "charging":
+		e.stateT -= dt
+		if randf() < dt * 40:
+			g.pools.particles.take().setup(e.x, e.y + e.radius * 0.5, (randf() - 0.5) * 40, -20, 0.35, 3, col, 0.92, 0, true)
+		if e.stateT <= 0.0:
+			e.state = "chase"
+			e.spitCd = 1.3
+			e.cdx = 0; e.cdy = 0
+			if ph >= 1: g.spawn_hazard(e.x, e.y, 130, dm * 2.0, 0.6, 0.9, 0, 1, 0, 0)
+		return
+	# cast_<hamle>: uyarı süresi
+	var m := e.state.substr(5)
+	if m == "leap":
+		e.cdx = 0.0; e.cdy = 0.0
+		e.stateT -= dt
+		if e.stateT <= 0.0:
+			e.state = "leapair"
+			e.stateT = 0.45
+			e.cdx = (e.dirx - e.x) / 0.45
+			e.cdy = (e.diry - e.y) / 0.45
+			e.spitCd = [2.3, 1.8, 1.4][clampi(ph, 0, 2)]
+		return
+	e.cdx = 0.0; e.cdy = 0.0
+	if m == "charge":
+		e.cdx = e.dirx * -16; e.cdy = e.diry * -16
+	e.stateT -= dt
+	if e.stateT > 0.0: return
+	var gap: float = [2.3, 1.8, 1.4][clampi(ph, 0, 2)]
+	e.state = "chase"
+	e.spitCd = gap
+	g.audio.play("bossvolley")
+	match m:
+		"charge":
+			e.state = "charging"
+			e.stateT = B.chargeTime
+			e.cdx = e.dirx * B.chargeSpeed * 1.05
+			e.cdy = e.diry * B.chargeSpeed * 1.05
+			g.add_shake(0.16)
+			g.audio.play("bosscharge")
+		"ring":
+			var n := int(B.spitCount) + ph * 5
+			for w in (2 if ph >= 1 else 1):
+				var off := randf() * TAU
+				for i in n:
+					var a := off + float(i) / n * TAU
+					var sp: float = e.bulletSpeed * (1.0 + w * 0.35)
+					g.pools.eBullets.take().setup(e.x, e.y, cos(a) * sp, sin(a) * sp, dm, 7, 6, 1)
+		"fan":
+			var a0 := atan2(p.y - e.y, p.x - e.x)
+			var n := 7 + ph * 2
+			for i in n:
+				var a := a0 + (float(i) / (n - 1) - 0.5) * 1.1
+				var sp: float = e.bulletSpeed * 1.5
+				g.pools.eBullets.take().setup(e.x + cos(a) * e.radius, e.y + sin(a) * e.radius, cos(a) * sp, sin(a) * sp, dm, 7, 6, 1)
+		"nova":
+			for w in (2 + ph):
+				var n := 14
+				var off := w * 0.22
+				var sp: float = e.bulletSpeed * (0.8 + w * 0.3)
+				for i in n:
+					var a := off + float(i) / n * TAU
+					g.pools.eBullets.take().setup(e.x, e.y, cos(a) * sp, sin(a) * sp, dm * 0.85, 7, 6, 1)
+		"summon":
+			var k := 3 + ph
+			for i in k:
+				var a := randf() * TAU
+				spawn_at_point(e.x + cos(a) * (e.radius + 60), e.y + sin(a) * (e.radius + 60))
+			g.spawn_burst(e.x, e.y, col, 18, 220, 3.2, 0.6, true)
+		"slam", "quake":
+			g.add_shake(0.22 if m == "slam" else 0.1)
+			g.spawn_burst(e.x, e.y + e.radius * 0.4, col, 14, 240, 3.4, 0.5, true)
 
 func update_dragon(e: Ent.Enemy, dt: float, dx: float, dy: float, d2: float) -> void:
 	var g = game

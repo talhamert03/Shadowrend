@@ -651,7 +651,7 @@ func begin_wave(wv: int) -> void:
 	music.set_intensity((wv - 1) / (msn.waves - 1.0) if msn.waves > 1 else 0.5)
 	music.set_state("boss" if is_boss_wave(wv) else "battle", is_boss_wave(wv))
 	if is_boss_wave(wv): music.accent("boss")
-	ui.banner("DALGA " + str(wv) + " / " + JS.s(msn.waves), (wd.boss + " UYANIYOR") if is_boss_wave(wv) else (wd.name if wv == 1 else null))
+	ui.banner("DALGA " + str(wv) + " / " + JS.s(msn.waves), (enemies.worldBoss + (" İSTİLA EDİYOR" if msn.get("rival", false) else " UYANIYOR")) if is_boss_wave(wv) else (wd.name if wv == 1 else null))
 
 func end_wave() -> void:
 	if wave >= msn.waves:
@@ -661,7 +661,7 @@ func end_wave() -> void:
 			return
 		mission_complete()
 		return
-	enemies.clear_all()
+	enemies.retreat_all()
 	# dalga sonunda yalnız dalga ödülü kartı; biriken seviyeler sonraki dalgada aralıklı gelir
 	# (eskiden hasat XP'siyle 2–3 seviye + ödül = art arda 3–4 kart ekranı)
 	pendingWaveBonus = true
