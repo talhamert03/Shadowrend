@@ -161,6 +161,15 @@ func paint(wd: Dictionary, cleared: int, w: float, h: float, mode_tall := false,
 			var r := Rect2(p - ts2 * anc * s3 + Vector2(0, 0.0 if boss_i else rxe * 0.22), ts2 * s3)
 			if flip: r.size.x = -r.size.x   # negatif genişlik: yerinde aynalar
 			ci.draw_texture_rect(ti, r, false))
+		if nodes.size() == D.MISSIONS_PER_WORLD and D.mType(wid, i + 1) == "rival":
+			# rakip boss adası: kafatası mührü (5. ve 8. görev)
+			var sk := _tex("res://assets/ui/art/icon/skull.png")
+			var ss := maxf(10.0, rx * 0.4)
+			var sp := p + Vector2(rx * 0.78, -rx * 0.08) - Vector2(ss * 0.5, ss * 0.5)
+			cur.ops.append(func(ci: CanvasItem):
+				_soft(ci, sp + Vector2(ss * 0.5, ss * 0.5), ss * 1.3, Color("#ff3b4e"), 0.45)
+				_ellipse(ci, sp + Vector2(ss * 0.5, ss * 0.5), ss * 0.62, ss * 0.62, Color(0.12, 0.02, 0.05, 0.92))
+				if sk: ci.draw_texture_rect(sk, Rect2(sp + Vector2(ss * 0.14, ss * 0.12), Vector2(ss * 0.72, ss * 0.72)), false, Color("#ff6a78")))
 		if done:
 			var fp := Vector2(x - (rx * 0.82 if n.boss else rx * 0.5), y + ry * 0.2)
 			var fs := maxf(5.0, rx * 0.17)
