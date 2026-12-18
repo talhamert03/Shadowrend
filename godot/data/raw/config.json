@@ -607,7 +607,7 @@
     "rim": "rgba(127,216,255,0.48)"
    },
    "emblem": "arrow",
-   "sigDmg": 0.935
+   "sigDmg": 0.909
   },
   "sapanci": {
    "id": "sapanci",
@@ -640,7 +640,7 @@
     "rim": "rgba(201,191,168,0.45)"
    },
    "emblem": "arrow",
-   "sigDmg": 1.0
+   "sigDmg": 0.95
   },
   "seher": {
    "id": "seher",
@@ -671,7 +671,7 @@
     "rim": "rgba(255,222,158,0.5)"
    },
    "emblem": "star",
-   "sigDmg": 1.042
+   "sigDmg": 0.868
   },
   "simsek": {
    "id": "simsek",
@@ -702,7 +702,7 @@
     "rim": "rgba(150,220,255,0.52)"
    },
    "emblem": "bolt",
-   "sigDmg": 1.974
+   "sigDmg": 2.49
   },
   "savasci": {
    "id": "savasci",
@@ -732,7 +732,7 @@
     "rim": "rgba(184,192,204,0.42)"
    },
    "emblem": "shield",
-   "sigDmg": 0.818
+   "sigDmg": 0.846
   },
   "gokalev": {
    "id": "gokalev",
@@ -764,7 +764,7 @@
     "rim": "rgba(120,180,255,0.52)"
    },
    "emblem": "flame",
-   "sigDmg": 1.603
+   "sigDmg": 1.305
   },
   "korsan": {
    "id": "korsan",
@@ -796,7 +796,7 @@
     "rim": "rgba(245,192,68,0.5)"
    },
    "emblem": "cleaver",
-   "sigDmg": 1.071
+   "sigDmg": 1.141
   },
   "kralice": {
    "id": "kralice",
@@ -828,7 +828,7 @@
     "rim": "rgba(160,200,255,0.5)"
    },
    "emblem": "star",
-   "sigDmg": 0.777
+   "sigDmg": 0.817
   },
   "sovalye": {
    "id": "sovalye",
@@ -839,6 +839,7 @@
    "stonePrice": 460,
    "style": "melee",
    "startWeapon": "yemin",
+   "sigDmg": 1.039,
    "lore": "Sur kapısını kırk kış tek başına tuttu; yemin ettiği gün kılıcını taşa sapladı, taş onu geri vermedi. O gün beri kılıç avucunda değil yanında süzülüyor ve her indiğinde zemin ayazla çatlıyor.",
    "mods": {
     "dmgPct": 0.065,
@@ -888,7 +889,7 @@
     "rim": "rgba(201,167,122,0.45)"
    },
    "emblem": "shield",
-   "sigDmg": 1.048
+   "sigDmg": 1.013
   },
   "fenerci": {
    "id": "fenerci",
@@ -919,7 +920,7 @@
     "rim": "rgba(125,255,184,0.48)"
    },
    "emblem": "star",
-   "sigDmg": 1.038
+   "sigDmg": 1.709
   },
   "zehra": {
    "id": "zehra",
@@ -951,7 +952,7 @@
     "rim": "rgba(156,255,90,0.5)"
    },
    "emblem": "flame",
-   "sigDmg": 0.603
+   "sigDmg": 0.796
   },
   "demirhan": {
    "id": "demirhan",
@@ -983,7 +984,7 @@
     "rim": "rgba(255,211,106,0.52)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.781
+   "sigDmg": 0.661
   },
   "prizma": {
    "id": "prizma",
@@ -1015,7 +1016,7 @@
     "rim": "rgba(201,166,255,0.5)"
    },
    "emblem": "eye",
-   "sigDmg": 0.558
+   "sigDmg": 0.539
   },
   "zaman": {
    "id": "zaman",
@@ -1048,7 +1049,7 @@
     "rim": "rgba(255,207,106,0.52)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.489
+   "sigDmg": 0.805
   },
   "baltaci": {
    "id": "baltaci",
@@ -1079,7 +1080,7 @@
     "rim": "rgba(201,205,212,0.45)"
    },
    "emblem": "shield",
-   "sigDmg": 0.721
+   "sigDmg": 0.684
   },
   "avci": {
    "id": "avci",
@@ -1111,7 +1112,7 @@
     "rim": "rgba(232,240,255,0.45)"
    },
    "emblem": "arrow",
-   "sigDmg": 0.819
+   "sigDmg": 1.106
   },
   "kanrahip": {
    "id": "kanrahip",
@@ -1142,7 +1143,7 @@
     "rim": "rgba(255,58,74,0.5)"
    },
    "emblem": "flame",
-   "sigDmg": 0.709
+   "sigDmg": 0.955
   },
   "gecedans": {
    "id": "gecedans",
@@ -1175,7 +1176,7 @@
     "rim": "rgba(201,166,255,0.5)"
    },
    "emblem": "eye",
-   "sigDmg": 0.785
+   "sigDmg": 1.059
   },
   "ejder": {
    "id": "ejder",
@@ -1207,7 +1208,7 @@
     "rim": "rgba(255,140,60,0.55)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.385
+   "sigDmg": 0.358
   },
   "mizrakci": {
    "id": "mizrakci",
@@ -1238,7 +1239,7 @@
     "rim": "rgba(47,184,168,0.45)"
    },
    "emblem": "shield",
-   "sigDmg": 1.014
+   "sigDmg": 0.85
   },
   "bumerang": {
    "id": "bumerang",
@@ -1269,7 +1270,7 @@
     "rim": "rgba(255,176,74,0.45)"
    },
    "emblem": "arrow",
-   "sigDmg": 1.008
+   "sigDmg": 1.361
   },
   "tirpanci": {
    "id": "tirpanci",
@@ -1300,7 +1301,7 @@
     "rim": "rgba(58,255,138,0.45)"
    },
    "emblem": "skull",
-   "sigDmg": 0.686
+   "sigDmg": 0.573
   },
   "gulcadi": {
    "id": "gulcadi",
@@ -1331,7 +1332,7 @@
     "rim": "rgba(255,74,106,0.5)"
    },
    "emblem": "flame",
-   "sigDmg": 0.89
+   "sigDmg": 1.426
   },
   "kuzgun": {
    "id": "kuzgun",
@@ -1363,7 +1364,7 @@
     "rim": "rgba(180,108,255,0.55)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.548
+   "sigDmg": 0.892
   },
   "tuzakci": {
    "id": "tuzakci",
@@ -1394,7 +1395,7 @@
     "rim": "rgba(255,138,42,0.45)"
    },
    "emblem": "shield",
-   "sigDmg": 1.092
+   "sigDmg": 1.034
   },
   "barutcu": {
    "id": "barutcu",
@@ -1425,7 +1426,7 @@
     "rim": "rgba(255,90,26,0.5)"
    },
    "emblem": "flame",
-   "sigDmg": 1.344
+   "sigDmg": 1.713
   },
   "kukla": {
    "id": "kukla",
@@ -1456,7 +1457,7 @@
     "rim": "rgba(255,90,208,0.5)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.692
+   "sigDmg": 0.731
   },
   "cellat": {
    "id": "cellat",
@@ -1487,7 +1488,7 @@
     "rim": "rgba(216,26,42,0.5)"
    },
    "emblem": "skull",
-   "sigDmg": 0.584
+   "sigDmg": 0.545
   },
   "karadelik": {
    "id": "karadelik",
@@ -1519,7 +1520,7 @@
     "rim": "rgba(154,90,255,0.55)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.407
+   "sigDmg": 0.267
   },
   "zincirci": {
    "id": "zincirci",
@@ -1549,7 +1550,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "shield",
-   "sigDmg": 1.28
+   "sigDmg": 1.327
   },
   "simyaci": {
    "id": "simyaci",
@@ -1579,7 +1580,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "flame",
-   "sigDmg": 1.601
+   "sigDmg": 2.161
   },
   "falci": {
    "id": "falci",
@@ -1610,7 +1611,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 1.247
+   "sigDmg": 1.562
   },
   "kamci": {
    "id": "kamci",
@@ -1641,7 +1642,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "flame",
-   "sigDmg": 0.598
+   "sigDmg": 0.653
   },
   "golge": {
    "id": "golge",
@@ -1672,7 +1673,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 1.179
+   "sigDmg": 1.404
   },
   "kemik": {
    "id": "kemik",
@@ -1703,7 +1704,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 1.061
+   "sigDmg": 1.747
   },
   "ayaz": {
    "id": "ayaz",
@@ -1734,7 +1735,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.584
+   "sigDmg": 0.961
   },
   "totem": {
    "id": "totem",
@@ -1765,7 +1766,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "shield",
-   "sigDmg": 3.051
+   "sigDmg": 5.025
   },
   "yildiz": {
    "id": "yildiz",
@@ -1797,7 +1798,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.376
+   "sigDmg": 0.282
   },
   "siren": {
    "id": "siren",
@@ -1828,7 +1829,7 @@
     "rim": "rgba(255,255,255,0.4)"
    },
    "emblem": "bolt",
-   "sigDmg": 0.462
+   "sigDmg": 0.492
   }
  },
  "CHAR_CARD_REQ": [0, 0, 3, 10, 30, 80, 200, 400, 800, 1600],

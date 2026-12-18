@@ -371,7 +371,9 @@ func missionDef(w: int, m: int) -> Dictionary:
 		"roster": wd.get("roster"),
 		"gemMul": wd.gemMul * (1 + (m - 1) * 0.06),
 		# ilk görevlerde daha sık seviye atlama: ilk güç seçimi ~10 sn'de, 1-1 sonunda ~Sv 6
-		"xpMul": 1.0 / JS.num(wd, "density", 1.0) * ((([2.0, 1.5, 1.25] as Array)[m - 1]) if (w == 1 and m <= 3) else 1.0),
+		# kısa bölümler (v6): görev ~%40 kısaldı → XP %25 hızlı (koşu içi seviye temposu korunur:
+		# 2–4 dakikada Sv 9–12 — kart seçimleri sık, güç eğrisi bölüm sonuna yetişir)
+		"xpMul": 1.25 / JS.num(wd, "density", 1.0) * ((([1.7, 1.3, 1.1] as Array)[m - 1]) if (w == 1 and m <= 3) else 1.0),
 		"eliteChance": wd.eliteChance + (m - 1) * 0.006,
 		"mixOffset": mixOffset,
 		"type": mt,

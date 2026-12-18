@@ -704,6 +704,15 @@ func _process(_dt: float) -> void:
 				_benchDone = true
 				print("BENCH ", g.player.charId, " dps=", snappedf(Combat.devDmg / float(_arg("bench")), 0.1), " kills=", g.kills)
 				get_tree().quit()
+		if _arg("bossbench") != "":
+			g.player.xp = 0.0; g.player.pendingLevels = 0
+		if _arg("bossbench") != "" and not _benchDone and g.time >= float(_arg("bossbench")):
+			# geliştirici: bossbench=sn (wave=son ile) — boss dalgasında sabit sürede verilen hasar
+			_benchDone = true
+			var bb = g.enemies.boss
+			print("BBENCH ", JSON.stringify({"char": g.player.charId, "rar": JS.i(g.char_def().get("rarity")), "dps": snappedf(Combat.devDmg / maxf(1.0, g.time), 0.1),
+				"bossFrac": snappedf(1.0 - (bb.hp / bb.maxHp if bb else 0.0), 0.001), "plv": g.player.level}))
+			get_tree().quit()
 		var now := Time.get_ticks_msec() / 1000.0
 		if now - _logT > 3.0:
 			_logT = now
