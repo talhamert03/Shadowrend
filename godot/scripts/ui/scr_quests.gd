@@ -176,7 +176,7 @@ func _ribbon(y: float, title: String, info: String, delay: float, col := YEL) ->
 	var w := l.text_width() + 26
 	b.draw.connect(func():
 		b.draw_rect(Rect2(0, 5, 4, 22), ComicSkin.GOLD)
-		b.draw_polyline_colors(PackedVector2Array([Vector2(0, 33), Vector2(w + 90, 33)]), PackedColorArray([Color(ComicSkin.GOLD, 0.6), Color(ComicSkin.GOLD, 0.0)]), 1.4, true))
+		pass)
 	_content.add_child(b)
 	_anim_in[b] = delay
 	if info != "":

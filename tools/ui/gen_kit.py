@@ -58,7 +58,7 @@ def grad(stops, v):
 V = Y / BS                  # 0 üst … 1 alt
 box = sdf(0, 0, BS, BS, R)
 OUTL = 2.2
-LIP = 4.5
+LIP = 6.5
 
 
 def shadow(l, dy, blur, al):
@@ -70,9 +70,11 @@ def btn_body():
     l = L(); shadow(l, 4, 6, 0.55)
     l.over(0.045, cov(box))
     lip = sdf(OUTL, OUTL, BS - OUTL, BS - OUTL, R - OUTL)
-    l.over(0.46, cov(lip))
+    l.over(np.interp(V, [0.7, 0.88, 1.0], [0.56, 0.52, 0.38]), cov(lip))
     face = sdf(OUTL, OUTL, BS - OUTL, BS - OUTL - LIP, R - OUTL)
-    l.over(np.interp(V, [0, 0.35, 0.9], [1.0, 0.93, 0.74]), cov(face))
+    l.over(np.interp(V, [0, 0.35, 0.9], [1.0, 0.95, 0.80]), cov(face))
+    # yüzün alt pahı: yüz ile kalın etek arasında ince koyu geçiş
+    l.over(0.0, cov(face) * (1 - cov(face + 2.2, 1.6)) * np.interp(V, [0.6, 0.86], [0.0, 0.22]))
     return l.img()
 
 
@@ -87,16 +89,24 @@ def btn_gloss():
     return l.img()
 
 
-GOLD = [(0.0, (1.0, 0.95, 0.74)), (0.16, (0.97, 0.80, 0.42)), (0.5, (0.80, 0.56, 0.24)), (0.82, (0.52, 0.32, 0.12)), (1.0, (0.86, 0.62, 0.30))]
+# seçim çerçevesi: kalın, düz, şeker gibi altın — ince metal çizgi değil
+SOLID = [(0.0, (1.0, 0.93, 0.55)), (0.12, (1.0, 0.83, 0.32)), (0.6, (1.0, 0.70, 0.18)), (0.9, (0.93, 0.52, 0.10)), (1.0, (0.80, 0.40, 0.08))]
 
 
-def rim(w, dark, inset=0.0):
+def rim_solid():
     l = L()
-    o = sdf(inset, inset, BS - inset, BS - inset, R - inset)
-    band = cov(o + OUTL * dark) * (1 - cov(o + OUTL * dark + w))
-    l.over(grad(GOLD, V), band)
-    inner = cov(o + OUTL * dark + w) * (1 - cov(o + OUTL * dark + w + 1.1))
-    l.over(0.03, inner * 0.75)
+    band = cov(box + OUTL) * (1 - cov(box + OUTL + 3.8))
+    l.over(grad(SOLID, V), band)
+    l.over(1.0, cov(box + OUTL) * (1 - cov(box + OUTL + 1.2, 0.7)) * np.interp(Y, [0, 10, 30], [0.75, 0.3, 0.0]))
+    l.over(0.03, cov(box + OUTL + 3.8) * (1 - cov(box + OUTL + 5.2)) * 0.7)
+    return l.img()
+
+
+def rim_soft():
+    """ikincil kenar: renksiz yumuşak pah (altın çizgi yerine)"""
+    l = L()
+    band = cov(box + 1.6) * (1 - cov(box + 3.8, 1.0))
+    l.over(np.dstack([np.full_like(V, .86), np.full_like(V, .84), np.full_like(V, .98)]), band * np.interp(Y, [0, 10, 34, 56], [0.62, 0.40, 0.22, 0.14]))
     return l.img()
 
 
@@ -153,7 +163,7 @@ def main():
     G = 4
     W, H = 4 * (RW * K + G), 2 * (RH * K + G) + 128 + G
     A = np.zeros((H, W, 4))
-    parts = [btn_body(), btn_gloss(), rim(2.6, 1.0), glow(), panel_body(), panel_gloss(), rim(1.5, 0.72), inset()]
+    parts = [btn_body(), btn_gloss(), rim_solid(), glow(), panel_body(), panel_gloss(), rim_soft(), inset()]
     for i, p in enumerate(parts):
         x = (i % 4) * (RW * K + G); y = (i // 4) * (RH * K + G)
         A[y:y + p.shape[0], x:x + p.shape[1]] = p

@@ -618,12 +618,10 @@ static func title_wings(d: CanvasItem, c: Vector2, half: float, reach := 46.0) -
 	for sg in [-1.0, 1.0]:
 		var p := c + Vector2(sg * (half + 12.0), 0)
 		d.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4), p + Vector2(4, 0), p + Vector2(0, 4), p + Vector2(-4, 0)]), GOLD)
-		d.draw_polyline_colors(PackedVector2Array([p + Vector2(sg * 7, 0), p + Vector2(sg * reach, 0)]), PackedColorArray([GOLD, Color(GOLD, 0.0)]), 1.6, true)
 
-static func gold_line(d: CanvasItem, c: Vector2, half: float, a := 0.95) -> void:
-	var g := Color("#ffdf95", a)
-	var z := Color(GOLD, 0.0)
-	d.draw_polygon(PackedVector2Array([c + Vector2(-half, 0), c + Vector2(0, -1.2), c + Vector2(half, 0), c + Vector2(0, 1.2)]), PackedColorArray([z, g, z, g]))
+## (kaldırıldı) ince altın süs çizgisi — mobil oyunda çizgi değil kalın yüzey konuşur; çağrı yerleri dursun diye boş
+static func gold_line(_d: CanvasItem, _c: Vector2, _half: float, _a := 0.95) -> void:
+	pass
 
 # ═════════════ ANA MENÜ KABUĞU ═════════════
 
@@ -730,7 +728,7 @@ static func _skin_dock(L: Lyr) -> void:
 		var mc := Vector2(W * 0.5, 12.0)
 		d.draw_circle(mc, 39.0, INK, true, -1.0, true)
 		d.draw_circle(mc, 37.0, Color("#241f2b"), true, -1.0, true)
-		d.draw_arc(mc, 37.0, PI, TAU, 48, Color("#ffdf95"), 1.6, true))
+		d.draw_arc(mc, 36.0, PI * 1.04, TAU * 0.98, 48, Color(1, 1, 1, 0.16), 2.0, true))
 	var ind := L.find(".dk-ind")
 	if ind: strip(L, ind)       # gösterge: yerine scr_menu'deki kayan altın hap
 	for t in L.find_all(".dk-tab"):
@@ -774,7 +772,7 @@ static func skin_home(L: Lyr) -> void:
 			if String(k.d.key).begins_with(".map-sheen"): hide(L, k)
 		under(hm, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2.ZERO, sz), Color("#1a0f24"), 14, 0.0, Vector2(4, 6), false))
 		over(hm, func(d: Node2D, sz: Vector2):
-			nine(d, "rim", Rect2(Vector2(-1, -1), sz + Vector2(2, 2)), 1.15))
+			nine(d, "rim_thin", Rect2(Vector2(-1, -1), sz + Vector2(2, 2)), 1.3))
 	var pd := L.find_id("#map-pedestal")
 	if pd:
 		strip(L, pd)
@@ -861,29 +859,29 @@ static func _battle_btn(L: Lyr) -> void:
 		if String(k.d.key).begins_with(".bb-shine"): hide(L, k)
 	under(b, func(d: Drawer, sz: Vector2):
 		var r := Rect2(Vector2(2, 0), sz - Vector2(4, 4))
-		# nefes alan kızıl-altın hale
+		# kalın, basılası gövde: altın yüz + koyu turuncu etek; arkada nefes alan sıcak ışık
 		var k := 0.5 + 0.5 * sin(d.t * 2.6)
-		nine(d, "glow", r.grow(2.0 + k * 3.0), 1.5, Color(1.0, 0.36, 0.22, 0.30 + 0.35 * k))
-		nine(d, "btn", r, 1.4, Color("#cc1a2c"))
-		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.95), Vector2(r.size.x * 0.42, r.size.y * 0.42), Color(1.0, 0.42, 0.12, 0.34))
-		nine(d, "btn_gloss", r, 1.4, Color(1, 1, 1, 0.5))
-		nine(d, "rim", r, 1.4)
-		sweep(d, r.grow(-4), d.t, 2.8, 0.30)
-		# köşede dolaşan altın kıvılcım
-		var g := fmod(d.t + 0.9, 2.8) / 0.8
-		if g < 1.0: glint(d, Vector2(r.end.x - 24, r.position.y + 5), 16.0 * sin(g * PI), Color(1, 0.95, 0.8, sin(g * PI))), true)
+		soft(d, sz * 0.5, Vector2(sz.x * 0.62, sz.y * (0.95 + 0.08 * k)), Color(1.0, 0.55, 0.12, 0.26 + 0.14 * k))
+		nine(d, "btn", r, 1.55, Color("#ffb21f"))
+		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.74), Vector2(r.size.x * 0.46, r.size.y * 0.30), Color(1.0, 0.36, 0.02, 0.42))
+		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.16), Vector2(r.size.x * 0.46, r.size.y * 0.26), Color(1.0, 0.97, 0.55, 0.55))
+		nine(d, "btn_gloss", r, 1.55, Color(1, 1, 1, 0.9))
+		sweep(d, r.grow(-5), d.t, 2.8, 0.38), true)
 	var tx := L.find(".bb-text")
 	if tx:
 		var kids: Array = []
 		_collect_text(tx, kids)
 		for i in kids.size():
 			var t: Lyr.N = kids[i]
-			if i == 0: font(t, 1.32, Color.WHITE, 2.8, 3.2)
-			else: font(t, 1.08, Color("#ffdf9c"), 1.2, 1.2)
+			if i == 0: font(t, 1.36, Color.WHITE, 3.2, 3.6)
+			else: font(t, 1.08, Color("#fff6d8"), 1.8, 1.4)
 	var bl := L.find(".bb-blades")
 	if bl:
 		under(bl, func(d: Node2D, sz: Vector2):
-			medal(d, sz * 0.5, sz.x * 0.62, Color("#3a1620")))
+			var c := sz * 0.5
+			d.draw_circle(c + Vector2(0, 2.0), sz.x * 0.60, Color(1.0, 0.86, 0.42, 0.75), true, -1.0, true)
+			d.draw_circle(c, sz.x * 0.60, Color("#8a3208"), true, -1.0, true)
+			d.draw_circle(c + Vector2(0, 1.5), sz.x * 0.56, Color("#b5480e"), true, -1.0, true))
 
 static func _collect_text(n: Lyr.N, out: Array) -> void:
 	if n.txt: out.append(n)
