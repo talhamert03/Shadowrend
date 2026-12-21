@@ -14,6 +14,7 @@ var atkPct := 0.0; var dodge := 0.0; var lifeSteal := 0.0; var noHeal := false
 var luck := 0.0; var harvest := 0.0; var xpMult := 1.0
 var explodeChance := 0.0; var explodeDmgPct := 0.0; var explodeRPct := 0.0
 var money := 0.0; var totalMoney := 0.0; var itemCounts := {}
+var brawler := false   # yakın dövüş kahramanı (kısa menzilli imza silahı)
 var level := 1; var xp := 0.0; var xpNext := 0.0; var pendingLevels := 0
 var invuln := 0.0; var facing := 0.0; var walk := 0.0; var moving := false
 var attackT := 0.0; var hurtT := 0.0; var faceHold := 0.0; var faceLeft := false

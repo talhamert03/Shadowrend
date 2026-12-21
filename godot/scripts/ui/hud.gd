@@ -1031,6 +1031,43 @@ func boss_moment(kind: String, nm) -> void:
 	bmN.shadow_list = UIK.shadows("rgba(240, 199, 122, 0.55) 0px 0px 22px, rgb(0, 0, 0) 0px 2px 0px" if kind == "down" else "rgba(255, 59, 78, 0.45) 0px 0px 18px, rgb(0, 0, 0) 0px 2px 0px")
 	_layout()
 
+## olay simgesi (24 px, beyaz-krem kalın şekil): kristal · ruh damlası · rüzgâr · kese · kılıçlar · hedef · uyarı
+static func _ev_glyph(c: CanvasItem, nm: String, o: Vector2) -> void:
+	var col := Color("#fff4d6")
+	var ink := Color(0, 0, 0, 0.55)
+	if nm.begins_with("SUNAK"):
+		var P := PackedVector2Array([o + Vector2(0, -12), o + Vector2(7, -4), o + Vector2(5, 6), o + Vector2(0, 12), o + Vector2(-5, 6), o + Vector2(-7, -4)])
+		c.draw_colored_polygon(P, Color("#ffc23a"))
+		c.draw_colored_polygon(PackedVector2Array([P[0], P[1], o + Vector2(0, -2)]), Color("#fff0b0"))
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -2), P[1], P[2], P[3]]), Color("#f08a1a"))
+	elif nm.begins_with("RUH"):
+		c.draw_circle(o + Vector2(0, 3), 8.0, Color("#8fdcff"), true, -1.0, true)
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(-7, 0), o + Vector2(1, -13), o + Vector2(7, 0)]), Color("#8fdcff"))
+		c.draw_circle(o + Vector2(-3, 3), 1.9, ink, true, -1.0, true); c.draw_circle(o + Vector2(3, 3), 1.9, ink, true, -1.0, true)
+	elif nm.begins_with("RÜZ"):
+		for i in 3:
+			var y := -7.0 + i * 7.0
+			var L := [8.0, 11.0, 6.0][i] as float
+			c.draw_line(o + Vector2(-11, y), o + Vector2(L - 3.0, y), col, 3.0, true)
+			c.draw_arc(o + Vector2(L - 3.0, y - 3.0), 3.0, -PI * 0.6, PI * 0.5, 10, col, 3.0, true)
+	elif nm.begins_with("ALTIN"):
+		c.draw_circle(o + Vector2(0, 3), 9.0, Color("#c98a3a"), true, -1.0, true)
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(-6, -11), o + Vector2(6, -11), o + Vector2(3, -4), o + Vector2(-3, -4)]), Color("#c98a3a"))
+		c.draw_circle(o + Vector2(0, 3), 5.0, Color("#ffd95a"), true, -1.0, true)
+	elif nm.begins_with("MEYDAN"):
+		for sg in [-1.0, 1.0]:
+			c.draw_line(o + Vector2(-9 * sg, -10), o + Vector2(7 * sg, 7), col, 3.6, true)
+			c.draw_line(o + Vector2(3 * sg, 10), o + Vector2(10 * sg, 3), Color("#ffc23a"), 3.0, true)
+	elif nm.begins_with("AV"):
+		c.draw_arc(o, 8.5, 0, TAU, 28, col, 2.8, true)
+		c.draw_circle(o, 2.8, col, true, -1.0, true)
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2)
+			c.draw_line(o + d * 6.0, o + d * 13.0, col, 2.8, true)
+	else:
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -12), o + Vector2(12, 9), o + Vector2(-12, 9)]), Color("#ffc23a"))
+		c.draw_rect(Rect2(o + Vector2(-1.6, -5), Vector2(3.2, 8)), ink); c.draw_rect(Rect2(o + Vector2(-1.6, 4.4), Vector2(3.2, 3)), ink)
+
 func event_banner(nm: String, sub: String, col) -> void:
 	var ec := JS.col(col)
 	var box := Control.new()
@@ -1041,24 +1078,24 @@ func event_banner(nm: String, sub: String, col) -> void:
 	var e := _txt(box).style(false, 400, 11, 0, "#d8d2dc", "", 14)
 	e.text = sub
 	var tw := maxf(b.text_width(), e.text_width())
-	var w := minf(10 + 16 + 10 + tw + 16, W * 0.86)
-	var h := 53.0
-	var a := Color(11 / 255.0, 9 / 255.0, 16 / 255.0, 0.2)
-	var d := Color(11 / 255.0, 9 / 255.0, 16 / 255.0, 0.86)
-	var bg := _panel(box, 12, [a, d, d, a], 0.2, 0.8, 0, Color(0, 0, 0, 0), Color(ec, 0.5))
+	var w := minf(62 + tw + 20, W * 0.9)
+	var h := 56.0
+	var bg := Draw.new(func(c: Control):
+		ComicSkin.nine(c, "panel", Rect2(0, 0, w, h), 1.0, ComicSkin.COAL)
+		ComicSkin.nine(c, "panel_gloss", Rect2(0, 0, w, h), 1.0)
+		ComicSkin.soft(c, Vector2(30, h * 0.5), Vector2(60, 40), Color(ec, 0.28)))
+	bg.size = Vector2(w, h)
+	box.add_child(bg)
 	box.move_child(bg, 0)
-	_panel_size(bg, Vector2(w, h))
 	var gem := Draw.new(func(c: Control):
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = ec
-		sb.shadow_color = Color(ec, 0.55)
-		sb.shadow_size = 8
-		c.draw_style_box(sb, Rect2(0, 0, 16, 16)))
-	gem.size = Vector2(16, 16)
-	gem.position = Vector2(10, (h - 16) * 0.5)
+		ComicSkin.medal(c, Vector2(20, 20), 21.0, ec.darkened(0.45))
+		_ev_glyph(c, nm, Vector2(20, 20)))
+	gem.size = Vector2(40, 40)
+	gem.pivot_offset = Vector2(20, 20)
+	gem.position = Vector2(10, (h - 40) * 0.5)
 	box.add_child(gem)
-	b.position = Vector2(36, 8)
-	e.position = Vector2(36, 8 + 22 + 1)
+	b.position = Vector2(60, 9)
+	e.position = Vector2(60, 9 + 22 + 1)
 	box.size = Vector2(w, h)
 	box.pivot_offset = Vector2(w * 0.5, h * 0.5)
 	_evs.append({"node": box, "gem": gem, "at": _t})
@@ -1203,7 +1240,7 @@ func _tick_hud(rm: bool) -> void:
 		box.position = Vector2(W * 0.5 - box.size.x * 0.5, top + y)
 		box.scale = Vector2(sc, sc)
 		box.modulate.a = al
-		(E.gem as Control).position.y = (53 - 16) * 0.5 + UIK.kf([[0.0, 0.0], [0.5, -4.0], [1.0, 0.0]], fmod(age, 1.4) / 1.4, UIK.EASE_IN_OUT)
+		(E.gem as Control).position.y = 8.0 + UIK.kf([[0.0, 0.0], [0.5, -4.0], [1.0, 0.0]], fmod(age, 1.4) / 1.4, UIK.EASE_IN_OUT)
 	# süper flaşları (650 ms ease-out; 700 ms'de silinir)
 	for i in range(_flashes.size() - 1, -1, -1):
 		var F: Dictionary = _flashes[i]

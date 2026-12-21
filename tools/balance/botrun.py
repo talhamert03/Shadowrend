@@ -16,13 +16,13 @@ def parse(s):
 def one(job):
     hero, w, m, seed, skill, extra = job
     lv, gear = EXP[w]
-    args = ["autorun", "bot=1", f"char={hero}", f"world={w}", f"mission={m}", "speed=8", f"botskill={skill}", f"seed={seed}", f"lvl={lv}"]
+    args = ["autorun", "bot=1", f"char={hero}", f"world={w}", f"mission={m}", "speed=" + os.environ.get("BOT_SPEED", "16"), f"botskill={skill}", f"seed={seed}", f"lvl={lv}"]
     if gear: args.append(f"gear={gear}")
     args += extra
     env = dict(os.environ, DISPLAY=os.environ.get("DISPLAY", ":98"))
     try:
-        r = subprocess.run([G, "--path", P, "--audio-driver", "Dummy", "--resolution", "270x480", "--"] + args,
-                           capture_output=True, text=True, timeout=1500, env=env)
+        r = subprocess.run([G, "--headless", "--path", P, "--audio-driver", "Dummy", "--resolution", "270x480", "--"] + args,
+                           capture_output=True, text=True, timeout=float(os.environ.get("BOT_TIMEOUT", "1500")), env=env)
         for line in r.stdout.splitlines():
             if line.startswith("BOTRESULT "): return json.loads(line[10:])
     except Exception as e: return {"err": str(e), "char": hero, "world": w, "mission": m}

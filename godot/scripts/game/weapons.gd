@@ -203,6 +203,9 @@ func reset() -> void:
 	judgeT = null
 	bowPos = Vector2.ZERO; bowAim = 0; bowFireCount = 0; rainShots = 0; bowDraw = 0
 	var hd0 = game.char_def()
+	if game.player:
+		var sw0 = W.get(hd0.get("startWeapon", ""), {}) if hd0 else {}
+		game.player.brawler = sw0.has("range") and (not sw0.has("kind") or str(sw0.kind) == "drain")
 	hitCol = Color(str(HIT_COL.get(hd0.id if hd0 else "", "#ffe6bc")))
 	slingPos = Vector2.ZERO; slingAim = 0; slingFireCount = 0; slingWind = 0; _slWindT = 0
 	beamFireCount = 0
@@ -320,6 +323,14 @@ func find_nearest() -> void:
 		if d2 < bd and (r3 == null or r3.on_screen(e.x, e.y)):
 			bd = d2
 			best = e
+	# boss önceliği: menzildeki boss, dibimizde (75 px) başka düşman yokken hedef alınır
+	var bo: Ent.Enemy = game.enemies.boss
+	if bo and bo.hp > 0 and best != bo and bd > 75.0 * 75.0 and (r3 == null or r3.on_screen(bo.x, bo.y)):
+		var b2: float = (bo.x - p.x) * (bo.x - p.x) + (bo.y - p.y) * (bo.y - p.y)
+		var lim: float = bo.radius + (100.0 if p.brawler else 320.0)
+		if b2 < lim * lim:
+			best = bo
+			bd = b2
 	nearest = best
 	nearestD2 = bd
 

@@ -133,9 +133,9 @@ func _init() -> void:
 # ═══════════ config.js fonksiyonları ═══════════
 
 func xpToNext(level: float) -> float:
-	# ilk güç seçimi her turda erken gelsin (Sv1→2: 16 → 9)
-	if level <= 1.0: return 9.0
-	return floor(11.0 * pow(1.235, level - 1) + 5.0 * level)
+	# denge v7 — Vampire Survivors temposu: ilk dakikada 6–8, bölüm sonunda 14+ kart. Eski eğri
+	# (11·1,235^n + 5n) botla 90. saniyede 1–6. seviyede bırakıyordu; "güçlendim" hissi hiç gelmiyordu.
+	return floor(6.0 * pow(1.2, level - 1) + 4.0 * level - 3.0)
 
 func waveTime(w: float, waves: float, total := -1.0) -> float:
 	if not (waves >= 1):
@@ -354,8 +354,10 @@ func missionDef(w: int, m: int) -> Dictionary:
 	# dev boss dövüşü (v6): denge botu ölçümü — beklenen güçte (dünyanın kahraman seviyesi + ekipmanı,
 	# koşu içi Sv 11–13) boss eski canla D1'de ~30 sn, D2+'da 4–12 sn'de eriyordu. Hedef: dünya boss'u
 	# ~50 sn, rakip boss ~30 sn (botun becerisi 0,5; gündelik oyuncuda 1–2 dk).
-	bossHpMul *= 1.7 if w == 1 else 5.0 + (w - 2) * 0.8
-	if rival: bossHpMul *= 0.65
+	# v7 yeniden ölçüm (yeni seviye eğrisi, 12 koşu): eski çarpan (×1,7 / ×5–11,4) 100–220 sn'lik can süngeriydi
+	# ve bot 17 boss görevinin 17'sini kaybediyordu. Hedef aynı: dünya boss'u ~45 sn, rakip ~30 sn.
+	bossHpMul *= 0.24 if w == 1 else 0.34 + (w - 2) * 0.08
+	if rival: bossHpMul *= 0.85
 	var objective: String
 	if rival:
 		objective = "RAKİP BOSS: " + str(BOSSES[bossId].name)

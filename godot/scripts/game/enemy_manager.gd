@@ -132,12 +132,15 @@ func obtain(type: String, x: float, y: float, p_hpMul: float, p_dmgMul: float) -
 		e.hp = e.maxHp
 		e.speed = B.speed
 		e.radius = B.radius
-		e.dmg = B.dmg * p_dmgMul
+		# boss vuruşu ilk dünyalarda yumuşak: oyuncu hamleleri okumayı öğrenirken iki hatada ölmesin
+		var bw: int = int(game.msn.get("world", 10)) if game.msn else 10
+		var soft: float = [0.5, 0.66, 0.76, 0.8][bw - 1] if bw <= 4 else 0.78
+		e.dmg = B.dmg * p_dmgMul * 0.7 * soft
 		e.xp = B.xp
 		e.color = D.COLORS.boss
 		e.knockRes = B.knockRes
 		e.chargeCd = B.chargeCd * 0.6
-		e.bulletDmg = B.bulletDmg * p_dmgMul
+		e.bulletDmg = B.bulletDmg * p_dmgMul * soft
 		e.bulletSpeed = B.bulletSpeed
 		e.spitCd = D.DRAGON.spitCd * 0.6 if e.bossKind == "ejder" else B.spitCd
 		e.leapCd = D.DRAGON.leapCd * (0.6 if e.phase >= 2 else 1.0) * 0.8
@@ -219,7 +222,7 @@ func start_wave(w: int) -> void:
 	hpMul = D.waveHpMul(w) * mh * hard
 	dmgMul = D.waveDmgMul(w) * md * (1.0 if w <= 1 else 1.04)
 	weights = D.waveWeights(eff, msn.roster)
-	densityMul = JS.num(msn, "density", 1.0) * (0.4 if game.is_boss_wave(w) else 1.0)
+	densityMul = JS.num(msn, "density", 1.0) * (0.24 if game.is_boss_wave(w) else 1.0)   # boss dalgası: sürü geri çekilir, sahne boss'un
 	interval = D.spawnGap(w, 1)
 	batch = D.spawnBatch(w, densityMul, 1)
 	waveT = 0; queue = 0; qTimer = 0
@@ -536,6 +539,8 @@ func spawn_boss() -> void:
 	var hm := (bossHpMul if bossHpMul else hpMul) * (1 + bossCount * 0.55)
 	var e := obtain("boss", g.player.x, g.viewT - 140, hm, dmgMul)
 	bossSpawnT = g.time
+	# boss öncesi nefes: kahraman canının %30'unu geri alır (sınava yarım canla girilmesin)
+	g.player.heal(g.player.maxHp * 0.3)
 	bossHp0 = e.maxHp
 	if g.arena:
 		e.x = maxf(g.arena.l + 40, minf(g.arena.r - 40, e.x))
@@ -1160,6 +1165,9 @@ func on_death(e: Ent.Enemy) -> void:
 			for i in 2:
 				g.pools.particles.take().setup(e.x, e.y, 0, -120 - i * 30, 0.5, 2.6 - i * 0.6, "#f0eae4", 0.9, 0, true)
 	g.spawn_gem(e.x, e.y, e.xp)
+	# yakın dövüşçü öldürdükçe toparlanır (canının %0,8'i): sürüye dalmak ödüllenir
+	var hp1: Player = g.player
+	if hp1.brawler and not hp1.noHeal and hp1.hp > 0.0: hp1.hp = minf(hp1.maxHp, hp1.hp + hp1.maxHp * 0.008)
 	g.roll_heart_drop(e)
 	if g.powerups: g.powerups.roll(e.x, e.y, e.elite or e.isBoss)
 	if killSndT <= 0:

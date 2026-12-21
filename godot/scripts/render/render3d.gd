@@ -321,6 +321,24 @@ var _altarHalo: MeshInstance3D
 var _altarShards: Array = []      # kristalin çevresinde dönen küçük kristaller
 var _altarFlames: Array = []      # dikilitaş alevleri
 
+## uzun, köşeli kristal (birim yükseklik ±1): yüz başına ayrı normal
+static func _crystal_geo(n: int) -> ArrayMesh:
+	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var u0 := Vector3(cos(a0), 0.36, sin(a0)); var u1 := Vector3(cos(a1), 0.36, sin(a1))
+		var d0 := Vector3(cos(a0) * 0.72, -0.35, sin(a0) * 0.72); var d1 := Vector3(cos(a1) * 0.72, -0.35, sin(a1) * 0.72)
+		for tr in [[Vector3(0, 1, 0), u0, u1], [u0, d0, d1], [u0, d1, u1], [d0, Vector3(0, -1, 0), d1]]:
+			var fn: Vector3 = (tr[2] - tr[0]).cross(tr[1] - tr[0]).normalized()
+			# ön yüz (saat yönü) dışa baksın
+			if fn.dot(tr[0] + tr[1] + tr[2]) < 0.0:
+				fn = -fn
+				tr = [tr[0], tr[2], tr[1]]
+			for v in tr:
+				idx.append(pos.size()); pos.append(v); nrm.append(fn); uv.append(Vector2(0.5, 0.5))
+	return Geo._mesh(pos, nrm, uv, idx)
+
 func _build_altar() -> void:
 	altarNode = node(scene)
 	# kaide profili (yarıçap, yükseklik): geniş iki basamak → sütun → taç → kâse
@@ -329,10 +347,10 @@ func _build_altar() -> void:
 		Vector2(20, 17), Vector2(16, 20), Vector2(14, 38), Vector2(17, 41), Vector2(24, 44), Vector2(25, 50),
 		Vector2(19, 52), Vector2(12, 47), Vector2(0.0, 46)])
 	# koyu obsidyen taş + altın kenar ışığı
-	var stone := Shd.lit({"color": Color("#4a3f56"), "roughness": 0.55, "metalness": 0.25, "rim": true})
+	var stone := Shd.lit({"color": Color("#7c8580"), "roughness": 0.85, "metalness": 0.0, "rim": true})
 	stone.set_shader_parameter("rim_c", Vector3(1.0, 0.72, 0.36))
 	stone.set_shader_parameter("rim_s", 0.85)
-	if Quality.tier != "low": stone.next_pass = Shd.outline(null, Color(0.22, 0.18, 0.16), 1.4)
+	stone.next_pass = Shd.outline(null, Color(0.07, 0.05, 0.08), 2.0)
 	var base := mesh_node(Geo.lathe(prof, 8), stone, altarNode)
 	base.rotation.y = PI / 8.0
 	# dört köşede alçak dikilitaş + tepesinde küçük kor
@@ -350,7 +368,7 @@ func _build_altar() -> void:
 		ember.position = Vector3(cos(a) * 52, 36, sin(a) * 52)
 		_altarFlames.append(ember)
 	# altın taç bileziği
-	var gold := Shd.lit({"color": Color("#e8b85a"), "metalness": 0.6, "roughness": 0.35, "emissive": Color("#6a3c08"), "emissive_k": 1.0})
+	var gold := Shd.lit({"color": Color("#e8b85a"), "metalness": 0.35, "roughness": 0.4, "emissive": Color("#8a4a08"), "emissive_k": 0.9})
 	for k in [0, 2]:
 		(_altarFlames[k] as MeshInstance3D).material_override = gold
 	for k in [4, 6]:
@@ -361,13 +379,16 @@ func _build_altar() -> void:
 		bt.position.y = band[1]
 	var tr := mesh_node(Geo.merge([Geo.torus(23, 1.8, 6, 24)], [Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)]), gold, altarNode)
 	tr.position.y = 44.5
-	# kristal: dikine uzatılmış ikosahedron, kendi ışığıyla
-	var cm := Shd.lit({"color": Color("#ffd890"), "emissive": Color("#ff8a1e"), "emissive_k": 1.0, "roughness": 0.25})
-	_altarCrystal = mesh_node(Geo.icosahedron(10), cm, altarNode)
-	_altarCrystal.scale = Vector3(1, 1.8, 1)
+	# kristal: altı yüzlü, köşeli kehribar (her yüz ayrı ton alır)
+	var cm := Shd.lit({"color": Color("#d9851c"), "emissive": Color("#7a2c02"), "emissive_k": 0.35, "roughness": 0.7, "rim": true})
+	cm.set_shader_parameter("rim_c", Vector3(1.0, 0.95, 0.7))
+	cm.set_shader_parameter("rim_s", 0.3)
+	var cg := _crystal_geo(6)
+	_altarCrystal = mesh_node(cg, cm, altarNode)
+	_altarCrystal.scale = Vector3(13, 24, 13)
 	for i in 3:
-		var sh := mesh_node(Geo.icosahedron(3.2), cm, altarNode)
-		sh.scale = Vector3(1, 1.7, 1)
+		var sh := mesh_node(cg, cm, altarNode)
+		sh.scale = Vector3(4, 8, 4)
 		_altarShards.append(sh)
 	# ışık sütunu: tabanda dolu, yukarı doğru sönen (köşe alfası) — sert silindir değil
 	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array()
@@ -388,6 +409,7 @@ func _build_altar() -> void:
 	_altarBeam.position.y = 46
 	var hm := Shd.basic({"color": Color("#ff8a2a"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6})
 	_altarHalo = mesh_node(Geo.sphere(14, 16, 8), hm, altarNode)
+	altarNode.scale = Vector3.ONE * 1.22
 	altarNode.visible = false
 
 func _update_altar(g) -> void:
@@ -406,14 +428,14 @@ func _update_altar(g) -> void:
 	var rise := 1.0 - pow(1.0 - fade, 3.0)
 	altarNode.position = Vector3(float(A.x), -60.0 * (1.0 - rise), float(A.y))
 	var hk: float = clampf(float(A.hold) / ev.ALTAR_HOLD, 0.0, 1.0)
-	_altarCrystal.position.y = 70.0 + sin(t * 2.2) * 4.0 + hk * 10.0
+	_altarCrystal.position.y = 80.0 + sin(t * 2.2) * 4.0 + hk * 10.0
 	_altarCrystal.rotation.y = t * (1.2 + hk * 5.0)
 	var hs := 1.0 + hk * 0.6 + sin(t * 3.0) * 0.06
 	_altarHalo.position.y = _altarCrystal.position.y
 	for i in _altarShards.size():
 		var sa := t * (1.6 + hk * 4.0) + i * TAU / 3.0
 		var sh: MeshInstance3D = _altarShards[i]
-		sh.position = Vector3(cos(sa) * 20.0, _altarCrystal.position.y + sin(t * 3.0 + i) * 5.0, sin(sa) * 20.0)
+		sh.position = Vector3(cos(sa) * 26.0, _altarCrystal.position.y + sin(t * 3.0 + i) * 5.0, sin(sa) * 26.0)
 		sh.rotation.y = -t * 2.0
 	for i in range(1, _altarFlames.size(), 2):
 		var fl: MeshInstance3D = _altarFlames[i]
@@ -421,8 +443,8 @@ func _update_altar(g) -> void:
 		fl.scale = Vector3(1.0, f * (1.0 + hk * 0.5), 1.0)
 	_altarHalo.scale = Vector3.ONE * hs
 	_altarBeam.scale = Vector3(1.0 + hk * 0.8, 1.0 + hk * 0.3, 1.0 + hk * 0.8)
-	(_altarBeam.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.16 + 0.22 * hk) * fade)
-	(_altarHalo.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.35 + 0.4 * hk) * fade)
+	(_altarBeam.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.10 + 0.22 * hk) * fade)
+	(_altarHalo.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.10 + 0.3 * hk) * fade)
 
 # ── yer efektleri (Ultimate/Vfx zemin tamponları) ──
 var _gfx: Array = []          # [MeshInstance3D karışım, MeshInstance3D toplamalı]

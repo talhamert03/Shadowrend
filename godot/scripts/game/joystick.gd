@@ -144,6 +144,7 @@ var _botLastHp := -1.0
 ## DENGE BOTU (bot=1): makul bir oyuncu gibi oynar — tehlikeden uzaklaşır, sürünün çevresinde
 ## tur atar (kite), güvendeyken XP/güç toplar, arena duvarından kaçar. Sonuçlar dengeleme
 ## ölçümü için (tools/balance/botrun.py). Uzman değil "ortalama iyi oyuncu" vekili.
+var _botMelee := -1.0
 func _bot_move() -> void:
 	var g = game
 	var P = g.player
@@ -163,6 +164,12 @@ func _bot_move() -> void:
 	var dx := 0.0; var dy := 0.0
 	var danger := 0.0
 	var R := lerpf(150.0, 300.0, _botSkill)
+	# yakın dövüşçü: silah menziline girip vurur, yalnız dibine gelenden kaçar
+	if _botMelee < 0.0:
+		_botMelee = 0.0
+		var wd0 = g.weapons.W.get(g.char_def().get("startWeapon", ""), {})
+		if wd0.has("range") and (not wd0.has("kind") or str(wd0.kind) == "drain"): _botMelee = float(wd0.range[0] if wd0.range is Array else wd0.range)
+	if _botMelee > 0.0: R = _botMelee * 0.72
 	for e in g.enemies.pool.active:
 		var ex: float = P.x - e.x; var ey: float = P.y - e.y
 		var d2 := ex * ex + ey * ey
@@ -205,6 +212,14 @@ func _bot_move() -> void:
 			var tx: float = float(best.x) - P.x; var ty: float = float(best.y) - P.y
 			var tl := sqrt(tx * tx + ty * ty)
 			if tl > 1.0: mx2 += tx / tl * safe * 0.9; my2 += ty / tl * safe * 0.9
+	if _botMelee > 0.0 and P.hp > P.maxHp * 0.3:
+		var ne0 = null; var nd0 := 1e12
+		for e in g.enemies.pool.active:
+			var q0: float = (e.x - P.x) * (e.x - P.x) + (e.y - P.y) * (e.y - P.y)
+			if q0 < nd0 and e.hp > 0: nd0 = q0; ne0 = e
+		var nl0 := sqrt(nd0)
+		if ne0 != null and nl0 > _botMelee * 0.8 + float(ne0.radius) and nl0 < 500.0:
+			mx2 += (ne0.x - P.x) / nl0 * 0.9; my2 += (ne0.y - P.y) / nl0 * 0.9
 	# duvar itmesi
 	var A = g.arena
 	if A:

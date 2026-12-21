@@ -679,7 +679,10 @@ func end_wave() -> void:
 		mission_complete()
 		return
 	enemies.retreat_all()
-	# itme görünsün diye ödül kartı kısa bir an sonra açılır; ruhlar yerde kalır, kahraman yürüyüp toplar
+	# itme görünsün diye ödül kartı kısa bir an sonra açılır. Yerdeki bütün ruhlar kahramana akar
+	# (dalga sonu ödülü) ve kahraman biraz soluklanır: canının %12'si döner.
+	for gm in pools.gems.active: gm.pull = true
+	player.heal(player.maxHp * 0.12)
 	_waveBonusT = 0.6
 
 func next_wave() -> void:

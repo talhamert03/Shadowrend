@@ -3328,8 +3328,8 @@
   "critChance": 0.08,
   "critMult": 2.2,
   "armor": 0,
-  "magnet": 95,
-  "invulnTime": 0.42,
+  "magnet": 115,
+  "invulnTime": 0.52,
   "pickupR": 18
  },
  "RAMP": {
