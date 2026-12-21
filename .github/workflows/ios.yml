@@ -19,20 +19,23 @@ on:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 120
     env:
       GODOT_VER: "4.5.1"
     steps:
       - uses: actions/checkout@v4
 
-      # App Store Connect 2026'dan beri iOS 26 SDK (Xcode 26+) ile derlenmiş derlemeleri kabul ediyor
-      - name: Xcode 26 seç
+      # App Store Connect Nisan 2027'den itibaren iOS 27 SDK (Xcode 27+) istiyor (ITMS-90725).
+      # En yeni kararlı Xcode seçilir; 27 yoksa 26'ya düşer ve uyarı basar.
+      - name: Xcode 27 seç
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          X=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$X" ] || X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$X" ] || X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$X" ] || { echo "Xcode 26 bulunamadı"; exit 1; }
+          [ -n "$X" ] || { echo "Xcode 26+ bulunamadı"; exit 1; }
+          case "$X" in *Xcode_2[7-9]*) ;; *) echo "::warning::Xcode 27 yok, $X kullanılıyor (Nisan 2027'den sonra App Store kabul etmez)";; esac
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
