@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/yildiz.png-7734af6242288505d51e0a2e750473cf.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

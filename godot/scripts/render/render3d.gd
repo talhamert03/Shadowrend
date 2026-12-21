@@ -914,6 +914,15 @@ func _update_ground(g) -> void:
 			# g (taban çim) yoksa eski çizgi roman çimi taban kalır
 			var hasG := ResourceLoader.exists(pd + "g_col.png")
 			groundMat.set_shader_parameter("old_base", not hasG)
+			# dünya ayarları (palet, döşeme ölçüleri, mürekkep): pbr.json — anahtar = shader uniform adı
+			if FileAccess.file_exists(pd + "pbr.json"):
+				var cfg = JSON.parse_string(FileAccess.get_file_as_string(pd + "pbr.json"))
+				if cfg is Dictionary:
+					for key in cfg:
+						var v = cfg[key]
+						if v is Array and v.size() == 3: v = Vector3(v[0], v[1], v[2])
+						elif v is Array and v.size() == 4: v = Vector4(v[0], v[1], v[2], v[3])
+						groundMat.set_shader_parameter(key, v)
 			for c in ["g", "p", "q", "m"]:
 				if c == "g" and not hasG: continue
 				groundMat.set_shader_parameter(c + "_col", tex(pd + c + "_col.png"))

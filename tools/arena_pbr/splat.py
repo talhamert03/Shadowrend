@@ -39,7 +39,7 @@ pl2 = np.asarray(Image.fromarray((pl2 * 255).astype(np.uint8)).filter(ImageFilte
 plaza = np.maximum(plaza, np.clip(pl2 * 1.3, 0, 1) * (1 - path))
 # çamur: düşük frekanslı lekeler + yol kenarlarında aşınma + haritanın koyu yerleri
 edge = np.asarray(Image.fromarray((path * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
-mud = np.clip((n1 - 0.52) / 0.12, 0, 1) * 0.85 + np.clip(edge * 1.6 - path, 0, 1) * 0.7 + np.clip((40 - Lm) / 10, 0, 1) * 0.4
+mud = np.clip((n1 - 0.52) / 0.12, 0, 1) * 0.85 + np.clip(edge * 1.6 - path, 0, 1) * 0.7 + np.clip((np.median(Lm) - 6 - Lm) / 10, 0, 1) * 0.4
 mud = np.clip(mud, 0, 1) * (1 - plaza)
 pond = np.asarray(Image.fromarray((pond * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
 out = np.stack([path, plaza, mud, 1.0 - pond], -1)   # A ters: kayıplı sıkıştırma saydam pikselin rengini atmasın
