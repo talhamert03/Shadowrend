@@ -95,6 +95,7 @@ class PBullet:
 	var explode := 0; var split := 0; var frag := false; var smoke := 0; var metal := false
 	var fireball := false; var ph := 0.0; var nova := 0; var burned := false; var critAdd := 0.0
 	var stone := false; var shatter := 0
+	var rock := false      # görünüm: yuvarlanan kaya parçası (sapan taşı + kırılan parçalar)
 	var crescent := false  # hilal bıçağı (Gece Dansçısı): dönen hilal ağı
 	var boomer := false    # bumerang (Bumerangçı): gider, döner, dönüşte de vurur
 	var boomRet := false
@@ -120,6 +121,7 @@ class PBullet:
 		color = pcolor if pcolor else "#59e3c8"
 		lastHit = null
 		split = 0; frag = false; smoke = 0; metal = false
+		rock = false
 		fireball = false; ph = 0.0; burned = false; nova = 0; pal = ""
 		crescent = false
 		boomer = false; boomRet = false; boomT = 0.0; boomOut = 0.7; hitSet.clear()

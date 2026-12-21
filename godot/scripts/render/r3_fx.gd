@@ -61,7 +61,14 @@ var cam: Basis
 var impCore: IMesh
 var impSlash: IMesh
 var impRing: IMesh
+var impStar: IMesh             # vuruş yıldızı (patlama)
+var impCut: IMesh              # yön boyunca kesik
+var impPuff: IMesh             # toz bulutu (taş, ağır vuruş)
+var rockMesh: IMesh            # sapan taşı
+const ROCK_MAX := 90
 var _imps: Array = []
+var _puffs: Array = []
+var _puffN := 0
 var _impNext := 0
 var _castNext := 0
 var _impPrev := 0
@@ -140,6 +147,26 @@ var hpBg: IMesh
 var hpFill: IMesh
 var _hpMax := 0
 
+## köşeli kaya: köşeleri oynatılmış, her yüzü ayrı normalli yirmi yüzlü
+static func _rock_geo() -> ArrayMesh:
+	var A: Array = Geo.icosahedron(1.0).surface_get_arrays(0)
+	var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+	var I = A[Mesh.ARRAY_INDEX]
+	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
+	var n: int = I.size() if I else V.size()
+	for t in range(0, n, 3):
+		var q: Array = []
+		for k in 3:
+			var v: Vector3 = V[I[t + k]] if I else V[t + k]
+			v = v.normalized()
+			var h := absf(sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5)
+			q.append(v * Vector3(1.12, 0.86, 1.0) * (0.84 + 0.3 * (h - floorf(h))))
+		var fn: Vector3 = ((q[1] - q[0]) as Vector3).cross(q[2] - q[0]).normalized()
+		if fn.dot(q[0]) < 0.0: fn = -fn
+		for v in q:
+			idx.append(pos.size()); pos.append(v); nrm.append(fn); uv.append(Vector2(0.5, 0.5))
+	return Geo._mesh(pos, nrm, uv, idx)
+
 func _quad_mesh(texp: String, max_n: int, order: int) -> IMesh:
 	var m: ShaderMaterial = Shd.comic(texp, null, 1.0, order)
 	if m == null: m = Shd.basic({"map": "raw", "tex": r3.tex(texp), "add": true, "zwrite": false, "cull": "none", "order": order})
@@ -154,7 +181,17 @@ func _init(r) -> void:
 	impCore = _quad_mesh("res://assets/fx/glow.png", IMP_MAX, 6)
 	impSlash = _quad_mesh("res://assets/fx/slash.png", IMP_MAX, 6)
 	impRing = _quad_mesh("res://assets/fx/shock.png", IMP_MAX, 5)
-	for i in IMP_MAX: _imps.append({"t": -1.0, "max": 0.22, "x": 0.0, "z": 0.0, "spin": 0.0, "sc": 1.0, "tier": 0, "cr": 1.0, "cg": 1.0, "cb": 1.0})
+	impPuff = _quad_mesh("hit_puff.png", 12, 5)
+	impCut = _quad_mesh("hit_cut.png", IMP_MAX, 6)
+	impStar = _quad_mesh("hit_star.png", IMP_MAX, 7)
+	for i in 12: _puffs.append({"t": -1.0, "x": 0.0, "z": 0.0, "r": 20.0, "a": 0.0})
+	var rm := Shd.lit({"color": Color("#8c8579"), "roughness": 0.95, "metalness": 0.0, "rim": true})
+	rm.set_shader_parameter("rim_c", Vector3(1.0, 0.94, 0.82))
+	rm.set_shader_parameter("rim_s", 0.5)
+	if Quality.tier != "low": rm.next_pass = Shd.outline(null, Color(0.07, 0.06, 0.06), 1.5)
+	rockMesh = IMesh.new(_rock_geo(), rm, ROCK_MAX)
+	S.add_child(rockMesh)
+	for i in IMP_MAX: _imps.append({"t": -1.0, "max": 0.22, "x": 0.0, "z": 0.0, "spin": 0.0, "sc": 1.0, "rot": 0.0, "tier": 0, "cr": 1.0, "cg": 1.0, "cb": 1.0})
 	# ── ateş ──
 	fireFlame = _quad_mesh("res://assets/fx/flame_sprite.png", FIRE_FLAME_MAX, 4)
 	fireGlow = _quad_mesh("res://assets/fx/glow.png", FIRE_GLOW_MAX, 5)
@@ -569,7 +606,29 @@ func spawn_hit(x: float, y: float, ang: float, t: int, cr := 1.0, cg := 0.92, cb
 	s.spin = -atan2(sin(ang) * Render3D.COS_TILT, cos(ang))
 	s.tier = t
 	s.sc = 1.7 if t >= 2 else (1.2 if t == 1 else 0.85)
+	s.rot = randf() * TAU
 	s.cr = cr; s.cg = cg; s.cb = cb
+
+## toz bulutu: taş çarpması, ağır inişler
+func spawn_puff(x: float, y: float, r: float) -> void:
+	var p: Dictionary = _puffs[_puffN % _puffs.size()]
+	_puffN += 1
+	p.t = 0.0; p.x = x; p.z = y; p.r = r; p.a = randf() * TAU
+
+func _update_puffs(dt: float) -> void:
+	var n := 0
+	for p in _puffs:
+		if p.t < 0.0: continue
+		p.t += dt
+		var u: float = p.t / 0.34
+		if u >= 1.0:
+			p.t = -1.0
+			continue
+		var s: float = p.r * (0.9 + 1.7 * (1.0 - pow(1.0 - u, 3.0)))
+		var f := (1.0 - u) * 0.85
+		_bb(impPuff, n, p.x, 16.0 + 14.0 * u, p.z, s, s, p.a, 0.72 * f, 0.62 * f, 0.47 * f)
+		n += 1
+	impPuff.commit(n)
 
 ## İMZA ANI — yerden yükselen sütun + geniş zemin mührü (son üç yuva ayrılmış)
 func spawn_cast(x: float, y: float, cr: float, cg: float, cb: float) -> void:
@@ -581,6 +640,7 @@ func spawn_cast(x: float, y: float, cr: float, cg: float, cb: float) -> void:
 	s.cr = cr; s.cg = cg; s.cb = cb
 
 func _update_impacts(dt: float) -> void:
+	_update_puffs(dt)
 	var live := 0
 	for s in _imps:
 		if s.t >= 0: live += 1
@@ -588,6 +648,8 @@ func _update_impacts(dt: float) -> void:
 	var c := 0
 	var sl := 0
 	var rg := 0
+	var st := 0
+	var cu := 0
 	var lite := Quality.stress > 0.5
 	for s in _imps:
 		if s.t < 0: continue
@@ -608,25 +670,27 @@ func _update_impacts(dt: float) -> void:
 			var rr := 34 + 168 * sqrt(u)
 			_bb(impRing, rg, s.x, 6, s.z, rr * 2, rr, 0, k * s.cr, k * s.cg, k * s.cb); rg += 1
 			continue
-		var Y: float = 24 + s.tier * 7
-		var grow := e / 0.15 if e < 0.15 else 1.0
-		var a := inv * inv * inv
-		var core: float = (8 + 16 * grow) * s.sc
-		_bb(impCore, c, s.x, Y, s.z, core, core, 0, a * s.cr * 0.8, a * s.cg * 0.8, a * s.cb * 0.8); c += 1
+		# vuruş: yıldız fırlar (geri sekmeli), kısa durur, büzülerek söner; üstünde yön kesiği
+		var Y: float = 26 + s.tier * 6
+		var pop: float = (1.0 + 2.2 * pow(e / 0.22 - 1.0, 3.0) + 1.2 * pow(e / 0.22 - 1.0, 2.0)) if e < 0.22 else 1.0 - 0.55 * pow((e - 0.22) / 0.78, 1.6)
+		var fd := 1.0 if e < 0.5 else 1.0 - (e - 0.5) / 0.5
+		var sz: float = 40.0 * s.sc * pop
+		_bb(impStar, st, s.x, Y, s.z, sz, sz, s.rot + e * 0.35, fd * s.cr, fd * s.cg, fd * s.cb); st += 1
 		if s.tier > 0 or not lite:
-			var ln: float = (26 + 74 * e) * s.sc
-			var wd: float = (15 * inv * inv + 2) * s.sc
-			var b := inv * inv * 0.8
-			_bb(impSlash, sl, s.x, Y, s.z, ln, wd, s.spin, b * s.cr, b * s.cg, b * s.cb); sl += 1
+			var ln: float = (34 + 62 * minf(1.0, e * 2.2)) * s.sc
+			var wd: float = 15 * inv * s.sc
+			_bb(impCut, cu, s.x, Y, s.z, ln, wd, s.spin, inv, inv, inv * 0.94); cu += 1
 		if s.tier > 0 and e < 0.72:
 			var u := e / 0.72
-			var k := (1 - u) * (1 - u) * 0.46
-			var rr: float = (18 + 66 * u) * s.sc
+			var k := (1 - u) * (1 - u) * 0.6
+			var rr: float = (22 + 60 * u) * s.sc
 			_bb(impRing, rg, s.x, 7, s.z, rr * 2, rr, 0, k * s.cr, k * s.cg, k * s.cb); rg += 1
 	impCore.commit(c)
 	impSlash.commit(sl)
 	impRing.commit(rg)
-	_impPrev = c + sl + rg
+	impStar.commit(st)
+	impCut.commit(cu)
+	_impPrev = c + sl + rg + st + cu
 
 # ═══════════ ATEŞ ═══════════
 
@@ -717,6 +781,7 @@ func _update_projectiles(g) -> void:
 	var ri := 0
 	var mi2 := 0
 	var wi2 := 0
+	var rk := 0
 	for b in g.pools.pBullets.active:
 		if b.mine:
 			if mi2 >= MINE_MAX: continue
@@ -808,6 +873,12 @@ func _update_projectiles(g) -> void:
 			crescentMesh.set_col(ci, cc.r, cc.g, cc.b)
 			ci += 1
 			_arrow_trail(b.x, b.y, b.vx, b.vy, 0.7, JS.col(b.color))
+		elif b.rock:
+			if rk >= ROCK_MAX: continue
+			var rs: float = b.r * (1.5 if b.stone else 1.0)
+			rockMesh.set_trs(rk, b.x, maxf(16.0, rs + 6.0), b.y, T * 9.0 + b.ph, b.ph * 1.7, T * 6.0, rs, rs, rs)
+			rockMesh.set_col(rk, 1, 1, 1)
+			rk += 1
 		elif b.metal:
 			if mi >= 96: continue
 			var rr := maxf(1.0, b.r) * 2.9
@@ -836,6 +907,7 @@ func _update_projectiles(g) -> void:
 			_add_spell(b, FIRE_PAL.harvest if b.hue else FIRE_PAL.necro, T, lite)
 	bulletMesh.commit(idx)
 	bulletMetal.commit(mi)
+	rockMesh.commit(rk)
 	arrowMesh.commit(ai)
 	crescentMesh.commit(ci)
 	boomerMesh.commit(bi)

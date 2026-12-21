@@ -1207,7 +1207,8 @@ func _build_sling() -> void:
 	Shd.convert_tree(sl, {"rim": false})
 	slingSpin = Render3D.node()
 	slingSpin.add_child(sl)
-	slingStone = Render3D.mesh_node(Geo.icosahedron(3.4), Shd.lit({"color": Color("#9a9284"), "roughness": 0.86, "metalness": 0.04, "rim": false}), slingSpin)
+	slingStone = Render3D.mesh_node(R3Fx._rock_geo(), Shd.lit({"color": Color("#8c8579"), "roughness": 0.86, "metalness": 0.04, "rim": false}), slingSpin)
+	slingStone.scale = Vector3.ONE * 5.0
 	slingStone.position.x = 19
 	slingInner = Render3D.node()
 	slingInner.add_child(slingSpin)

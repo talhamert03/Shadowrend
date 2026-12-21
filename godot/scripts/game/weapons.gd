@@ -34,6 +34,14 @@ const FUSIONS := [
 	{"id": "kiragi", "a": "kulkani", "b": "gazap", "name": "Kıyamet Koru", "desc": "Patlama şansı +%14, patlama hasarı +%60, alanı +%30.", "mods": {"explodeChance": 0.14, "explodeDmgPct": 0.6, "explodeRPct": 0.3}},
 ]
 var fused := {}
+## vuruş patlamasının rengi (kahraman başına); listede olmayan sıcak beyaz
+const HIT_COL := {"okcu": "#8fe0ff", "sapanci": "#d8c6a0", "seher": "#ffe2a0", "simsek": "#8fd8ff", "savasci": "#ff9a5a", "gokalev": "#6ab8ff",
+	"korsan": "#ffb060", "kralice": "#c894ff", "sovalye": "#9aecff", "mezarci": "#9dffc0", "fenerci": "#a8ffd0", "zehra": "#b4ff6a", "demirhan": "#ffd24a",
+	"prizma": "#e0a8ff", "zaman": "#ffd878", "baltaci": "#ff8a7a", "avci": "#c8d8ff", "kanrahip": "#ff5a68", "gecedans": "#d0a8ff", "ejder": "#ff9a4a",
+	"mizrakci": "#7ff0d8", "bumerang": "#ffc06a", "tirpanci": "#7affa8", "gulcadi": "#ff7a94", "kuzgun": "#c48aff", "tuzakci": "#ffa04a", "barutcu": "#ffd08a",
+	"kukla": "#ff90e0", "cellat": "#ff5a68", "karadelik": "#b07aff", "zincirci": "#e0d8c8", "simyaci": "#ffb04a", "falci": "#e0b0ff", "kamci": "#ff6a80",
+	"golge": "#7af0ff", "kemik": "#fff0d0", "ayaz": "#a8e0ff", "totem": "#6affe0", "yildiz": "#ffe08a", "siren": "#7affe8"}
+var hitCol := Color(1, 0.9, 0.74)
 const HERO_TAG := {"okcu": "RUH", "sapanci": "CELIK", "seher": "KOR", "simsek": "YILDIRIM", "savasci": "CELIK", "gokalev": "KOR", "korsan": "KOR", "kralice": "RUH", "sovalye": "AYAZ",
 	"mezarci": "CELIK", "fenerci": "RUH", "zehra": "KOR", "demirhan": "YILDIRIM",
 	"prizma": "RUH", "zaman": "CELIK",
@@ -194,6 +202,8 @@ func reset() -> void:
 	cannonPos = Vector2.ZERO; cannonAim = 0; cannonFireCount = 0; broadsideT = null
 	judgeT = null
 	bowPos = Vector2.ZERO; bowAim = 0; bowFireCount = 0; rainShots = 0; bowDraw = 0
+	var hd0 = game.char_def()
+	hitCol = Color(str(HIT_COL.get(hd0.id if hd0 else "", "#ffe6bc")))
 	slingPos = Vector2.ZERO; slingAim = 0; slingFireCount = 0; slingWind = 0; _slWindT = 0
 	beamFireCount = 0
 	blades = []
@@ -814,6 +824,8 @@ func fire_gun(id: String) -> void:
 		b.isArrow = JS.truthy(Wd.get("arrow"))
 		b.bounce = wi(Wd, "bounce") + (JS.i(Wd.bounceLv[L]) if Wd.get("bounceLv") is Array else 0)
 		b.stone = JS.truthy(Wd.get("stone"))
+		b.rock = b.stone
+		if b.rock: b.ph = randf() * TAU
 		b.shatter = wi(Wd, "shatter")
 		b.flame = flame
 		b.homing = homing
@@ -1069,7 +1081,9 @@ func update_arrow(b, dt: float) -> bool:
 		b.trT = 0.045
 		var P = g.pools.particles
 		if P.count < (250 if g.isMobile else 640) and g.in_view(b.x, b.y, 20):
-			P.take().setup(b.x - b.vx * 0.012, b.y - b.vy * 0.012, -b.vx * 0.08, -b.vy * 0.08, 0.22,
+			if b.rock:
+				P.take().setup(b.x - b.vx * 0.02, b.y - b.vy * 0.02, (randf() - 0.5) * 30.0, (randf() - 0.5) * 30.0, 0.34, 2.4, "#b8aa90", 0.9, -8, false)
+			else: P.take().setup(b.x - b.vx * 0.012, b.y - b.vy * 0.012, -b.vx * 0.08, -b.vy * 0.08, 0.22,
 				3.2 if b.fireball else 2.2, (b.color if b.pal != "" else "#ffb45a") if b.fireball else "#dfe6f0", 0.7, 0, true)
 	if g.props and g.props.n:
 		var pi_: int = g.props.hit_scan(b.x, b.y, b.r if b.r else 5.0)
@@ -1099,6 +1113,11 @@ func update_arrow(b, dt: float) -> bool:
 			g.spawn_burst(e.x, e.y - 10, "#c08aff", 4, 130, 2.0, 0.3, true)
 		elif b.boomer:
 			g.spawn_burst(e.x, e.y - 6, "#ffd08a", 4, 160, 2.0, 0.24, true)
+		elif b.rock:
+			# taş çarptı: kaya kırıkları + toz bulutu
+			g.spawn_burst(e.x, e.y - 8, "#8f8678", 4, 190, 3.0, 0.36, false)
+			g.spawn_burst(e.x, e.y - 8, "#d8ccb4", 2, 120, 2.2, 0.3, false)
+			if g.renderer3d: g.renderer3d.fx.spawn_puff(e.x - cos(b.angle) * e.radius * 0.6, e.y - sin(b.angle) * e.radius * 0.6, b.r * 2.4)
 		if b.fireball and b.pal != "":
 			# renkli büyü (ruh ışığı, zehir damlası): kendi renginde isabet
 			if g.renderer3d:
@@ -1146,6 +1165,7 @@ func update_arrow(b, dt: float) -> bool:
 							f2.isArrow = false; f2.bounce = 0; f2.stone = false; f2.shatter = 0
 							f2.flame = 0; f2.homing = 0; f2.explode = 0; f2.split = 0
 							f2.frag = true; f2.smoke = 0
+							f2.rock = true; f2.ph = randf() * TAU
 					b.pierce = 0
 					b.lastHit = e
 					var sp := JS.hypot(b.vx, b.vy)
@@ -1184,7 +1204,7 @@ func update_arrow(b, dt: float) -> bool:
 		if randf() < dt * (26 + ft * 24):
 			var c := "#ffe6a0" if ft >= 3 else ("#ff6a2c" if ft == 2 else "#ffb24d")
 			g.pools.particles.take().setup(b.x, b.y, (randf() - 0.5) * 26, -18 - randf() * 26, 0.36, 2.4, c, 0.96, -18, true)
-	elif randf() < dt * 28:
+	elif not b.rock and randf() < dt * 28:
 		g.pools.particles.take().setup(b.x, b.y, 0, 0, 0.22, 2, b.color, 1, 0, true)
 	return false
 

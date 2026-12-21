@@ -84,12 +84,13 @@ static func apply_hit(game, e: Ent.Enemy, base: float, angle: float = 0.0, knock
 			e.txt = t
 		e.txtT = game.time
 
+	var hc: Color = game.weapons.hitCol if game.weapons else Color(1, 0.9, 0.74)
 	if game.renderer3d and game.in_view(e.x, e.y, 60):
 		if r.crit:
 			game.renderer3d.spawn_hit(e.x, e.y, angle, 2 if e.isBoss else 1, 1, 0.80, 0.34)
 			game.renderer3d.spawn_pow(e.x + cos(angle) * -8.0, e.y + sin(angle) * -8.0)
-		else: game.renderer3d.spawn_hit(e.x, e.y, angle, 0, 1, 0.90, 0.74)
-	if game.vfx: game.vfx.hit(e.x, e.y, angle, r.crit)
+		else: game.renderer3d.spawn_hit(e.x, e.y, angle, 0, hc.r, hc.g, hc.b)
+	if game.vfx: game.vfx.hit(e.x, e.y, angle, r.crit, hc)
 
 	if not e.isBoss and game.in_view(e.x, e.y, 60):
 		var n := 3 if r.crit else 2

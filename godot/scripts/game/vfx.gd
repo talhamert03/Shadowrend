@@ -198,10 +198,9 @@ func _draw_thrust(U: Ultimate, f: Fx, u: float, c: Vector2) -> void:
 func _draw_hit(U: Ultimate, f: Fx, u: float) -> void:
 	var c := Vector2(f.x, f.y - 10.0)
 	var a := 1.0 - u
-	if f.t < 0.06: U._glow(c, f.r * 0.9, Color.WHITE, (1.0 - f.t / 0.06) * 0.9, 1.0, U._T)
-	U._glow(c, f.r * 1.3, f.c, 0.55 * a, SQ)
-	U._gring(c, f.r * (0.3 + 0.8 * (1.0 - pow(1.0 - u, 3.0))), 8.0 * a + 2.0, f.c, a, SQ, 20)
-	var n := 4 if f.r < 30.0 else 6
+	# patlama yıldızı 3B katmanda (r3_fx.spawn_hit); burada yalnız yön boyunca saçılan kıvılcımlar
+	U._glow(c, f.r * 1.2, f.c, 0.35 * a, SQ)
+	var n := 3 if f.r < 30.0 else 6
 	for i in n:
 		var an := f.a0 + (Ultimate._uhash(f.seed, i) - 0.5) * 1.6
 		var dir := Vector2(cos(an), sin(an) * SQ).normalized()
@@ -289,7 +288,7 @@ func _draw_streams(U: Ultimate, g) -> void:
 	# oyuncu mermileri (ok ve ateş topu 3B katmanda kendi izini taşır; burada yalnız küreler)
 	var tn := tan(Render3D.TILT)
 	for b in P.pBullets.active:
-		if b.isArrow or b.fireball or b.metal: continue   # gülle: ışık hüzmesi yok, demir top olarak görünsün
+		if b.isArrow or b.fireball or b.metal or b.rock: continue   # gülle: ışık hüzmesi yok, demir top olarak görünsün
 		if not g.in_view(b.x, b.y, 40): continue
 		var v := Vector2(b.vx, b.vy)
 		var sp := v.length()

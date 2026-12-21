@@ -53,7 +53,8 @@ static func basic_shader(o: Dictionary) -> Shader:
 ## Borderlands tarzı efekt: eski eklemeli parıltı dokusunun çizgi roman karşılığı varsa
 ## (assets/fx/comic/<ad>) alfa karışımlı konturlu malzeme döner; yoksa null.
 const COMIC := {"slash.png": "slash.png", "shock.png": "shock.png", "beam.png": "beam.png", "bolt_1.png": "bolt_1.png",
-	"bolt_2.png": "bolt_2.png", "bolt_3.png": "bolt_3.png", "flame_sprite.png": "flame.png", "soft_blob.png": "blob.png"}
+	"bolt_2.png": "bolt_2.png", "bolt_3.png": "bolt_3.png", "flame_sprite.png": "flame.png", "soft_blob.png": "blob.png",
+	"hit_star.png": "hit_star.png", "hit_cut.png": "hit_cut.png", "hit_puff.png": "hit_puff.png"}
 static var _comic_sh: Shader
 static func comic(texp: String, col = null, opacity := 1.0, order := 0) -> ShaderMaterial:
 	var f := texp.get_file()
