@@ -391,10 +391,7 @@ func _process(dt: float) -> void:
 			visible = false
 			set_process(false)
 		return
-	var k := minf(1.0, _t / 0.24)
-	var q := k - 1.0
-	var e := 1.0 + 2.2 * q * q * q + 1.2 * q * q
-	_panel.scale = Vector2.ONE * (0.85 + 0.15 * e)
+	_panel.scale = Vector2.ONE * (1.0 if Settings.data.get("rm", false) else Scr.pop_k(_t))
 	_panel.modulate.a = minf(1.0, _t / 0.12)
 	_dim.modulate.a = minf(1.0, _t / 0.18)
 	for B in _taps:

@@ -12,6 +12,7 @@ var _card: Lyr.N
 func _init(game) -> void:
 	super(game)
 	name = "Sheet"
+	auto_pop = false
 
 ## yakalanmış bir sayfayı aç; acts[i] = #sh-actions içindeki i. düğmenin geri çağrısı
 ## (boş Callable → kapat)
@@ -64,12 +65,15 @@ func _close_now() -> void:
 	if cb.is_valid(): cb.call()
 
 func _process(dt: float) -> void:
-	if not visible or L == null or _t > 0.3: return
+	if not visible or L == null or _t > 0.6: return
 	_t += dt
 	var k := clampf(_t / 0.22, 0.0, 1.0)
-	L.modulate.a = k
+	L.modulate.a = clampf(_t / 0.12, 0.0, 1.0)
 	if _card:
-		_card.extra = Transform2D(0, Vector2.ONE, 0, Vector2(0, (1.0 - UIK.bez(0.2, 0.8, 0.2, 1.0, k)) * 18.0))
+		# Clash tarzı: kart küçükten yayla taşarak oturur, hafif aşağıdan gelir
+		var s := 1.0 if (_t > 0.6 or Settings.data.get("rm", false)) else pop_k(_t)
+		_card.extra = Transform2D(0, Vector2.ONE * s, 0, Vector2(0, (1.0 - UIK.bez(0.2, 0.8, 0.2, 1.0, k)) * 26.0))
+		_card.op_mul = clampf(_t / 0.1, 0.0, 1.0)
 		L.set_dyn(_card)
 
 # ═════════════ örnekler ═════════════

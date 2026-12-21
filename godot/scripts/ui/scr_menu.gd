@@ -68,6 +68,7 @@ var _slotTick := 0.0
 func _init(game) -> void:
 	super(game)
 	name = "Menu"
+	auto_pop = false
 	modal = false
 
 func open(p := "savas") -> void:

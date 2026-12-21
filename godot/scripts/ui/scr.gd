@@ -80,12 +80,15 @@ func fade_hide(cb: Callable, dur := 0.16) -> void:
 		_fade_tw.kill()
 	_fade_closing = true
 	_fade_tw = create_tween()
+	var has_card := _pop_close(dur)
 	_fade_tw.tween_property(self, "modulate:a", 0.0, dur).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	_fade_tw.parallel().tween_property(self, "scale", Vector2.ONE * 0.985, dur).set_ease(Tween.EASE_IN)
-	_fade_tw.parallel().tween_property(self, "position", UIK.ui_size(get_viewport()) * 0.5 * 0.015, dur).set_ease(Tween.EASE_IN)
+	if not has_card:
+		_fade_tw.parallel().tween_property(self, "scale", Vector2.ONE * 0.985, dur).set_ease(Tween.EASE_IN)
+		_fade_tw.parallel().tween_property(self, "position", UIK.ui_size(get_viewport()) * 0.5 * 0.015, dur).set_ease(Tween.EASE_IN)
 	_fade_tw.tween_callback(func():
 		_fade_tw = null
 		_fade_closing = false
+		_pop_reset()
 		cb.call()
 		modulate.a = 1.0
 		scale = Vector2.ONE
@@ -96,6 +99,7 @@ func cancel_fade() -> void:
 	if _fade_tw and _fade_tw.is_valid(): _fade_tw.kill()
 	_fade_tw = null
 	_fade_closing = false
+	_pop_reset()
 	modulate.a = 1.0
 	scale = Vector2.ONE
 	position = Vector2.ZERO
@@ -107,13 +111,22 @@ func fade_show(dur := 0.2) -> void:
 	_fade_closing = false
 	var W := UIK.ui_size(get_viewport())
 	modulate.a = 0.0
-	scale = Vector2.ONE * 0.97
-	position = W * 0.5 * (1.0 - 0.97)
-	_fade_tw = create_tween().set_parallel(true)
-	_fade_tw.tween_property(self, "modulate:a", 1.0, dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_fade_tw.tween_property(self, "scale", Vector2.ONE, dur * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	_fade_tw.tween_property(self, "position", Vector2.ZERO, dur * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	_fade_tw.chain().tween_callback(func(): _fade_tw = null)
+	_pop_reset()
+	if _pop_open():
+		# kartlı açılır pencere (Clash tarzı): arka perde hızla kararır, kart yayla zıplar
+		scale = Vector2.ONE
+		position = Vector2.ZERO
+		_fade_tw = create_tween()
+		_fade_tw.tween_property(self, "modulate:a", 1.0, minf(dur, 0.14)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_fade_tw.tween_callback(func(): _fade_tw = null)
+	else:
+		scale = Vector2.ONE * 0.97
+		position = W * 0.5 * (1.0 - 0.97)
+		_fade_tw = create_tween().set_parallel(true)
+		_fade_tw.tween_property(self, "modulate:a", 1.0, dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_fade_tw.tween_property(self, "scale", Vector2.ONE, dur * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		_fade_tw.tween_property(self, "position", Vector2.ZERO, dur * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		_fade_tw.chain().tween_callback(func(): _fade_tw = null)
 	if z_index == 40: call_deferred("stagger_in")
 
 ## açılış: kaydırma alanındaki bloklar sırayla, hafif aşağıdan ve küçükten yerine oturur (hızlı)
@@ -261,7 +274,20 @@ func _reset_gesture() -> void:
 	_mode = ""
 	_samples.clear()
 
+var auto_pop := true          # görünür olunca kartlı pencere kendiliğinden zıplasın
+func _auto_pop() -> void:
+	if not visible or not auto_pop or not _cpops.is_empty(): return
+	if _fade_tw and _fade_tw.is_valid(): return
+	_pop_open()
+
+## Clash tarzı yaylı açılış eğrisi (t sn): 0,62'den başlar, ≈1,08'e taşar, ~0,45 sn'de oturur
+static func pop_k(t: float, a := 0.38) -> float:
+	if t <= 0.0: return 1.0 - a
+	return 1.0 - a * exp(-t * 11.0) * cos(t * 22.0)
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and auto_pop and is_inside_tree():
+		call_deferred("_auto_pop")
 	# gizlenirken yarım kalan hareket bırakılır (bırakış olayı bu ekrana hiç gelmeyebilir)
 	# iOS sistem penceresi (bildirim izni, ATT, reklam) dokunuş sürerken açılırsa bırakış hiç gelmez:
 	# odak kaybında yarım hareket bırakılır, yoksa ekran "basılı parmak" sanıp her dokunuşu yutar
@@ -460,6 +486,7 @@ func _release(pos: Vector2, canceled: bool) -> void:
 
 func _tick_fling(dt: float) -> void:
 	_tick_springs(dt)
+	if not _cpops.is_empty(): _tick_pop(dt)
 	if not _stg2.is_empty(): _tick_stagger(dt)
 	# savurma + kenara geri yaylanma
 	if _fling.is_empty(): return
@@ -483,3 +510,113 @@ func _tick_fling(dt: float) -> void:
 ## ekran yüksekliği farkı (yakalama 844 px'te) — esneme çıkarımıyla dikey yerleşim
 static func dh_of(node: Node) -> float:
 	return UIK.ui_size(node.get_viewport()).y - 844.0
+
+
+## ---- Clash tarzı açılır pencere kartı ----
+## Tam ekran örtü katmanının (".overlay") en büyük kart çocuğu bulunur; perde solarken
+## kart küçükten (0,6) yayla taşarak (≈1,07) yerine oturur, hafif aşağıdan gelir.
+## Kapanışta kart içe çöker. Kendi açılış animasyonu (xxPop) olan kart elle oynatılmaz.
+var _cpops: Array = []        # [{L, n, s, v, y, vy, a, close, dur, t}]
+
+func _find_card(L: Lyr) -> Lyr.N:
+	if L.nodes.is_empty() or not L.is_visible_in_tree(): return null
+	var root: Lyr.N = L.nodes[0]
+	if root.hidden or root.size.x < 360.0 or root.size.y < 700.0: return null
+	if not str(root.d.get("key", "")).contains("overlay"): return null
+	var area := root.size.x * root.size.y
+	var best: Lyr.N = null
+	var ba := 0.0
+	for k in root.kids:
+		var kn: Lyr.N = k
+		if kn.hidden or kn.scroller: continue
+		var a := kn.size.x * kn.size.y
+		if a < area * 0.10 or a > area * 0.80: continue
+		if kn.size.x > root.size.x * 0.95 or kn.size.y > root.size.y * 0.78: continue
+		if a > ba:
+			ba = a
+			best = kn
+	return best
+
+## kartın yakalamadan gelen yumuşak açılış animasyonu (ciPop vb. — 0,9 ölçek, taşmasız)
+## yerine yaylı Clash açılışı oynatılır
+static func _is_pop_anim(A: Dictionary) -> bool:
+	return str(A.get("name", "")).to_lower().contains("pop") and float(A.get("iter", 1)) >= 0
+
+func _pop_open() -> bool:
+	if Settings.data.get("rm", false): return false
+	var any := false
+	for L in find_children("*", "Lyr", true, false):
+		var n := _find_card(L as Lyr)
+		if n == null: continue
+		if n.anims.any(_is_pop_anim): n.anims = n.anims.filter(func(A): return not _is_pop_anim(A))
+		_cpops.append({"L": L, "n": n, "s": 0.62, "v": 0.0, "y": 34.0, "vy": 0.0, "a": 0.0, "close": false, "t": 0.0, "dur": 0.0})
+		n.extra = Transform2D(0, Vector2.ONE * 0.62, 0, Vector2(0, 34))
+		n.op_mul = 0.0
+		(L as Lyr).set_dyn(n)
+		any = true
+		if OS.get_environment("PROF") == "1": print("POP ", name, " ", n.d.get("key", ""), " ", n.size)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("popshots="):
+				var path := a.substr(9)
+				for j in 6:
+					var jj := j
+					get_tree().create_timer(0.04 + j * 0.07, true, false, true).timeout.connect(func(): get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%d.png" % jj)))
+	return any
+
+func _pop_close(dur: float) -> bool:
+	if Settings.data.get("rm", false): return false
+	if _cpops.is_empty():
+		for L in find_children("*", "Lyr", true, false):
+			var n := _find_card(L as Lyr)
+			if n: _cpops.append({"L": L, "n": n, "s": 1.0, "v": 0.0, "y": 0.0, "vy": 0.0, "a": 1.0})
+	for P in _cpops:
+		P.close = true
+		P.t = 0.0
+		P.dur = maxf(0.08, dur)
+		P.s0 = float(P.s)
+		P.a0 = float(P.a)
+	return not _cpops.is_empty()
+
+func _pop_reset() -> void:
+	for P in _cpops:
+		if is_instance_valid(P.L):
+			var n: Lyr.N = P.n
+			n.extra = Transform2D.IDENTITY
+			n.op_mul = 1.0
+			(P.L as Lyr).set_dyn(n)
+	_cpops.clear()
+
+func _tick_pop(dt: float) -> void:
+	var h := minf(dt, 1.0 / 30.0)
+	for P in _cpops.duplicate():
+		if not is_instance_valid(P.L):
+			_cpops.erase(P)
+			continue
+		var n: Lyr.N = P.n
+		if P.close:
+			P.t = float(P.t) + dt
+			var k := clampf(float(P.t) / float(P.dur), 0.0, 1.0)
+			var e := k * k
+			P.s = lerpf(float(P.s0), 0.84, e)
+			P.a = lerpf(float(P.a0), 0.0, e)
+			n.extra = Transform2D(0, Vector2.ONE * float(P.s), 0, Vector2(0, 10.0 * e))
+			n.op_mul = float(P.a)
+			(P.L as Lyr).set_dyn(n)
+			continue
+		for i in 3:
+			var hs := h / 3.0
+			var acc: float = 520.0 * (1.0 - float(P.s)) - 17.0 * float(P.v)
+			P.v = float(P.v) + acc * hs
+			P.s = float(P.s) + float(P.v) * hs
+			var ay: float = 300.0 * (0.0 - float(P.y)) - 26.0 * float(P.vy)
+			P.vy = float(P.vy) + ay * hs
+			P.y = float(P.y) + float(P.vy) * hs
+		P.a = minf(1.0, float(P.a) + dt / 0.11)
+		if absf(float(P.s) - 1.0) < 0.002 and absf(float(P.v)) < 0.03 and absf(float(P.y)) < 0.3 and float(P.a) >= 1.0:
+			n.extra = Transform2D.IDENTITY
+			n.op_mul = 1.0
+			_cpops.erase(P)
+		else:
+			n.extra = Transform2D(0, Vector2.ONE * float(P.s), 0, Vector2(0, float(P.y)))
+			n.op_mul = float(P.a)
+		(P.L as Lyr).set_dyn(n)

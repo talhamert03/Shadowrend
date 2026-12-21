@@ -16,6 +16,7 @@ var _queue: Array = []
 func _init(game) -> void:
 	super(game)
 	name = "Celebrate"
+	auto_pop = false
 
 func _show(key: String, kind: String) -> bool:
 	if not FileAccess.file_exists(Lyr.BASE + key + ".json"): return false

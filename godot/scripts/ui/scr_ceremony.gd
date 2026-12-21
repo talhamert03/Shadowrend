@@ -92,6 +92,7 @@ var _tap_first := 0.0
 func _init(game) -> void:
 	super(game)
 	name = "Ceremony"
+	auto_pop = false
 	modal = true
 
 static func rarity_of(r: Dictionary) -> Dictionary:

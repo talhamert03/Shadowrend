@@ -54,6 +54,7 @@ var _rowSnd := 0
 func _init(game) -> void:
 	super(game)
 	name = "UpFx"
+	auto_pop = false
 	z_index = 60
 
 ## make: Callable(lv:int) -> Node2D (merkezi 0,0'da kart); stats: [[ad, eski, yeni], …]

@@ -38,6 +38,7 @@ const FLY_DUR := 1.1
 func _init(game) -> void:
 	super(game)
 	name = "MissionEnd"
+	auto_pop = false
 
 var _vv: VictoryView = null     # zaferde sade/premium görünüm (yenilgi katman tasarımında kalır)
 
@@ -68,8 +69,8 @@ func show_end(w: bool, payload: Dictionary) -> void:
 	_tallyAt = -1.0
 	_bar = null
 	_bar_L = null
-	if won:
-		_vv = VictoryView.new()
+	if true:
+		_vv = VictoryView.new() if won else DefeatView.new()
 		add_child(_vv)
 		_vv.setup(self, g, payload, 844.0 + Scr.dh_of(self))
 		visible = true

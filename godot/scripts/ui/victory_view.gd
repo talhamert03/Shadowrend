@@ -48,6 +48,12 @@ var masGain := 0
 var masUp := ""
 var note := ""
 var stats: Array = []
+# Clash tarzı efektler
+var _confetti: Array = []     # [{p, v, r, w, c, sp}]
+var _sparks: Array = []       # [{p, v, life, c}]
+var _landed := 0              # çakılan yıldız sayısı (kıvılcım + sarsıntı bir kez)
+var _shake := 0.0
+var _confettiFired := false
 
 func setup(h, game, payload: Dictionary, height: float) -> void:
 	host = h; g = game; s = payload; H = height
@@ -71,7 +77,7 @@ func setup(h, game, payload: Dictionary, height: float) -> void:
 		var ups: Array = M.get("ups", [])
 		if ups.size():
 			masA = 0.0
-			masUp = I18n.t("SEVİYE ATLADI") + " · +" + str(M.get("gold", 0)) + " " + I18n.t("ALTIN")
+			masUp = I18n.t("SEVİYE ATLADI") + " · +" + str(int(M.get("gold", 0))) + " " + I18n.t("ALTIN")
 			gem += int(M.get("gem", 0))
 		var R: Dictionary = Ld.get("rec", {})
 		if R.get("isNew", false): note = I18n.t("YENİ REKOR") + " · " + str(int(R.kills)) + " " + I18n.t("KIYIM")
@@ -142,14 +148,83 @@ func tick(dt: float) -> void:
 	t += dt
 	# yıldız sesleri sırayla
 	for i in 3:
-		if _starSnd == i and t >= _star_at(i):
+		if _starSnd == i and t >= _star_at(i) + 0.2:
 			_starSnd += 1
 			if (mask >> i) & 1: g.audio.play("star")
 	if not _tallyFired and t >= 1.75 and gold > 0:
 		_tallyFired = true
 		g.audio.play("tally")
 	if t >= 3.0: done = true
+	_fx_tick(dt)
 	queue_redraw()
+
+func _fx_tick(dt: float) -> void:
+	var rm: bool = Settings.data.get("rm", false)
+	if not _confettiFired and t >= 0.22 and not rm and _confetti_on():
+		_confettiFired = true
+		var cols := [Color("#ffd23a"), Color("#ff6a3a"), Color("#fff3d6"), Color("#ffb020"), Color("#7ad8ff"), Color("#ff5fa2")]
+		for i in 70:
+			var an := randf_range(-PI * 0.92, -PI * 0.08)
+			var sp := randf_range(260.0, 620.0)
+			_confetti.append({"p": Vector2(W * 0.5 + randf_range(-40, 40), _y("title") - 20.0), "v": Vector2(cos(an), sin(an)) * sp,
+				"r": randf() * TAU, "w": randf_range(-9.0, 9.0), "c": cols[i % cols.size()], "sz": Vector2(randf_range(5, 9), randf_range(3, 5)), "ph": randf() * TAU})
+	# yıldız çakılması: kıvılcım + ekran sarsıntısı
+	while _landed < 3 and t >= _star_at(_landed) + 0.21:
+		var i := _landed
+		_landed += 1
+		if (mask >> i) & 1 == 0 or rm: continue
+		var c := Vector2(W * 0.5 + (i - 1) * 104.0, _y("stars") - (8.0 if i == 1 else 0.0))
+		_shake = maxf(_shake, 5.0 if i == 1 else 3.5)
+		for k in 14:
+			var a := randf() * TAU
+			var v := randf_range(90.0, 260.0)
+			_sparks.append({"p": c, "v": Vector2(cos(a), sin(a)) * v, "life": randf_range(0.35, 0.6), "l0": 0.6, "c": GOLD_HI if k % 2 else GOLD})
+	for C in _confetti:
+		C.v = Vector2(C.v.x * (1.0 - 1.6 * dt), C.v.y * (1.0 - 1.1 * dt) + 520.0 * dt)
+		C.p += C.v * dt + Vector2(sin(t * 5.0 + float(C.ph)) * 22.0 * dt, 0)
+		C.r = float(C.r) + float(C.w) * dt
+	_confetti = _confetti.filter(func(C): return C.p.y < H + 30.0)
+	for P in _sparks:
+		P.v *= (1.0 - 4.0 * dt)
+		P.p += P.v * dt
+		P.life = float(P.life) - dt
+	_sparks = _sparks.filter(func(P): return float(P.life) > 0.0)
+	_shake = maxf(0.0, _shake - dt * 28.0)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
+
+func _confetti_on() -> bool: return true
+
+## Clash tarzı yıldız çakılması: büyükten hızla iner, hafif ezilip oturur
+static func _slam(u: float) -> float:
+	if u <= 0.0: return 2.2
+	if u < 0.5:
+		var k := u / 0.5
+		return lerpf(2.2, 0.86, k * k)
+	var v := (u - 0.5) / 0.5
+	return 1.0 - 0.14 * exp(-v * 5.0) * cos(v * 9.0)
+
+func _draw_rays(c: Vector2, r: float, a: float, col: Color, n := 14) -> void:
+	if a <= 0.0: return
+	var rot := t * 0.35
+	for i in n:
+		var a0 := rot + i * TAU / n
+		var a1 := a0 + TAU / n * 0.45
+		draw_polygon(PackedVector2Array([c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r]),
+			PackedColorArray([Color(col, a), Color(col, 0.0), Color(col, 0.0)]))
+
+func _draw_particles() -> void:
+	for C in _confetti:
+		var sz: Vector2 = C.sz
+		var sq := absf(cos(t * 7.0 + float(C.ph)))      # döne döne düşen kağıt (genişlik salınır)
+		var hx := Vector2(cos(C.r), sin(C.r)) * sz.x * 0.5 * maxf(0.15, sq)
+		var hy := Vector2(-sin(C.r), cos(C.r)) * sz.y * 0.5
+		var p: Vector2 = C.p
+		draw_colored_polygon(PackedVector2Array([p - hx - hy, p + hx - hy, p + hx + hy, p - hx + hy]), Color(C.c, clampf((H - p.y) / 200.0, 0.0, 1.0)))
+	for P in _sparks:
+		var k := clampf(float(P.life) / float(P.l0), 0.0, 1.0)
+		var p2: Vector2 = P.p
+		var dirv: Vector2 = P.v * 0.035
+		draw_line(p2 - dirv, p2, Color(P.c, k), 2.5 * k + 0.5, true)
 
 func _star_at(i: int) -> float: return 0.55 + i * 0.2
 
@@ -226,6 +301,7 @@ func _draw() -> void:
 	# ── başlık arkası altın ışıltı ──
 	var ty := _y("title")
 	var ga := _a(0.15, 0.5)
+	_draw_rays(Vector2(W * 0.5, ty - 18), 330.0, 0.09 * ga, GOLD)
 	for k in 6:
 		draw_circle(Vector2(W * 0.5, ty - 18), 150.0 - k * 22.0, Color(GOLD.r, GOLD.g * 0.8, GOLD.b * 0.5, 0.035 * ga))
 	# ince altın çizgi + elmas (başlık altı)
@@ -238,7 +314,7 @@ func _draw() -> void:
 	var title := I18n.t("ZAFER")
 	var pa := clampf((t - 0.15) / 0.45, 0.0, 1.0)
 	if pa > 0.0:
-		var sc := lerpf(1.35, 1.0, _ease_out(pa))
+		var sc := lerpf(1.6, 1.0, _ease_back(pa))
 		var fs := _fit(title, ft, 56, W - 70)
 		var tw := ft.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_set_transform(Vector2(W * 0.5, ty), 0.0, Vector2(sc, sc))
@@ -274,7 +350,7 @@ func _draw() -> void:
 		var cy := sy - (8.0 if i == 1 else 0.0)
 		var u := (t - _star_at(i)) / 0.42
 		if u <= 0.0: continue
-		var k := _ease_back(u) if on else _ease_out(u)
+		var k := (_slam(u) * minf(1.0, u * 4.0)) if on else _ease_out(u)
 		var sz := 46.0 * big * k
 		if on:
 			var glow := 0.5 + 0.5 * sin(t * 2.2 + i)
@@ -341,9 +417,13 @@ func _draw() -> void:
 		var mx0 := pr.position.x + 18
 		var mx1 := pr.end.x - 18
 		var mlab := masName + " · " + I18n.t("USTALIK") + " " + str(masLv)
-		_text(mlab, Vector2(mx0, my), 11, Color(TXT, 0.9 * pa2), fk, HORIZONTAL_ALIGNMENT_LEFT)
 		var right := masUp if masUp != "" else "+" + str(masGain)
-		_text(right, Vector2(mx1, my), 11, Color(GOLD, pa2), fk, HORIZONTAL_ALIGNMENT_RIGHT)
+		# iki yazı aynı satırda çakışmasın: sağdaki önce ölçülür, sol kalan genişliğe sığdırılır
+		var rsz := _fit(right, fk, 11, (mx1 - mx0) * 0.55)
+		var rw := fk.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, rsz).x
+		var lsz := _fit(mlab, fk, 11, (mx1 - mx0) - rw - 12.0)
+		_text(mlab, Vector2(mx0, my), lsz, Color(TXT, 0.9 * pa2), fk, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(right, Vector2(mx1, my), rsz, Color(GOLD, pa2), fk, HORIZONTAL_ALIGNMENT_RIGHT)
 		var br := Rect2(mx0, my + 10, mx1 - mx0, 7)
 		_rrect(br, 4, Color("#231e2b", pa2))
 		var bf := lerpf(masA, masB, _ease_out((t - 1.7) / 0.7))
@@ -361,6 +441,11 @@ func _draw() -> void:
 		r.position.y += 12.0 * (1.0 - ba)
 		if _press == i: r = r.grow(-2.0)
 		if B.primary:
+			# Clash tarzı: ana düğme yayla zıplayarak gelir, sonra hafifçe "nefes alır"
+			var bk := (t - 1.45) / 0.42
+			var bs := Scr.pop_k(bk * 0.45, 0.3) if bk < 1.0 else 1.0 + 0.022 * sin((t - 1.87) * 4.2)
+			if _press == i: bs = 0.95
+			r = Rect2(r.get_center() - r.size * bs * 0.5, r.size * bs)
 			_rrect(Rect2(r.position + Vector2(0, 4), r.size), 14, Color(0, 0, 0, 0.45 * ba))
 			_rrect(r, 14, Color(GOLD_DK, ba))
 			var inner := r.grow(-1.5)
@@ -382,6 +467,7 @@ func _draw() -> void:
 			_rrect_b(r, 12, Color(1, 1, 1, 0.03 * ba), Color(EDGE.lightened(0.15), ba))
 			var lsz2 := _fit(String(B.label), fk, 13, r.size.x - 20)
 			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz2 * 0.36), lsz2, Color(TXT, 0.85 * ba), fk)
+	_draw_particles()
 
 func _gem_icon(c: Vector2, r: float, a: float) -> void:
 	var top := PackedVector2Array([c + Vector2(-r, -r * 0.25), c + Vector2(-r * 0.5, -r * 0.8), c + Vector2(r * 0.5, -r * 0.8), c + Vector2(r, -r * 0.25), c + Vector2(0, r)])

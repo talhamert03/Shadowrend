@@ -147,15 +147,17 @@ func _mk_btn(label: String, bg: Color, fg: Color, y: float, pw: float, cb: Calla
 func _process(dt: float) -> void:
 	if not visible or _panel == null: return
 	_t += dt
-	var k := minf(1.0, _t / 0.22)
-	var q := k - 1.0
-	var e := 1.0 + 2.2 * q * q * q + 1.2 * q * q
-	_panel.scale = Vector2.ONE * (0.82 + 0.18 * e)
+	_panel.scale = Vector2.ONE * (1.0 if Settings.data.get("rm", false) else pop_k(_t))
 	_panel.modulate.a = minf(1.0, _t / 0.12)
 	_dim.modulate.a = minf(1.0, _t / 0.18)
 	for B in _btns2:
 		var nd: Node2D = B.node
 		var target := 0.95 if B == _pressB else 1.0
+		var bi := _btns2.find(B)
+		var tb := _t - 0.12 - 0.06 * bi
+		if tb < 0.5 and not Settings.data.get("rm", false):
+			nd.scale = Vector2.ONE * (0.0 if tb <= 0.0 else pop_k(tb, 0.6))
+			continue
 		nd.scale = nd.scale.lerp(Vector2.ONE * target, minf(1.0, dt * 22.0))
 
 func _btn_at(pos: Vector2):
