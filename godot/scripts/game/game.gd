@@ -573,6 +573,12 @@ func _start_run_now(wi: int, mi: int) -> void:
 	Journey.ghost_begin(self)
 	_masK = 0
 	player.reset()
+	# geliştirici: pos=x,y — kahraman bu dünya noktasında başlar (zemin ekran görüntüsü)
+	if OS.is_debug_build():
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("pos="):
+				var pp := a.substr(4).split(",")
+				player.x = float(pp[0]); player.y = float(pp[1])
 	enemies.reset()
 	# önceki bölümden kalan XP, kalp, mermi, bölge vb. temizlenir (yeni bölüm temiz başlar)
 	for k in ["gems", "hearts", "powerups", "pBullets", "eBullets", "zones", "bombs", "rings", "hazards", "texts"]:

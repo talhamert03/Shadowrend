@@ -19,6 +19,27 @@ uniform float grade_sat = 1.14;
 uniform float grade_con = 1.10;
 uniform float grade_lift = 0.012;
 uniform float grade_exp = 1.12;
+// ── KATMANLI PBR ZEMİN (Poly Haven, CC0): splat maskesi R=yol G=meydan B=çamur A=1-gölet ──
+// Her katman: renk + normal(GL) + yükseklik; geçişler yüksekliğe göre keskinleşir, taban katman
+// iki ölçek/dönüşle karıştırılıp tekrar kırılır, normal haritası ay ışığıyla aydınlatılır.
+uniform bool pbr = false;
+uniform sampler2D splat : filter_linear, repeat_disable;
+uniform sampler2D g_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D g_nor : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D p_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D p_nor : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D q_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D q_nor : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D m_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D m_nor : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tiles = vec4(420.0, 300.0, 260.0, 520.0);   // dünya birimi: taban, yol, meydan, çamur
+uniform float mood = 0.6;          // makro haritanın renk havası (0 = saf doku rengi)
+uniform float pbr_light = 0.8;      // normal haritası ışığı
+uniform float pbr_expo = 1.25;
+uniform float paint_bias = 0.35;    // çim/çamur mip payı (artı = daha yumuşak, boyalı)
+uniform float hue_keep = 0.22;      // palet eşlemesinde doku renginin korunan payı
+uniform int pbr_dbg = 0;
+uniform bool old_base = true;      // taban çim: eski çizgi roman detayı (true) / Poly Haven çimi (false)      // doku pozlaması (Poly Haven gün ışığı → gece mezarlığı)
 varying vec2 v_uv;
 // three UV'si (v yukarı) → Godot doku koordinatı (v aşağı)
 vec2 tc(vec2 u) { return vec2(u.x, 1.0 - u.y); }
@@ -27,6 +48,11 @@ void vertex() {
 	v_uv = vec2((wp.x - arena.x) / arena.z, 1.0 - (wp.z - arena.y) / arena.w);
 }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+// 3 duraklı palet rampası (sRGB): açıklık → gölge · orta · ışık
+vec3 pal(float l, vec3 c0, vec3 c1, vec3 c2) {
+	l = clamp((l - 0.12) / 0.6, 0.0, 1.0);
+	return l < 0.5 ? mix(c0, c1, smoothstep(0.0, 0.5, l)) : mix(c1, c2, smoothstep(0.5, 1.0, l));
+}
 void fragment() {
 	vec3 ms = texture(macro, tc(v_uv), sharp_bias).rgb;
 	vec3 mb = texture(macro, tc(v_uv), 2.2).rgb;
@@ -56,6 +82,64 @@ void fragment() {
 		float sh = clamp(dot(nn, L) / L.z, 0.55, 1.45);
 		d *= mix(1.0, sh, relief);
 	}
+	vec3 dbgc = vec3(-1.0);
+	if (pbr) {
+		vec2 wpos = v_uv * arena.zw;
+		vec4 sp = texture(splat, tc(v_uv));
+		// taban: iki örnek (ölçek + 37° dönüş) düşük frekanslı gürültüyle karışır → tekrar görünmez
+		vec2 u0 = wpos / tiles.x;
+		mat2 rot = mat2(vec2(0.799, 0.602), vec2(-0.602, 0.799));
+		vec2 u1 = rot * (wpos / (tiles.x * 1.31)) + vec2(0.31, 0.71);
+		float bn = smoothstep(0.25, 0.75, khM);
+		// oyun görünümü: çim/çamur yumuşak örneklenir (fotoğraf gürültüsü → boyalı yüzey)
+		// taban çim: old_base ise eski çizgi roman detayı (aşağıda d) — Poly Haven çimi yalnız istenirse örneklenir
+		vec3 gc = vec3(0.1); vec3 gn = vec3(0.5, 0.5, 1.0);
+		if (!old_base) {
+			vec4 g0 = texture(g_col, u0, paint_bias); vec4 g1 = texture(g_col, u1, paint_bias);
+			gc = mix(g0.rgb, g1.rgb, bn);
+			gn = mix(texture(g_nor, u0, paint_bias).rgb, texture(g_nor, u1, paint_bias).rgb, bn);
+		}
+		vec2 up = wpos / tiles.y; vec2 uq = wpos / tiles.z; vec2 um = wpos / tiles.w;
+		vec4 pc = texture(p_col, up, sharp_bias);
+		vec4 qc = texture(q_col, uq, sharp_bias);
+		vec4 mc = texture(m_col, um, paint_bias);
+		// koyu temalı palet eşlemesi: her katmanın açıklığı kendi gece paletine (gölge·orta·ışık) oturur
+		if (!old_base) gc = mix(pal(lum(gc), vec3(0.025, 0.04, 0.04), vec3(0.07, 0.11, 0.09), vec3(0.19, 0.27, 0.20)), gc * 0.5, hue_keep);
+		vec3 mcc = mix(pal(lum(mc.rgb), vec3(0.07, 0.055, 0.055), vec3(0.17, 0.13, 0.12), vec3(0.32, 0.25, 0.20)), mc.rgb * 0.5, hue_keep);
+		vec3 pcc = mix(pal(lum(pc.rgb), vec3(0.04, 0.045, 0.05), vec3(0.13, 0.145, 0.155), vec3(0.30, 0.33, 0.34)), pc.rgb * 0.55, hue_keep);
+		vec3 qcc = mix(pal(lum(qc.rgb), vec3(0.04, 0.045, 0.05), vec3(0.125, 0.14, 0.15), vec3(0.28, 0.31, 0.32)), qc.rgb * 0.55, hue_keep);
+		// taş derzleri mürekkep çizgisi (yükseklik çukuru → koyu kontur): çizgi roman taşı
+		pcc *= mix(0.12, 1.0, smoothstep(0.18, 0.36, pc.a));
+		qcc *= mix(0.12, 1.0, smoothstep(0.18, 0.36, qc.a));
+		// yüksekliğe duyarlı geçiş (A kanalı = yükseklik): taşlar çimenin içinden çıkar
+		float wm = clamp((sp.b * 1.2 - 0.3) + (mc.a - 0.5) * 0.6, 0.0, 1.0);
+		float wp = clamp((sp.r * 1.8 - 0.35) + (pc.a - 0.5) * 1.1, 0.0, 1.0);
+		float wq = clamp((sp.g * 1.8 - 0.35) + (qc.a - 0.5) * 1.1, 0.0, 1.0);
+		wp = smoothstep(0.1, 0.9, wp); wq = smoothstep(0.1, 0.9, wq);
+		vec3 col = mix(gc, mcc, wm);
+		vec3 nrm = mix(gn, texture(m_nor, um, paint_bias).rgb, wm);
+		col = mix(col, pcc, wp); nrm = mix(nrm, texture(p_nor, up, sharp_bias).rgb, wp);
+		col = mix(col, qcc, wq); nrm = mix(nrm, texture(q_nor, uq, sharp_bias).rgb, wq);
+		// yol/meydan kenarı: ince koyu kontur
+		float rim = max(wp * (1.0 - wp), wq * (1.0 - wq)) * 4.0;
+		col *= 1.0 - 0.55 * smoothstep(0.35, 0.9, rim);
+		// kademeli (toon) ay ışığı: GL normal (y yukarı) → resim uzayı (y aşağı); ay sol üstten
+		vec3 n = normalize(vec3(nrm.x * 2.0 - 1.0, -(nrm.y * 2.0 - 1.0), max(nrm.z * 2.0 - 1.0, 0.05)));
+		vec3 Lp = normalize(vec3(-0.55, -0.62, 0.56));
+		float lit = dot(n, Lp) / Lp.z;
+		float band = 0.62 + 0.38 * smoothstep(0.78, 0.92, lit) + 0.28 * smoothstep(1.12, 1.24, lit);
+		vec3 pl = r3_lin(col) * pbr_expo * mix(1.0, band, pbr_light);
+		// makro havası: haritanın ışık dağılımı (bulanık) tonlama olarak biner
+		vec3 mlin = r3_lin(mb);
+		float ml = max(dot(mlin, vec3(0.299, 0.587, 0.114)), 0.002);
+		pl *= mix(vec3(1.0), mlin / ml * 0.33, mood * 0.35) * mix(1.0, clamp(ml / 0.03, 0.6, 1.45), mood);
+		// taban: çizgi roman çimeni (eski detay dokusu) korunur; taş yol · meydan · çamur üstüne biner
+		float wt = old_base ? max(wm * 0.75, max(wp, wq)) : 1.0;
+		d = mix(d, pl, wt * sp.a);
+		if (pbr_dbg == 1) dbgc = sp.rgb;
+		if (pbr_dbg == 2) dbgc = qc.rgb;
+		if (pbr_dbg == 3) dbgc = gc;
+	}
 	// ada kenarı (uçuruma bakan): mürekkep çizgi · ışıklı dudak · içe doğru hafif gölge
 	vec2 eu = min(v_uv, 1.0 - v_uv) * arena.zw;
 	float e = min(eu.x, eu.y);
@@ -69,4 +153,5 @@ void fragment() {
 	c = mix(vec3(l0), c, grade_sat);
 	c = (c - 0.42) * grade_con + 0.42 + grade_lift;
 	ALBEDO = clamp(c, 0.0, 1.0);
+	if (dbgc.x >= 0.0) ALBEDO = dbgc;
 }

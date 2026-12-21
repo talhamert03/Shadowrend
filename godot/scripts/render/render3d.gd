@@ -903,6 +903,21 @@ func _update_ground(g) -> void:
 		groundMat.set_shader_parameter("detail_k", 0.9)
 		groundMat.set_shader_parameter("detail_mid", float(L.get("detailMid", 0.216)))
 		groundMat.set_shader_parameter("detail_break", 0.34)
+		# katmanlı PBR zemin: dünyanın pbr/ klasörü varsa (Poly Haven dokuları + splat maskesi)
+		var pd := "res://assets/arena/w%d/pbr/" % k
+		var on := ResourceLoader.exists(pd + "splat.png") and Quality.tier != "low" and not (OS.is_debug_build() and "nopbr=1" in OS.get_cmdline_user_args())
+		groundMat.set_shader_parameter("pbr", on)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("pbrdbg="): groundMat.set_shader_parameter("pbr_dbg", int(a.substr(7)))
+		if on:
+			groundMat.set_shader_parameter("splat", tex(pd + "splat.png"))
+			# g (taban çim) yoksa eski çizgi roman çimi taban kalır
+			var hasG := ResourceLoader.exists(pd + "g_col.png")
+			groundMat.set_shader_parameter("old_base", not hasG)
+			for c in ["g", "p", "q", "m"]:
+				if c == "g" and not hasG: continue
+				groundMat.set_shader_parameter(c + "_col", tex(pd + c + "_col.png"))
+				groundMat.set_shader_parameter(c + "_nor", tex(pd + c + "_nor.jpg"))
 
 func _build_isles(A, mtex: Texture2D, wid: int) -> void:
 	var wd = game.world_def() if game else null

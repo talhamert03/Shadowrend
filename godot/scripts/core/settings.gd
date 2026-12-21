@@ -36,6 +36,10 @@ func save() -> void:
 	Store.set_item(KEY, JSON.stringify(data))
 
 func tier() -> String:
+	# geliştirici: gfx=low|mid|high — kademe zorlanır (ekran görüntüsü testleri)
+	if OS.is_debug_build():
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("gfx="): return a.substr(4)
 	return autoTier if data.gfx == "auto" else data.gfx
 
 func tier_label() -> String:
