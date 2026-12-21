@@ -6,6 +6,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 w = int(sys.argv[1]); D = f'godot/assets/arena/w{w}/'
 L = json.load(open(D + 'layout.json'))
+try: O = json.load(open(D + 'pbr/pbr.json')).get('splat', {})
+except FileNotFoundError: O = {}
+HEUR = O.get('macro_heur', w <= 2)   # renkten gölet/ek meydan sezgisi (yalnız D1–D2 renklerine göre ayarlı)
+MUD = O.get('mud', 1.0)
 play, border = L['play'], L['border']; half = play / 2 + border; size = 2 * half
 N = 2048; k = N / size
 ys, xs = np.mgrid[0:N, 0:N].astype(np.float32)
@@ -33,16 +37,16 @@ for c in L['clears']:
         path = np.maximum(path, np.clip((rr + (n2 - 0.5) * 34 - d) / 14, 0, 1))
 m = np.asarray(Image.open(D + 'macro.png').convert('RGB').resize((N, N)).filter(ImageFilter.GaussianBlur(3)), np.float32)
 r_, g_, b_ = m[..., 0], m[..., 1], m[..., 2]; Lm = (r_ + g_ + b_) / 3
-pond = np.clip(((b_ - r_) - 12) / 8, 0, 1)
-pl2 = np.clip(((b_ - g_) + 1) / 4, 0, 1) * np.clip((Lm - 48) / 8, 0, 1) * (1 - pond)
+pond = np.clip(((b_ - r_) - 12) / 8, 0, 1) if HEUR else np.zeros_like(Lm)
+pl2 = np.clip(((b_ - g_) + 1) / 4, 0, 1) * np.clip((Lm - 48) / 8, 0, 1) * (1 - pond) if HEUR else np.zeros_like(Lm)
 pl2 = np.asarray(Image.fromarray((pl2 * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
 plaza = np.maximum(plaza, np.clip(pl2 * 1.3, 0, 1) * (1 - path))
 # çamur: düşük frekanslı lekeler + yol kenarlarında aşınma + haritanın koyu yerleri
 edge = np.asarray(Image.fromarray((path * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
 mud = np.clip((n1 - 0.52) / 0.12, 0, 1) * 0.85 + np.clip(edge * 1.6 - path, 0, 1) * 0.7 + np.clip((np.median(Lm) - 6 - Lm) / 10, 0, 1) * 0.4
-mud = np.clip(mud, 0, 1) * (1 - plaza)
+mud = np.clip(mud * MUD, 0, 1) * (1 - plaza)
 pond = np.asarray(Image.fromarray((pond * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
 out = np.stack([path, plaza, mud, 1.0 - pond], -1)   # A ters: kayıplı sıkıştırma saydam pikselin rengini atmasın
 Image.fromarray((out * 255).astype(np.uint8), 'RGBA').save(D + 'pbr/splat.png', optimize=True)
-Image.fromarray((out[..., :3] * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/claude-0/s/727203000895/scratchpad/ph/splat_prev.jpg')
+Image.fromarray((out[..., :3] * 255).astype(np.uint8)).resize((512, 512)).save(f'/tmp/splat_prev_w{w}.jpg')
 print('ok', D + 'pbr/splat.png')
