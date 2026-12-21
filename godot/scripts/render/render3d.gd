@@ -269,9 +269,8 @@ func _apply_light_colors() -> void:
 func _build_ground() -> void:
 	groundMat = ShaderMaterial.new()
 	groundMat.shader = load("res://shaders/ground.gdshader")
-	groundMat.set_shader_parameter("macro_k", 0.0 if Quality.tier == "low" else 1.0)
-	# kabartma ışığı 4 ek doku okuması: düşük kademede kapalı (yalnız netlik + renk)
-	groundMat.set_shader_parameter("relief", 0.0 if Quality.tier == "low" else 0.55)
+	# yol kenarı gölgesi 2 ek doku okuması: düşük kademede kapalı
+	groundMat.set_shader_parameter("shade", Quality.tier != "low")
 	ground = mesh_node(Geo.plane(1, 1, 1, 1, -PI / 2), groundMat, scene)
 	ground.visible = false
 	# dış boşluk: ada uçurumun üstünde süzülür — paralakslı sis katları + dipte kıvılcımlar
@@ -891,44 +890,32 @@ func _update_ground(g) -> void:
 	var wid: int = g.worldId
 	if wid != _groundWorld:
 		_groundWorld = wid
-		var L: Dictionary = g.arenaLayout
 		var k := clampi(wid, 1, 10)
-		var mtex := tex("res://assets/arena/w%d/macro.png" % k)
-		groundMat.set_shader_parameter("macro", mtex)
-		_build_isles(A, mtex, wid)
-		groundMat.set_shader_parameter("detail", tex("res://assets/arena/w%d/detail.png" % k))
-		groundMat.set_shader_parameter("arena", Vector4(A.x0, A.y0, A.w, A.h))
-		var tile := float(L.get("tile", 512))
-		groundMat.set_shader_parameter("detail_rep", A.w / tile if tile > 0 else 1.0)
-		groundMat.set_shader_parameter("detail_k", 0.9)
-		groundMat.set_shader_parameter("detail_mid", float(L.get("detailMid", 0.216)))
-		groundMat.set_shader_parameter("detail_break", 0.34)
-		# katmanlı PBR zemin: dünyanın pbr/ klasörü varsa (Poly Haven dokuları + splat maskesi)
-		var pd := "res://assets/arena/w%d/pbr/" % k
-		var on := ResourceLoader.exists(pd + "splat.png") and Quality.tier != "low" and not (OS.is_debug_build() and "nopbr=1" in OS.get_cmdline_user_args())
-		groundMat.set_shader_parameter("pbr", on)
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("pbrdbg="): groundMat.set_shader_parameter("pbr_dbg", int(a.substr(7)))
-		if on:
-			groundMat.set_shader_parameter("splat", tex(pd + "splat.png"))
-			# g (taban çim) yoksa eski çizgi roman çimi taban kalır
-			var hasG := ResourceLoader.exists(pd + "g_col.png")
-			groundMat.set_shader_parameter("old_base", not hasG)
-			# dünya ayarları (palet, döşeme ölçüleri, mürekkep): pbr.json — anahtar = shader uniform adı
-			if FileAccess.file_exists(pd + "pbr.json"):
-				var cfg = JSON.parse_string(FileAccess.get_file_as_string(pd + "pbr.json"))
-				if cfg is Dictionary:
-					for key in cfg:
-						var v = cfg[key]
-						if v is Array and v.size() == 3: v = Vector3(v[0], v[1], v[2])
-						elif v is Array and v.size() == 4: v = Vector4(v[0], v[1], v[2], v[3])
-						groundMat.set_shader_parameter(key, v)
-			for c in ["g", "p", "q", "m"]:
-				if c == "g" and not hasG: continue
-				groundMat.set_shader_parameter(c + "_col", tex(pd + c + "_col.png"))
-				groundMat.set_shader_parameter(c + "_nor", tex(pd + c + "_nor.jpg"))
+		var gd := "res://assets/arena/w%d/ground/" % k
+		var look: Dictionary = GROUND_LOOK[k]
+		var gt := tex(gd + "g.png")
+		groundMat.set_shader_parameter("arena", av)
+		groundMat.set_shader_parameter("g_tex", gt)
+		groundMat.set_shader_parameter("p_tex", tex(gd + "p.png"))
+		groundMat.set_shader_parameter("mask", tex(gd + "mask.png"))
+		for key in GROUND_LOOK[1]: groundMat.set_shader_parameter(key, look.get(key, GROUND_LOOK[1][key]))
+		_build_isles(A, gt, look.get("g_tone", GROUND_LOOK[1].g_tone), wid)
 
-func _build_isles(A, mtex: Texture2D, wid: int) -> void:
+## boyalı zemin ayarları (shaders/ground.gdshader uniform adları); eksik anahtar dünya 1'den gelir
+const GROUND_LOOK := {
+	1: {"g_size": 500.0, "p_size": 330.0, "organic": true, "g_tone": Vector3(0.94, 0.92, 0.80), "p_tone": Vector3(0.74, 0.76, 0.80), "patch_tone": Vector3(0.82, 0.88, 0.92), "warm": Vector3(1.08, 1.05, 0.98), "cool": Vector3(0.86, 0.91, 1.0)},
+	2: {"g_tone": Vector3(1.22, 1.10, 1.08), "p_tone": Vector3(1.35, 1.22, 1.12), "patch_tone": Vector3(1.10, 0.92, 0.84), "warm": Vector3(1.14, 1.02, 0.94), "cool": Vector3(0.88, 0.88, 0.98)},
+	3: {"g_tone": Vector3(0.88, 0.96, 0.96), "p_tone": Vector3(0.98, 1.0, 0.98), "patch_tone": Vector3(0.78, 0.92, 0.98)},
+	4: {"organic": false, "g_size": 420.0, "p_size": 300.0, "g_tone": Vector3(1.16, 1.14, 1.14), "p_tone": Vector3(0.80, 0.98, 1.05), "patch_tone": Vector3(0.88, 0.86, 0.94)},
+	5: {"g_tone": Vector3(0.96, 0.94, 0.98), "p_tone": Vector3(1.12, 1.10, 1.12), "patch_tone": Vector3(0.90, 0.86, 1.02)},
+	6: {"g_tone": Vector3(0.72, 0.76, 0.78), "p_tone": Vector3(0.66, 0.66, 0.70), "patch_tone": Vector3(0.84, 0.92, 0.96)},
+	7: {"organic": false, "g_size": 560.0, "g_tone": Vector3(0.62, 0.60, 0.61), "p_tone": Vector3(0.66, 0.66, 0.68), "patch_tone": Vector3(0.90, 0.88, 0.92)},
+	8: {"g_size": 760.0, "g_tone": Vector3(0.66, 0.70, 0.74), "p_tone": Vector3(0.86, 0.90, 0.92), "patch_tone": Vector3(1.10, 1.10, 1.08)},
+	9: {"g_tone": Vector3(0.88, 0.88, 0.86), "p_tone": Vector3(0.62, 0.61, 0.61), "patch_tone": Vector3(0.86, 0.90, 0.86)},
+	10: {"organic": false, "g_size": 640.0, "p_size": 380.0, "g_tone": Vector3(0.92, 0.86, 0.82), "p_tone": Vector3(0.96, 0.95, 0.96), "patch_tone": Vector3(0.88, 0.90, 1.0)},
+}
+
+func _build_isles(A, mtex: Texture2D, tone: Vector3, wid: int) -> void:
 	var wd = game.world_def() if game else null
 	if wd and _atmoWorldId != int(wd.id): _set_world_atmosphere(wd)      # kaya/sis renkleri önce
 	var top := Color("#4c5a3c")
@@ -937,8 +924,7 @@ func _build_isles(A, mtex: Texture2D, wid: int) -> void:
 		if img.is_compressed(): img.decompress()
 		img.resize(1, 1, Image.INTERPOLATE_BILINEAR)
 		top = img.get_pixel(0, 0)
-		# zemin ortalaması koyu-soluk: adacık tepesi biraz daha canlı ve aydınlık
-		top = Color.from_hsv(top.h, minf(1.0, top.s * 1.25), minf(1.0, top.v * 1.3 + 0.04))
+		top = Color(top.r * tone.x, top.g * tone.y, top.b * tone.z)
 	isles.build(Vector4(A.x0, A.y0, A.w, A.h), top, _isleRock, _isleDeep, 1000 + wid * 17)
 
 ## arenanın dört kenarında aşağı inen duvar halkası (dış yüz normalleri dışa)
