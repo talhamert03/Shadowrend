@@ -235,7 +235,7 @@ func _build_admin() -> void:
 	var tw := (cw - 30.0) / 4.0
 	for i in ct.size():
 		var t: String = ct[i]
-		var nm := str(ChestSystem.chests().get(t, {}).get("name", t)).split(" ")[0].to_upper().substr(0, 6)
+		var nm := Lyr.tr_upper(str(ChestSystem.chests().get(t, {}).get("name", t)).split(" ")[0]).substr(0, 6)
 		_small_btn(nm, x0 + (i % 4) * (tw + 10.0), y + (i / 4) * 44.0, tw, Color("#2a4a6a"), func(): g.give_chest(t); _adm_done(nm + " sandığı"))
 	y += 94.0
 	_small_btn("DÜNYALAR: " + ("AÇIK" if D.ADM_WORLDS else "KİLİTLİ"), x0, y, cw, Color("#2a5a3a") if D.ADM_WORLDS else Color("#3a2a33"), func():

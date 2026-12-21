@@ -562,7 +562,7 @@ static func hero_card(cid: String, lv: int) -> Node2D:
 	nm.nowrap = true
 	nm.wrap_w = w
 	nm.size = Vector2(w, 22)
-	nm.text = str(C.get("name", cid)).to_upper()
+	nm.text = Lyr.tr_upper(str(C.get("name", cid)))
 	nm.position = Vector2(0, h - 40)
 	body.add_child(nm)
 	var guard := 0

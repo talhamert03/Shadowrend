@@ -59,7 +59,7 @@ static func build(parent: Node2D, sz: Vector2, info: Dictionary, tex: Texture2D)
 		tag.add_child(tl)
 		parent.add_child(tag)
 	# ad
-	var nm := str(x.name).to_upper() if not locked else "? ? ?"
+	var nm := Lyr.tr_upper(str(x.name)) if not locked else "? ? ?"
 	var fs := 14.0
 	var nt := _txt(parent, nm, fs, Color.WHITE, 0.6, Vector2(0, 99), w, UIK.ink_stroke(1.4, 1.6))
 	var guard := 0

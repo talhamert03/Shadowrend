@@ -543,7 +543,7 @@ func _hero_tile(K: String, o: Dictionary, pos: Vector2, w: float) -> float:
 		nb.wrap_w = bw2
 		nb.position = bp + Vector2(0, 1.5)
 		host.add_child(nb)
-	var nm := HeroesPage._lbl(true, 900, (12.5 if str(o.name).length() < 10 else (11.0 if str(o.name).length() < 12 else 10.0)), 0.5, Color("#fff4dc"), str(o.name).to_upper(), w - 6.0)
+	var nm := HeroesPage._lbl(true, 900, (12.5 if str(o.name).length() < 10 else (11.0 if str(o.name).length() < 12 else 10.0)), 0.5, Color("#fff4dc"), Lyr.tr_upper(str(o.name)), w - 6.0)
 	nm.position = Vector2(3, pr.end.y + 9.0)
 	host.add_child(nm)
 	var id: String = o.id

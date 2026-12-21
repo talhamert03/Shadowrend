@@ -100,7 +100,7 @@ func _paint() -> void:
 		cv.draw_colored_polygon(PackedVector2Array([cpt + Vector2(0, -4), cpt + Vector2(4, 0), cpt + Vector2(0, 4), cpt + Vector2(-4, 0)]), GOLD)
 	# başlık: eşya adı + nadirlik çizgisi
 	var f := UIK.font(false, 1000)
-	var nm := I18n.tx(str(it.name).to_upper()) if it else ""
+	var nm := I18n.tx(Lyr.tr_upper(str(it.name))) if it else ""
 	var hs := 17
 	while hs > 11 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x > W - 44.0: hs -= 1
 	_bang(f, Vector2(R.position.x, R.position.y + 26), nm, hs, rc.lightened(0.25), R.size.x, 3)

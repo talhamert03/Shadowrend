@@ -2048,7 +2048,7 @@ func apply_special(c: Dictionary) -> void:
 				for i in arr.size(): arr[i] += v
 	var g = game
 	var p = g.player
-	g.spawn_text(p.x, p.y - 44, String(c.name).to_upper(), "#f5c044", 20, true)
+	g.spawn_text(p.x, p.y - 44, Lyr.tr_upper(String(c.name)), "#f5c044", 20, true)
 
 func on_weapon_gained() -> void:
 	var counts := {}
@@ -2066,4 +2066,4 @@ func on_weapon_gained() -> void:
 				synApplied[key] = true
 				p.apply_mods(syn.mods)
 				g.audio.play("synergy")
-				g.spawn_text(p.x, p.y - 44, "SİNERJİ: " + String(syn.name).to_upper(), "#59e3c8", 18, true)
+				g.spawn_text(p.x, p.y - 44, "SİNERJİ: " + Lyr.tr_upper(String(syn.name)), "#59e3c8", 18, true)

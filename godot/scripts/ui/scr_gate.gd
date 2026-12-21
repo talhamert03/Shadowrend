@@ -245,7 +245,7 @@ func _build(info: Dictionary) -> void:
 		ot.wrap_w = W.x - 60
 		ot.size = Vector2(W.x - 60, 30)
 		ot.position = Vector2(-(W.x - 60) * 0.5, -13)
-		ot.text = _obj.to_upper()
+		ot.text = Lyr.tr_upper(_obj)
 		var ow := minf(W.x - 50, ot.text_width() + 44)
 		_bubble.draw.connect(func(): _draw_bubble(_bubble, ow))
 		_bubble.add_child(ot)

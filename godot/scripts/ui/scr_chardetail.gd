@@ -194,7 +194,7 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 	var nfs := 30.0 if nms.length() <= 9 else (24.0 if nms.length() <= 12 else 19.0)
 	_txt(panel, nms, nfs, Color.WHITE, UIK.ink_stroke(2.4, 3.0), Vector2(tx, y - 2 + (30.0 - nfs) * 0.5), tw2)
 	var ty := y + 40.0
-	_txt(panel, str(c.get("title", "")).to_upper(), 15, _rc.lightened(0.35), "", Vector2(tx, ty), tw2)
+	_txt(panel, Lyr.tr_upper(str(c.get("title", ""))), 15, _rc.lightened(0.35), "", Vector2(tx, ty), tw2)
 	var lore := UIText.new()
 	lore.style(false, 700, 12.5, 0.1, Color(0.86, 0.82, 0.9), "")
 	lore.nowrap = false

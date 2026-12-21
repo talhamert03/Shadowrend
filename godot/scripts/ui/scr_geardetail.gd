@@ -240,7 +240,7 @@ func _paint_info(x: Dictionary, W: Vector2, t: float) -> void:
 		var dp := kb.position + Vector2(20, 25)
 		cv.draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -9), dp + Vector2(8, 0), dp + Vector2(0, 9), dp + Vector2(-8, 0)]), kc)
 		var nm := str(gsk.get("en", gsk.name)) if I18n.lang == "en" else str(gsk.name)
-		_bang(Vector2(kb.position.x + 38, kb.position.y + 20), nm.to_upper() + "   ·   " + str(int(gsk.cd)) + " SN", 15, kc.lightened(0.3))
+		_bang(Vector2(kb.position.x + 38, kb.position.y + 20), Lyr.tr_upper(nm) + "   ·   " + str(int(gsk.cd)) + " SN", 15, kc.lightened(0.3))
 		var gd := I18n.tx(str(gsk.get("desc", "")))
 		var gfs := 12
 		while gfs > 9 and UIK.font(false, 600).get_string_size(gd, HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x > kb.size.x - 46: gfs -= 1

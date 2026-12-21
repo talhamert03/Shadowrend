@@ -426,7 +426,6 @@ func _make_card(r: Dictionary, w: float, h: float, mini: bool) -> Dictionary:
 	if lbl != "":
 		var tag := Node2D.new()
 		tag.position = Vector2(-w * 0.5 + 7 * k, -h * 0.5 + 7 * k)
-		tag.rotation = -0.07
 		var fs := maxf(11.0, roundf(19.0 * k))
 		var tl := UIText.new()
 		tl.style(false, 1000, fs, 1.2, YEL, "")
@@ -435,7 +434,7 @@ func _make_card(r: Dictionary, w: float, h: float, mini: bool) -> Dictionary:
 		tl.position = Vector2(8 * k, 1)
 		tl.size = Vector2(w, fs * 1.5)
 		var tw := 16.0 * k + tl.text_width()
-		tag.draw.connect(func(): tag.draw_rect(Rect2(0, 0, tw, fs * 1.3), INK))
+		tag.draw.connect(func(): ComicSkin.nine(tag, "btn", Rect2(0, 0, tw, fs * 1.4), 0.6, Color("#17131d")))
 		tag.add_child(tl)
 		face.add_child(tag)
 	# ad şeridi
@@ -449,7 +448,7 @@ func _make_card(r: Dictionary, w: float, h: float, mini: bool) -> Dictionary:
 	nm.nowrap = true
 	nm.wrap_w = w - 10 * k
 	nm.size = Vector2(w - 10 * k, nfs * 1.5)
-	nm.text = nm_s.to_upper()
+	nm.text = Lyr.tr_upper(nm_s)
 	nm.position = Vector2(-w * 0.5 + 5 * k, h * 0.5 - (0.36 if not mini else 0.40) * h)
 	face.add_child(nm)
 	# sayaç: büyük sarı "+250" / "×3" (mürekkep konturlu)
@@ -506,91 +505,36 @@ static func _count_str(r: Dictionary, v: int) -> String:
 
 func _draw_face(n: Node2D, w: float, h: float, k: float, col: Color, ic: Vector2, r: Dictionary) -> void:
 	var rr := Rect2(-w * 0.5, -h * 0.5, w, h)
-	var rad := int(14 * k)
-	var dark := col.darkened(0.5)
-	var lite := col.lightened(0.38)
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(rad)
-	n.draw_style_box(sh, Rect2(rr.position + Vector2(5, 7) * k, rr.size))
-	var b := StyleBoxFlat.new()
-	b.bg_color = col
-	b.set_corner_radius_all(rad)
-	n.draw_style_box(b, rr)
-	# aksiyon ışınları (kart içine kırpılı)
-	var box := PackedVector2Array([rr.position + Vector2(4, 4) * k, Vector2(rr.end.x - 4 * k, rr.position.y + 4 * k), rr.end - Vector2(4, 4) * k, Vector2(rr.position.x + 4 * k, rr.end.y - 4 * k)])
-	var B := TriBatch.new()
-	for i in 16:
-		var a := i * TAU / 16.0
-		var R := w * 1.3
-		var tri := PackedVector2Array([ic, ic + Vector2(cos(a - 0.11), sin(a - 0.11)) * R, ic + Vector2(cos(a + 0.11), sin(a + 0.11)) * R])
-		for q in Geometry2D.intersect_polygons(tri, box):
-			if q.size() >= 3: B.poly(q, Color(lite, 0.5))
-	# yarım ton: alt yarıda büyüyen koyu noktalar
-	var step := 9.0 * k
-	var rows := int(h * 0.5 / step)
-	for yy in rows:
-		for xx in range(-int(w * 0.5 / step), int(w * 0.5 / step) + 1):
-			var p := Vector2(xx * step + (step * 0.5 if yy % 2 else 0.0), h * 0.02 + yy * step)
-			if absf(p.x) < w * 0.5 - 7 * k and p.y < h * 0.5 - 7 * k:
-				B.circle(p, (0.5 + yy * 0.32) * k, Color(dark, 0.4), 8)
-	B.flush(n)
-	# ad bandı (siyah, hafif eğik)
-	var by := h * 0.5 - 0.36 * h
-	n.draw_colored_polygon(PackedVector2Array([Vector2(-w * 0.5 + 3 * k, by - 2 * k), Vector2(w * 0.5 - 3 * k, by - 6 * k), Vector2(w * 0.5 - 3 * k, by + 30 * k), Vector2(-w * 0.5 + 3 * k, by + 33 * k)]), Color(INK, 0.82))
-	# para kartı: ikon ardında parlak hale
-	if r.kind == "rubies" or r.kind == "stone":
-		n.draw_circle(ic, w * 0.36, Color(1, 1, 1, 0.16))
-		n.draw_circle(ic, w * 0.28, Color(1, 1, 1, 0.14))
-	elif r.kind != "char":
-		# eşya: beyaz madalyon, kalın mürekkep
-		var mr := w * 0.36
-		n.draw_circle(ic + Vector2(4, 5) * k, mr, INK)
-		n.draw_circle(ic, mr, INK)
-		# koyu, nadirlik renginde madalyon (boyalı ekipman görseli net görünsün)
-		var mbase := Color("#120d18")
-		n.draw_circle(ic, mr - 5 * k, mbase.lerp(col, 0.14))
-		n.draw_circle(ic + Vector2(0, -3) * k, mr - 13 * k, mbase.lerp(col, 0.22))
-		n.draw_circle(ic + Vector2(0, -4) * k, mr - 22 * k, mbase.lerp(col, 0.3))
-		n.draw_circle(ic + Vector2(0, -5) * k, mr - 31 * k, Color(mbase.lerp(col, 0.4), 0.7))
-		n.draw_arc(ic, mr - 5 * k, PI * 1.12, PI * 1.88, 24, Color(col.lightened(0.3), 0.55), 3.0 * k, true)
-	# dış mürekkep kontur
-	var o := StyleBoxFlat.new()
-	o.bg_color = Color(0, 0, 0, 0)
-	o.set_corner_radius_all(rad)
-	o.set_border_width_all(maxi(2, int(6 * k)))
-	o.border_color = INK
-	n.draw_style_box(o, rr)
-	# üst parıltı çizgisi
-	n.draw_line(Vector2(-w * 0.5 + 16 * k, -h * 0.5 + 10 * k), Vector2(w * 0.1, -h * 0.5 + 10 * k), Color(1, 1, 1, 0.5), 3.0 * k)
+	var s := clampf(1.25 * k, 0.7, 1.4)
+	# gövde: nadirlik renginin kömürle karışımı, görselin ardında yumuşak ışık
+	ComicSkin.nine(n, "panel", rr, s, col.lerp(ComicSkin.COAL, 0.42))
+	ComicSkin.soft(n, ic, Vector2(w * 0.62, h * 0.42), Color(col.lightened(0.4), 0.75))
+	ComicSkin.nine(n, "panel_gloss", rr, s)
+	# ad + sayaç bandı: altta koyu iç kutu
+	ComicSkin.nine(n, "inset", Rect2(-w * 0.5 + 6 * k, h * 0.5 - 0.375 * h, w - 12 * k, 0.375 * h - 7 * k), s * 0.8, Color(1, 1, 1, 0.92))
+	if r.kind != "char" and r.kind != "rubies" and r.kind != "stone":
+		# eşya: koyu madalyon, nadirlik renginde halka
+		var mr := w * 0.35
+		n.draw_circle(ic + Vector2(0, 4) * k, mr, Color(0, 0, 0, 0.45), true, -1.0, true)
+		n.draw_circle(ic, mr, INK, true, -1.0, true)
+		n.draw_circle(ic, mr - 3 * k, col.lightened(0.25), true, -1.0, true)
+		n.draw_circle(ic, mr - 7 * k, Color("#17131d"), true, -1.0, true)
+		ComicSkin.soft(n, ic, Vector2.ONE * (mr - 8 * k), Color(col.lightened(0.2), 0.7))
+	var top := drama_of(r) >= 2
+	if top: ComicSkin.nine(n, "glow", rr.grow(1.0), s, Color(col.lightened(0.2), 0.7))
+	ComicSkin.nine(n, "rim" if top else "rim_thin", rr, s, Color.WHITE if top else col.lightened(0.45))
 
 func _draw_back(n: Node2D, w: float, h: float, k: float, col: Color) -> void:
 	var rr := Rect2(-w * 0.5, -h * 0.5, w, h)
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(int(14 * k))
-	n.draw_style_box(sh, Rect2(rr.position + Vector2(5, 7) * k, rr.size))
-	var b := StyleBoxFlat.new()
-	b.bg_color = col.darkened(0.2)
-	b.set_corner_radius_all(int(14 * k))
-	n.draw_style_box(b, rr)
-	var box := PackedVector2Array([rr.position + Vector2(4, 4) * k, Vector2(rr.end.x - 4 * k, rr.position.y + 4 * k), rr.end - Vector2(4, 4) * k, Vector2(rr.position.x + 4 * k, rr.end.y - 4 * k)])
-	var B := TriBatch.new()
-	for i in 14:
-		var a := i * TAU / 14.0
-		var tri := PackedVector2Array([Vector2.ZERO, Vector2(cos(a - 0.12), sin(a - 0.12)) * w * 1.3, Vector2(cos(a + 0.12), sin(a + 0.12)) * w * 1.3])
-		for q in Geometry2D.intersect_polygons(tri, box):
-			if q.size() >= 3: B.poly(q, Color(col.lightened(0.35), 0.5))
-	B.flush(n)
-	var o := StyleBoxFlat.new()
-	o.bg_color = Color(0, 0, 0, 0)
-	o.set_corner_radius_all(int(14 * k))
-	o.set_border_width_all(maxi(2, int(6 * k)))
-	o.border_color = INK
-	n.draw_style_box(o, rr)
+	var s := clampf(1.25 * k, 0.7, 1.4)
+	ComicSkin.nine(n, "panel", rr, s, col.lerp(ComicSkin.COAL, 0.55))
+	ComicSkin.soft(n, Vector2.ZERO, Vector2(w * 0.6, h * 0.5), Color(col.lightened(0.35), 0.8))
+	ComicSkin.nine(n, "panel_gloss", rr, s)
+	ComicSkin.nine(n, "rim", rr, s)
 	n.draw_circle(Vector2(3, 4) * k, 46 * k, INK)
 	n.draw_circle(Vector2.ZERO, 46 * k, INK)
-	n.draw_circle(Vector2.ZERO, 40 * k, YEL)
+	n.draw_circle(Vector2.ZERO, 41 * k, ComicSkin.GOLD, true, -1.0, true)
+	n.draw_circle(Vector2.ZERO, 34 * k, YEL, true, -1.0, true)
 	n.draw_circle(Vector2(-14, -16) * k, 8 * k, Color(1, 1, 1, 0.7))
 
 ## eski "patlama yıldızı" imzası korunur, görünüm yenilendi (çıkartma/şok fiyat görüntüsü yerine):
