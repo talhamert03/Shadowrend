@@ -50,6 +50,10 @@ func _build_shell(nm: String) -> void:
 	add_child(shell)
 	shell.stretch_h(Scr.dh_of(self))
 	root = shell.nodes[0]
+	var hd := shell.find(".journey-head")
+	if hd:
+		ComicSkin.strip(shell, hd)
+		ComicSkin.under(hd, func(d: Node2D, sz: Vector2): ComicSkin.head_bar(d, Rect2(-400, -2, sz.x + 800, sz.y), sz.y - 2.0))
 	menu.scroll_area(shell, root)
 	# başlık şeridi (geri + başlık) altından kayan kartları örter: şerit içindeki dokunuş
 	# hiçbir zaman alttaki dünya/bölüm kartına düşmez; geri düğmesi de geniş alanla yakalar
@@ -193,6 +197,8 @@ func render_worlds() -> void:
 				g.audio.play("click")
 				world = ww
 				render_chapters(ww), 0.98)
+		if cur:
+			ComicSkin.over(C.nodes[0], func(d: Node2D, sz: Vector2): ComicSkin.nine(d, "rim", Rect2(Vector2.ZERO, sz), 1.15))
 		y += card_h + 8.0
 	var total := y - 8.0 + 22.0 + 18.0   # .wsel alt dolgu 22 + sayfa alt dolgu 18 (ölçüldü)
 	_set_content_h(total)

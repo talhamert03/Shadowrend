@@ -933,7 +933,7 @@ func render_slots() -> void:
 		if _slotL[i]: rowH = maxf(rowH, (_slotL[i] as Lyr).nodes[0].d.get("_h0", (_slotL[i] as Lyr).nodes[0].size.y))
 	L.stretch_h(Scr.dh_of(self))
 	# satır yukarı doğru büyür: harita çerçevesi aynı miktar kısalır, aradakiler yukarı kayar (web ölçümü)
-	var dhr := rowH - row_h0
+	var dhr := rowH - row_h0 + 20.0     # +20: ortadaki madalyon yuvaların süre yazısını örtmesin
 	if dhr > 0.01:
 		var ms := L.find(".map-stage")
 		if ms: L.resize_h(ms, ms.size.y - dhr)

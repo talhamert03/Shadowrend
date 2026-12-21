@@ -103,7 +103,7 @@ func _build_content(y: float) -> float:
 	_rail = Node2D.new()
 	_rail.draw.connect(func():
 		_rail.draw_rect(Rect2(rx - 9, r_top, 18, r_bot - r_top), INK)
-		_rail.draw_rect(Rect2(rx - 5, r_top, 10, r_bot - r_top), Color("#3a1a22"))
+		_rail.draw_rect(Rect2(rx - 5, r_top, 10, r_bot - r_top), Color("#38343f"))
 		if _rail_fill > 1.0:
 			_rail.draw_rect(Rect2(rx - 5, r_top, 10, _rail_fill), YEL)
 			_rail.draw_rect(Rect2(rx - 5, r_top, 3, _rail_fill), Color(1, 1, 1, 0.55))
@@ -225,19 +225,19 @@ func _premium_cta(y: float) -> float:
 	_small(pn, str(ncard) + " EKİPMAN KARTI · " + str(nchar) + " KAHRAMAN ÖDÜLÜ", 11, Color(1, 0.9, 0.8, 0.9), Vector2(106, 62), 240)
 	# "×5 DEĞER" rozeti
 	var vb := Node2D.new()
-	vb.position = Vector2(w - 40, 14)
-	vb.rotation = 0.2
+	vb.position = Vector2(56, h - 24)
 	vb.draw.connect(func():
 		var k2 := 1.0 + 0.06 * sin(_t * 5.0)
 		vb.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k2, k2))
-		vb.draw_style_box(ComicSkin.sb(INK, 8), Rect2(-36, -14, 74, 30))
-		vb.draw_style_box(ComicSkin.sb(Color("#ff2a4a"), 8), Rect2(-38, -16, 74, 28)))
+		ComicSkin.xf = Transform2D(0, Vector2(k2, k2), 0, Vector2.ZERO)
+		ComicSkin.button(vb, Rect2(-40, -12, 80, 24), ComicSkin.CRIMSON, 8.0)
+		ComicSkin.xf = Transform2D.IDENTITY)
 	pn.add_child(vb)
 	_live.append(vb)
-	_txt(vb, "×5 DEĞER", 15, Color.WHITE, "", Vector2(-38, -15), 74).align = 0.5
+	_txt(vb, "×5 DEĞER", 12.5, Color.WHITE, "", Vector2(-40, -10.5), 80).align = 0.5
 	var price := int(D.BATTLE_PASS.premiumPrice)
 	var can: bool = g.read_stones() >= price
-	var b := _cta(pn, Vector2(106 + (w - 106 - 14) * 0.5, h - 30), minf(200.0, w - 120.0), 40, "     " + str(price), Color("#7a2cff") if can else Color("#4a3a50"), Color("#a85cff") if can else Color("#5a4a60"), _buy, true, 22)
+	var b := _cta(pn, Vector2(106 + (w - 106 - 14) * 0.5, h - 30), minf(200.0, w - 120.0), 40, "     " + str(price), ComicSkin.GOLD if can else ComicSkin.STEEL, ComicSkin.GOLD if can else ComicSkin.STEEL, _buy, true, 22)
 	_icon(b, load("res://assets/fx/currency/gem.png"), 28, Vector2(-34, 0))
 	b.set_meta("bob", 1.0)
 	return y + h
@@ -291,7 +291,7 @@ func _row(def: Dictionary, i: int, tier: int, prem: bool, cw: float, rx: float) 
 	var mile := t % 10 == 0
 	var nst := "done" if t < tier else ("now" if t == tier else "future")
 	nd.draw.connect(func():
-		var col := YEL if nst == "done" else (RED if nst == "now" else Color("#3a1a22"))
+		var col := YEL if nst == "done" else (RED if nst == "now" else Color("#38343f"))
 		if nst == "now":
 			var k := fmod(_t, 1.2) / 1.2
 			nd.draw_arc(Vector2.ZERO, 24 + k * 14, 0, TAU, 32, Color(RED, 0.7 * (1.0 - k)), 4.0, true)
@@ -351,13 +351,11 @@ func _card(rw: Dictionary, track: String, st: String, sz: Vector2) -> Node2D:
 	elif st == "ready":
 		# "AL!" etiketi
 		var tg := Node2D.new()
-		tg.position = Vector2(sz.x * 0.5 - 22, -sz.y * 0.5 + 12)
-		tg.rotation = 0.18
+		tg.position = Vector2(sz.x * 0.5 - 34, -sz.y * 0.5 + 10)
 		tg.draw.connect(func():
-			tg.draw_style_box(ComicSkin.sb(INK, 6), Rect2(-22, -11, 46, 26))
-			tg.draw_style_box(ComicSkin.sb(RED, 6), Rect2(-24, -13, 46, 24)))
+			ComicSkin.button(tg, Rect2(-30, -13, 60, 26), ComicSkin.CRIMSON, 8.0))
 		n.add_child(tg)
-		_txt(tg, "AL!", 18, Color.WHITE, "", Vector2(-24, -13), 46).align = 0.5
+		_txt(tg, "AL!", 14, Color.WHITE, "", Vector2(-30, -11.5), 60).align = 0.5
 		n.set_meta("bob", randf() * TAU)
 		_live.append(n)
 	return n

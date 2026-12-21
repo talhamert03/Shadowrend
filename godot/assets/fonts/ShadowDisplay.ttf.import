@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b2b6o3mn4yxcb"
-path="res://.godot/imported/Sansita-Black.ttf-b5949801850f9f5396d189b855d2385e.fontdata"
+uid="uid://b1h2y4lvd3hq7"
+path="res://.godot/imported/ShadowDisplay.ttf-ae65baeb095071a8934aae08a61c0589.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Sansita-Black.ttf"
-dest_files=["res://.godot/imported/Sansita-Black.ttf-b5949801850f9f5396d189b855d2385e.fontdata"]
+source_file="res://assets/fonts/ShadowDisplay.ttf"
+dest_files=["res://.godot/imported/ShadowDisplay.ttf-ae65baeb095071a8934aae08a61c0589.fontdata"]
 
 [params]
 

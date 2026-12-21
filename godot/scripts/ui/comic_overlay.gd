@@ -214,13 +214,11 @@ func _small(parent: Node, s: String, sz: float, col: Color, pos: Vector2, w: flo
 func _ribbon(y: float, title: String, info: String, delay: float, col := YEL) -> void:
 	var b := Node2D.new()
 	b.position = Vector2(16, y)
-	b.rotation = -0.03
 	var l := _txt(b, title, 22, col, "", Vector2(12, 1), 300)
 	var w := l.text_width() + 26
 	b.draw.connect(func():
-		b.draw_rect(Rect2(4, 5, w, 32), Color(CRIM, 0.7))
-		b.draw_rect(Rect2(0, 0, w, 32), INK)
-		b.draw_rect(Rect2(0, 0, 5, 32), RED))
+		b.draw_rect(Rect2(0, 5, 4, 22), ComicSkin.GOLD)
+		b.draw_polyline_colors(PackedVector2Array([Vector2(0, 33), Vector2(w + 90, 33)]), PackedColorArray([Color(ComicSkin.GOLD, 0.6), Color(ComicSkin.GOLD, 0.0)]), 1.4, true))
 	_content.add_child(b)
 	_anim_in[b] = delay
 	if info != "":

@@ -132,9 +132,7 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 	body.draw.connect(func():
 		var r := Rect2(0, 0, PW, float(lay.h))
 		ComicSkin.panel(body, r, PANEL, 16, 4.0, Vector2(4, 7), false)
-		body.draw_style_box(ComicSkin.sb(_rc.darkened(0.15), 14), Rect2(4, 4, PW - 8, band_h - 4))
-		body.draw_rect(Rect2(4, band_h - 6, PW - 8, 6), _rc.darkened(0.45))
-		ComicSkin.halftone(body, Rect2(8, 6, PW - 16, band_h - 12), Color(1, 1, 1, 0.08), 7.0, 4, 1.6))
+		ComicSkin.button(body, Rect2(0, 0, PW, band_h), _rc.lerp(ComicSkin.COAL, 0.35), 15.0))
 	_txt(panel, str(rar.get("name", "")), 20, Color.WHITE, UIK.ink_stroke(2.0, 2.4), Vector2(16, 9), 160)
 	var style := "YAKIN DÖVÜŞ" if str(c.get("style", "")) == "melee" else "UZAK MENZİL"
 	var chip := Node2D.new()
@@ -157,11 +155,10 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 	var chh := 182.0
 	var tex: Texture2D = UITex.get_tex("res://assets/ui/art/herocard/" + id + ".png")
 	card.draw.connect(func():
-		card.draw_style_box(ComicSkin.sb(INK, 14), Rect2(4, 6, cw, chh))
-		card.draw_style_box(ComicSkin.sb(_rc, 14), Rect2(0, 0, cw, chh)))
+		ComicSkin.nine(card, "panel", Rect2(0, 0, cw, chh), 1.0, _rc))
 	var clipn := Node2D.new()
 	clipn.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	clipn.draw.connect(func(): clipn.draw_style_box(ComicSkin.sb(Color.WHITE, 10), Rect2(5, 5, cw - 10, chh - 10)))
+	clipn.draw.connect(func(): clipn.draw_style_box(ComicSkin.sb(Color.WHITE, 13), Rect2(1, 1, cw - 2, chh - 2)))
 	card.add_child(clipn)
 	if tex:
 		var sp := Sprite2D.new()
@@ -174,8 +171,7 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 		clipn.add_child(sp)
 	var frame := Node2D.new()
 	frame.draw.connect(func():
-		frame.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 14, 4.0, INK), Rect2(0, 0, cw, chh))
-		frame.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 10, 2.0, Color(1, 1, 1, 0.35)), Rect2(5, 5, cw - 10, chh - 10)))
+		ComicSkin.nine(frame, "rim", Rect2(0, 0, cw, chh), 1.0))
 	card.add_child(frame)
 	# seviye madalyonu (kartın alt ortasında, yıldız patlaması)
 	_medal = Node2D.new()
@@ -193,7 +189,7 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 			lk.draw_arc(Vector2(0, -4), 5.5, PI, TAU, 12, PAPER, 3.0, true))
 		card.add_child(lk)
 	var tx := 164.0
-	var tw2 := PW - tx - 12.0
+	var tw2 := PW - tx - 18.0
 	var nms := str(c.get("name", id))
 	var nfs := 30.0 if nms.length() <= 9 else (24.0 if nms.length() <= 12 else 19.0)
 	_txt(panel, nms, nfs, Color.WHITE, UIK.ink_stroke(2.4, 3.0), Vector2(tx, y - 2 + (30.0 - nfs) * 0.5), tw2)
@@ -227,10 +223,9 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 		var s: Array = stats[i]
 		var st := Node2D.new()
 		st.position = Vector2(14 + (i % 3) * (sw + 8), y + (i / 3) * 52)
-		var sc: Color = s[2]
 		st.draw.connect(func():
-			st.draw_style_box(ComicSkin.sb(TILE, 10, 2.5, INK), Rect2(0, 0, sw, 46))
-			st.draw_rect(Rect2(3, 3, 5, 40), sc))
+			ComicSkin.nine(st, "inset", Rect2(0, 0, sw, 46), 0.75)
+			st.draw_style_box(ComicSkin.sb_raw(ComicSkin.GOLD, 2), Rect2(7, 10, 3, 26)))
 		panel.add_child(st)
 		_txt(st, str(s[0]), 11, Color(0.75, 0.7, 0.82), "", Vector2(14, 5), sw - 16)
 		_txt(st, str(s[1]), 19, Color.WHITE, UIK.ink_stroke(1.4, 1.8), Vector2(14, 18), sw - 16)

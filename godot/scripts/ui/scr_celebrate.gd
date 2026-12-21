@@ -163,6 +163,18 @@ func _lv_setup(from_lv: int, to_lv: int, bonus: float) -> void:
 	var stats := L.find_all(".alu-stat-v")
 	var cells := L.find_all(".alu-stat")
 	var rew := L.find(".alu-reward")
+	if badge:
+		ComicSkin.strip(L, badge)
+		ComicSkin.under(badge, func(d: Node2D, sz: Vector2): ScrCeremony._star(d, sz * 0.5, sz.x * 0.52, sz.x * 0.40, 10, ComicSkin.GOLD, 4.0))
+	if lvt and lvt.txt: lvt.txt.position.y += 5.0
+	for v in stats:
+		if v.txt: v.txt.color = ComicSkin.YEL
+	var eb := L.find(".eyebrow.gold")
+	if eb and eb.txt and card:
+		ComicSkin.font(eb, 1.45, ComicSkin.YEL, 1.4)
+		eb.txt.align = 0.5
+		eb.txt.wrap_w = card.size.x
+		eb.txt.position.x = -eb.pos.x
 	var btnn := L.find_id("#alu-close")
 	var bc: Vector2 = L.rect_of(badge).get_center() if badge else Vector2(195, 340)
 	var back := Node2D.new()
@@ -174,7 +186,7 @@ func _lv_setup(from_lv: int, to_lv: int, bonus: float) -> void:
 			var w := 0.09
 			var R := 700.0
 			back.draw_colored_polygon(PackedVector2Array([bc, bc + Vector2(cos(an - w), sin(an - w)) * R, bc + Vector2(cos(an + w), sin(an + w)) * R]),
-				Color(1.0, 0.78, 0.35, 0.085 * a))
+				Color(1.0, 0.78, 0.35, 0.045 * a))
 		for k in 6: back.draw_circle(bc, 180.0 - k * 26.0, Color(1.0, 0.72, 0.3, 0.025 * a + k * 0.006 * a)))
 	# koyu örtünün üstünde, kartın arkasında
 	var host: Node2D = L.nodes[0].node

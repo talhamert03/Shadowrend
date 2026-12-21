@@ -133,7 +133,7 @@ func _ensure_shell() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 	_rays = Node2D.new()
-	_rays.position = Vector2(_W.x * 0.5, _W.y * 0.52 - CH * 0.5 - 64.0)
+	_rays.position = Vector2(_W.x * 0.5, _W.y * 0.52 - CH * 0.5 - 92.0)
 	_rays.draw.connect(_draw_rays)
 	add_child(_rays)
 	# başlık: çizgi roman yazısı (Bangers), sarı + kalın mürekkep, hafif eğik, patlama zemini üstünde
@@ -234,9 +234,9 @@ func _show(choices: Array) -> void:
 
 func _layout_static() -> void:
 	var top := _W.y * 0.52 - CH * 0.5
-	_title.position = Vector2(0, top - 104.0)
-	_sub.position = Vector2(0, top - 50.0)
-	_reroll.position = Vector2(_W.x * 0.5, top + CH + 46.0)
+	_title.visible = false       # başlık kurdelede çizilir
+	_sub.position = Vector2(0, top - 44.0)
+	_reroll.position = Vector2(_W.x * 0.5, top + CH + 48.0)
 	_rr_txt.position = Vector2(-_W.x * 0.5, -14.0)
 
 # ── kart yüzü (çizgi roman) ──
@@ -245,69 +245,19 @@ func _build_face(face: Node2D, c: Dictionary, K: Dictionary, col: Color) -> void
 	var h := CH
 	var dark := col.darkened(0.45)
 	var lite := col.lightened(0.35)
-	var mc := Vector2(0, -h * 0.5 + 70)
+	var mc := Vector2(0, -h * 0.5 + 62)
+	var gold := rank(c) >= 3
 	var bg := Node2D.new()
 	bg.draw.connect(func():
 		var r := Rect2(-w * 0.5, -h * 0.5, w, h)
-		# KARANLIK KART: kömür gövde, nadirlik renginde ışıklı çerçeve ve madalyon arkası ışınları
-		var sh := StyleBoxFlat.new()
-		sh.bg_color = Color(0, 0, 0, 0.75)
-		sh.set_corner_radius_all(12)
-		bg.draw_style_box(sh, Rect2(r.position + Vector2(4, 7), r.size))
-		var b := StyleBoxFlat.new()
-		b.bg_color = Color("#150d13")
-		b.set_corner_radius_all(12)
-		bg.draw_style_box(b, r)
-		# üst yarı: nadirlik renginde koyu ton (aşağı doğru söner)
-		var bands := 10
-		for i in bands:
-			var f := float(i) / bands
-			var hb := Rect2(r.position.x + 4, r.position.y + 4 + f * (h * 0.62), w - 8, h * 0.62 / bands + 1)
-			bg.draw_rect(hb, Color(dark, 0.55 * (1.0 - f)))
-		# madalyon arkasında soluk ışınlar (kart içine kırpılı)
-		var box := PackedVector2Array([r.position + Vector2(4, 4), Vector2(r.end.x - 4, r.position.y + 4), r.end - Vector2(4, 4), Vector2(r.position.x + 4, r.end.y - 4)])
-		for i in 14:
-			var a := i * TAU / 14.0
-			var R := w * 1.2
-			var tri := PackedVector2Array([mc, mc + Vector2(cos(a - 0.1), sin(a - 0.1)) * R, mc + Vector2(cos(a + 0.1), sin(a + 0.1)) * R])
-			for q in Geometry2D.intersect_polygons(tri, box):
-				if q.size() >= 3: bg.draw_colored_polygon(q, Color(col, 0.13))
-		# yarım ton: alttan yukarı sönen koyu noktalar
-		for yy in range(0, 16):
-			for xx in range(-7, 8):
-				var p := Vector2(xx * 8.0 + (4.0 if yy % 2 else 0.0), -h * 0.5 + 6 + yy * 7.0)
-				var rr := 0.4 + yy * 0.12
-				if absf(p.x) < w * 0.5 - 6: bg.draw_circle(p, rr, Color(0, 0, 0, 0.35))
-		# açıklama alanı: koyu parşömen, ince renkli kenar
-		var pr := Rect2(-w * 0.5 + 8, -h * 0.5 + 158, w - 16, h - 166)
-		var pb := StyleBoxFlat.new()
-		pb.bg_color = Color("#0b0709")
-		pb.set_corner_radius_all(8)
-		pb.set_border_width_all(2)
-		pb.border_color = Color(col, 0.45)
-		bg.draw_style_box(pb, pr)
-		# dış mürekkep kontur + iç ışıklı nadirlik çerçevesi
-		var o := StyleBoxFlat.new()
-		o.bg_color = Color(0, 0, 0, 0)
-		o.set_corner_radius_all(12)
-		o.set_border_width_all(4)
-		o.border_color = INK
-		bg.draw_style_box(o, r)
-		var o2 := StyleBoxFlat.new()
-		o2.bg_color = Color(0, 0, 0, 0)
-		o2.set_corner_radius_all(9)
-		o2.set_border_width_all(2)
-		o2.border_color = col
-		bg.draw_style_box(o2, r.grow(-4))
-		bg.draw_line(Vector2(r.position.x + 14, r.position.y + 6), Vector2(r.end.x - 14, r.position.y + 6), Color(lite, 0.5), 1.5)
-		# madalyon: koyu disk, renkli halka ve iç ışık
-		bg.draw_circle(mc, 40, Color(col, 0.12))
-		bg.draw_circle(mc + Vector2(2, 4), 34, Color(0, 0, 0, 0.7))
-		bg.draw_circle(mc, 34, INK)
-		bg.draw_circle(mc, 30, Color("#1d1219"))
-		bg.draw_circle(mc, 22, Color(col, 0.18))
-		bg.draw_arc(mc, 30, 0.0, TAU, 40, col, 3.0, true)
-		bg.draw_arc(mc, 30, PI * 1.1, PI * 1.6, 12, Color(lite, 0.9), 3.0, true))
+		# parlak kart gövdesi: nadirlik renginde panel + iç ışık + renkli çerçeve
+		ComicSkin.nine(bg, "panel", r, 1.0, col.lerp(ComicSkin.COAL, 0.62))
+		ComicSkin.soft(bg, mc, Vector2(w * 0.5, 74), Color(col, 0.42))
+		ComicSkin.nine(bg, "panel_gloss", r, 1.0)
+		ComicSkin.nine(bg, "inset", Rect2(-w * 0.5 + 7, -h * 0.5 + 160, w - 14, h - 169), 0.7)
+		if gold: ComicSkin.nine(bg, "rim", r, 1.0)
+		else: bg.draw_style_box(ComicSkin.sb_raw(Color(0, 0, 0, 0), 14, 3.0, col.lerp(Color.WHITE, 0.12)), r)
+		ComicSkin.medal(bg, mc, 39.0, col.darkened(0.55)))
 	face.add_child(bg)
 	# boyalı kart simgesi (Higgsfield); yoksa eski glif (mürekkep rengi)
 	var gf := glyph_file(c)
@@ -326,19 +276,19 @@ func _build_face(face: Node2D, c: Dictionary, K: Dictionary, col: Color) -> void
 		sp.position = mc
 		sp.modulate = lite
 		face.add_child(sp)
-	# tür etiketi: eğik siyah bant, beyaz çizgi roman yazısı
-	var tag := Node2D.new()
-	tag.position = Vector2(-w * 0.5 + 6, -h * 0.5 + 6)
-	tag.rotation = -0.08
+	# tür etiketi: üst kenara oturan küçük hap
 	var lbl := _type_label(c, K)
-	tag.draw.connect(func():
-		var tw := 14.0 + lbl.length() * 8.0
-		tag.draw_rect(Rect2(0, 0, tw, 20), INK))
+	var tag := Node2D.new()
+	tag.position = Vector2(0, -h * 0.5)
 	var tl := UIText.new()
-	tl.style(false, 1000, 15, 1.2, YEL, "")
+	tl.style(false, 1000, 13, 0.4, Color.WHITE, UIK.ink_stroke(1.2, 1.2))
 	tl.nowrap = true
+	tl.align = 0.5
+	tl.wrap_w = w - 8
 	tl.text = lbl
-	tl.position = Vector2(7, 1)
+	tl.position = Vector2(-w * 0.5 + 4, -10.5)
+	var tw := minf(w - 6.0, tl.text_width() + 22.0)
+	tag.draw.connect(func(): ComicSkin.button(tag, Rect2(-tw * 0.5, -12, tw, 23), col.lerp(Color.BLACK, 0.12), 8.0))
 	tag.add_child(tl)
 	face.add_child(tag)
 	# ad: beyaz çizgi roman yazısı, kalın mürekkep (1-2 satır)
@@ -350,7 +300,7 @@ func _build_face(face: Node2D, c: Dictionary, K: Dictionary, col: Color) -> void
 	nm.line_h = 19
 	nm.wrap_w = w - 10
 	nm.text = str(c.get("name", ""))
-	nm.position = Vector2(-w * 0.5 + 5, -h * 0.5 + 110)
+	nm.position = Vector2(-w * 0.5 + 5, -h * 0.5 + 109)
 	face.add_child(nm)
 	# kademe noktaları (kâğıdın üst kenarında)
 	var mx := int(c.get("max", 1))
@@ -372,13 +322,13 @@ func _build_face(face: Node2D, c: Dictionary, K: Dictionary, col: Color) -> void
 		face.add_child(pips)
 	# açıklama: kâğıt üstünde koyu yazı
 	var ds := UIText.new()
-	ds.style(false, 800, 11, 0.1, Color("#e6dccf"), "")
+	ds.style(false, 800, 11.5, 0.0, Color("#f2ecf6"), "")
 	ds.align = 0.5
 	ds.nowrap = false
 	ds.max_lines = 5
 	ds.wrap_w = w - 26
 	ds.text = str(c.get("desc", ""))
-	ds.position = Vector2(-w * 0.5 + 13, -h * 0.5 + 170)
+	ds.position = Vector2(-w * 0.5 + 13, -h * 0.5 + 173)
 	face.add_child(ds)
 	if c.get("bless", false):
 		ds.text = "+ " + str(c.get("plus", ""))
@@ -391,7 +341,7 @@ func _build_face(face: Node2D, c: Dictionary, K: Dictionary, col: Color) -> void
 		mi.max_lines = 2
 		mi.wrap_w = w - 26
 		mi.text = "− " + str(c.get("minus", ""))
-		mi.position = Vector2(-w * 0.5 + 13, -h * 0.5 + 170 + 15.0 * maxf(1.0, float(ds.line_count())) + 6.0)
+		mi.position = Vector2(-w * 0.5 + 13, -h * 0.5 + 173 + 15.0 * maxf(1.0, float(ds.line_count())) + 6.0)
 		face.add_child(mi)
 	# parıltı süpürmesi (kartın içine kırpılı)
 	var shine := Node2D.new()
@@ -445,34 +395,14 @@ func _draw_shine(n: Node2D) -> void:
 		if q.size() >= 3: n.draw_colored_polygon(q, Color(1, 1, 1, 0.13))
 
 func _draw_rays() -> void:
-	# başlık arkası: dönen kızıl ışınlar + eğik başlık plakası
-	var a0 := _t * 0.3
-	var R := _W.x * 1.1
+	# başlık arkası: ağır dönen altın huzmeler + kurdele başlık
 	var al := clampf(_t / 0.4, 0.0, 1.0)
-	for i in 16:
-		var a := a0 + i * TAU / 16.0
-		_rays.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(cos(a - 0.1), sin(a - 0.1)) * R, Vector2(cos(a + 0.1), sin(a + 0.1)) * R]), Color(0.7, 0.07, 0.09, 0.11 * al))
-	var kb := clampf(_t / 0.35, 0.0, 1.0)
-	var s := _back_ease(kb) if kb < 1.0 else 1.0 + sin(_t * 3.0) * 0.02
-	# eğik başlık plakası (eski sivri patlama yerine; diğer ekranlarla aynı dil)
-	if al > 0.05: ScrCeremony._plate(_rays, Vector2(0, -4), 290.0 * s, 96.0 * s, Color("#cf2436"), 4.0)
+	ComicSkin.beams(_rays, Vector2.ZERO, _W.x * 1.5, Color(1.0, 0.72, 0.28, 0.16 * al), _t * 0.16)
+	ComicSkin.soft(_rays, Vector2.ZERO, Vector2(260, 200), Color(1.0, 0.62, 0.2, 0.26 * al))
+	ComicSkin.ribbon(_rays, "rib_win", Transform2D(0, Vector2(0, -14)), I18n.tx(_title.text), _t, 38)
 
 func _draw_reroll() -> void:
-	var n := int(g.rerolls)
-	var w := 156.0
-	var h := 42.0
-	var r := Rect2(-w * 0.5, -h * 0.5, w, h)
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(21)
-	_reroll.draw_style_box(sh, Rect2(r.position + Vector2(3, 5), r.size))
-	var b := StyleBoxFlat.new()
-	b.bg_color = ComicSkin.tc(YEL) if n > 0 else Color("#6a6070")
-	b.set_corner_radius_all(21)
-	b.set_border_width_all(4)
-	b.border_color = INK
-	_reroll.draw_style_box(b, r)
-	_reroll.draw_line(Vector2(-w * 0.5 + 16, -h * 0.5 + 9), Vector2(w * 0.5 - 16, -h * 0.5 + 9), Color(1, 1, 1, 0.55 if n > 0 else 0.15), 3.0)
+	ComicSkin.button(_reroll, Rect2(-82, -23, 164, 46), ComicSkin.GOLD if int(g.rerolls) > 0 else ComicSkin.DIM, 14.0)
 
 func _draw_sparks() -> void:
 	for s in _sparks:
@@ -562,7 +492,7 @@ func _process(dt: float) -> void:
 			sq = sin(q * PI * 1.5) * (1.0 - q) * 0.10
 		var bob := sin(_t * 2.0 + i * 1.3) * 2.5 if lt > 0.5 else 0.0
 		node.position = base + Vector2(0, -26.0 * (1.0 - es) + bob)
-		node.rotation = (float(i) - 1.0) * (0.12 * (1.0 - es) + 0.03 * es)
+		node.rotation = (float(i) - 1.0) * 0.12 * (1.0 - es)
 		var sc := lerpf(1.75, 1.0, es)
 		node.scale = Vector2(sc * (1.0 + sq), sc * (1.0 - sq))
 		node.modulate.a = clampf(ks * 2.5, 0.0, 1.0)

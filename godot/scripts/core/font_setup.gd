@@ -12,7 +12,7 @@ const FONTS := [
 	"res://assets/fonts/ChakraPetch-Bold.ttf",
 	"res://assets/fonts/Bangers-Regular.ttf",
 	"res://assets/fonts/Cinzel.ttf",
-	"res://assets/fonts/Sansita-Black.ttf",
+	"res://assets/fonts/ShadowDisplay.ttf",
 	"res://assets/fonts/Nunito.ttf",
 	"res://assets/intro/montserrat-latin-600-normal.woff2",
 	"res://assets/intro/montserrat-latin-900-normal.woff2",

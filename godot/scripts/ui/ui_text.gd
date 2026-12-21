@@ -104,6 +104,11 @@ func _draw() -> void:
 	var desc := f.get_descent(fs) * k
 	var hh := line_h if line_h > 0 else size_px
 	var L := lines()
+	# sıfır boylu Control ekran kenarını geçince yazısı kırpılıyordu: gerçek yazı kutusu bildirilir
+	var bw := wrap_w if wrap_w > 0 else 0.0
+	if bw <= 0.0:
+		for s0 in L: bw = maxf(bw, text_width(s0))
+	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-bw * anchor_x - 24.0, -24.0, bw + 48.0, hh * L.size() + 48.0))
 	if k != 1.0: draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
 	for li in L.size():
 		var s: String = L[li]

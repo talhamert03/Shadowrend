@@ -255,7 +255,7 @@ func _ready() -> void:
 	comic = Draw.new(_draw_comic)
 	root.add_child(comic)
 	lvTag = UIText.new()
-	lvTag.style(false, 1000, 9, 1.4, "#d9b46a", "")
+	lvTag.style(false, 1000, 11, 0.2, "#24170a", "")
 	lvTag.anchor_x = 0.5
 	lvTag.text = "SV"
 	root.add_child(lvTag)
@@ -481,7 +481,7 @@ func _layout() -> void:
 	ult.position = Vector2(W - sar - 16 - 74, H - sab - 122)
 	skBar.position = Vector2(ult.position.x - 150 - 8, ult.position.y)
 	# katliam rozeti: sol sal+10, üst %36 (#hud)
-	cb.position = Vector2(sal + 10 + _cbX, _hudH * 0.36)
+	cb.position = Vector2(sal + 10 + _cbX, maxf(_hudH * 0.36, _lvl_center().y + 42.0))     # seviye madalyonunun altında
 	# pankart: top max(%32, sat+150)
 	banner.position = Vector2(W * 0.5, maxf(H * 0.32, sat + 150))
 	_evTop = sat + 118.0   # olay bildirimi: dalga sayacı ve duraklat düğmesinin altında
@@ -504,7 +504,7 @@ func _layout() -> void:
 	lbMoney.visible = false
 	var bc := _lvl_center()
 	vLevel.position = Vector2(bc.x, bc.y - 13)
-	lvTag.position = Vector2(bc.x, bc.y + 17)
+	lvTag.position = Vector2(bc.x, bc.y + 15.5)
 	vMoney.anchor_x = 1.0
 	vMoney.position = Vector2(R - 10, cellY + 1)
 	tTimer.position.y += 1
@@ -527,6 +527,16 @@ func _plate(c: Control, r: Rect2, fill: Color, rad := 10.0, bw := 3.0) -> void:
 	c.draw_style_box(b, r)
 	c.draw_line(r.position + Vector2(rad, bw + 2.5), r.position + Vector2(r.size.x - rad, bw + 2.5), Color(1, 1, 1, 0.16), 2.0)
 
+const XP_COL := Color("#35a7ff")
+static var _sbc := {}
+## önbellekli düz kutu (her karede yeni StyleBox kurulmasın)
+static func _sbS(col: Color, r: int) -> StyleBoxFlat:
+	var k := Vector2i(col.to_rgba32(), r)
+	if not _sbc.has(k):
+		if _sbc.size() > 48: _sbc.clear()
+		_sbc[k] = ComicSkin.sb_raw(col, r)
+	return _sbc[k]
+
 func _lvl_center() -> Vector2:
 	var rowY := sa[0] + 20
 	return Vector2(12 + sa[3] + 26, rowY + (_rowH - 29.375) * 0.5 + 14)
@@ -537,79 +547,40 @@ func _draw_comic(c: Control) -> void:
 	var L := 12 + sal
 	var R := W - 12 - sar
 	var cw := R - L
-	# ── XP: "ruh özü" çubuğu — koyu gövde, ince altın çerçeve, uçlarda elmas süs; dolum koyu mordan
-	#    ruh camgöbeğine akar, içinde dalgalanan enerji, ucunda parlayan ruh alevi ──
-	var xr := Rect2(L + 8, sat + 4, cw - 16, 10)
+	# ── XP: kalın oyuk çubuk, tek renk mavi dolum + parlaklık, uçta küçük ışık ──
+	var xr := Rect2(L + 2, sat + 3, cw - 4, 13)
 	var xk := clampf(_xp_now(), 0.0, 1.0)
-	var gold := Color("#d9b46a")
-	c.draw_style_box(_sbx(Color(0, 0, 0, 0.55), 6), Rect2(xr.position + Vector2(0, 2), xr.size))
-	c.draw_style_box(_sbx(Color("#0d0912"), 5, 1.2, Color(gold, 0.85)), xr)
-	for q in 9:
-		var tx := xr.position.x + xr.size.x * (q + 1) / 10.0
-		c.draw_line(Vector2(tx, xr.position.y + 3), Vector2(tx, xr.end.y - 3), Color(1, 1, 1, 0.06), 1.0)
-	var fr := Rect2(xr.position + Vector2(2, 2), Vector2((xr.size.x - 4) * xk, xr.size.y - 4))
-	if fr.size.x > 1.5:
-		var c0 := Color("#5b22c9")
-		var c1 := c0.lerp(Color("#3fe0ff"), xk)
-		c.draw_polygon(PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]),
-			PackedColorArray([c0, c1, c1.darkened(0.25), c0.darkened(0.25)]))
-		c.draw_rect(Rect2(fr.position, Vector2(fr.size.x, 2)), Color(1, 1, 1, 0.28))
-		# akan enerji: dolum içinde kayan yumuşak ışık şeritleri
-		for w in 3:
-			var ph := fmod(_t * (40.0 + w * 17.0) + w * 53.0, fr.size.x + 30.0) - 15.0
-			if ph > 0.0 and ph < fr.size.x:
-				var ww := minf(14.0, fr.size.x - ph)
-				c.draw_rect(Rect2(fr.position.x + ph, fr.position.y + 1, ww, fr.size.y - 2), Color(0.85, 1.0, 1.0, 0.16 + 0.08 * sin(_t * 5.0 + w)))
-		# uçtaki ruh alevi (XP alınca parlar)
+	c.draw_style_box(_sbS(Color("#08070b"), 8), xr.grow(2.0))
+	c.draw_style_box(_sbS(Color("#211e2a"), 6), xr)
+	var fr := Rect2(xr.position + Vector2(1.5, 1.5), Vector2((xr.size.x - 3) * xk, xr.size.y - 3))
+	if fr.size.x > 4.0:
 		var hot := clampf(1.0 - (_t - _xpAt) / 0.5, 0.0, 1.0)
-		var ep := Vector2(fr.end.x, fr.position.y + fr.size.y * 0.5)
-		for k in 3: c.draw_circle(ep, 7.0 - k * 2.0 + hot * 4.0, Color(0.55, 0.95, 1.0, 0.12 + k * 0.1 + hot * 0.15))
-		c.draw_circle(ep, 1.8 + hot, Color(1, 1, 1, 0.9))
-	for sd in [-1.0, 1.0]:
-		var dc := Vector2(xr.position.x - 2.0 if sd < 0 else xr.end.x + 2.0, xr.position.y + xr.size.y * 0.5)
-		c.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -6), dc + Vector2(5, 0), dc + Vector2(0, 6), dc + Vector2(-5, 0)]), Color("#0d0912"))
-		c.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -4.5), dc + Vector2(3.6, 0), dc + Vector2(0, 4.5), dc + Vector2(-3.6, 0)]), gold)
-		c.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -2.2), dc + Vector2(1.6, 0), dc + Vector2(0, 2.2), dc + Vector2(-1.6, 0)]), Color("#3fe0ff"))
+		c.draw_style_box(_sbS(XP_COL.lerp(Color.WHITE, hot * 0.35), 5), fr)
+		c.draw_rect(Rect2(fr.position + Vector2(3, 1.4), Vector2(fr.size.x - 6, 2.6)), Color(1, 1, 1, 0.42))
+		ComicSkin.soft(c, Vector2(fr.end.x - 2, fr.get_center().y), Vector2(9, 9) * (1.0 + hot), Color(0.8, 0.95, 1.0, 0.45 + hot * 0.4))
 	# satır plakaları
 	var rowY := sat + 20
 	var cellY := rowY + (_rowH - 29.375) * 0.5
-	# SEVİYE: gotik madalyon — altın halka, mor ruh taşı, çevresinde seviyeye kalan XP halkası
+	# SEVİYE: altın halkalı madalyon, çevresinde seviyeye kalan XP halkası
 	var bc := _lvl_center()
-	var br := 22.0 * (1.0 + sin(_t * 2.4) * 0.012)
-	c.draw_circle(bc + Vector2(0, 3), br + 4.0, Color(0, 0, 0, 0.55))
-	c.draw_circle(bc, br + 3.5, Color("#120c16"))
-	c.draw_arc(bc, br + 1.5, -PI * 0.5, -PI * 0.5 + TAU * xk, 40, Color("#3fe0ff"), 2.6, true)
-	c.draw_arc(bc, br + 1.5, -PI * 0.5 + TAU * xk, PI * 1.5, 40, Color(1, 1, 1, 0.08), 2.6, true)
-	c.draw_circle(bc, br - 1.0, gold.darkened(0.15))
-	c.draw_circle(bc, br - 3.0, Color("#2a1440"))
-	for k in 4: c.draw_circle(bc + Vector2(0, -2), br - 5.0 - k * 3.2, Color(0.52, 0.24, 0.95, 0.10 + k * 0.05))
-	c.draw_circle(bc + Vector2(-6, -8), 3.6, Color(1, 1, 1, 0.35))
-	for q in 4:
-		var aq := PI * 0.25 + q * PI * 0.5
-		var pq := bc + Vector2(cos(aq), sin(aq)) * (br + 1.5)
-		c.draw_circle(pq, 2.2, gold)
-	# SV etiketi (rozetin altında küçük bant)
-	c.draw_style_box(_sbx(Color("#120c16"), 4, 1.0, Color(gold, 0.8)), Rect2(bc.x - 13, bc.y + 17, 26, 12))
+	c.draw_circle(bc + Vector2(0, 1), 28.0, Color("#08070b"), true, -1.0, true)
+	c.draw_arc(bc, 25.6, 0, TAU, 40, Color("#211e2a"), 3.4, true)
+	if xk > 0.01: c.draw_arc(bc, 25.6, -PI * 0.5, -PI * 0.5 + TAU * xk, 40, XP_COL, 3.4, true)
+	ComicSkin.medal(c, bc, 24.0, Color("#2b4f8f"))
+	ComicSkin.button(c, Rect2(bc.x - 15, bc.y + 15, 30, 15), ComicSkin.GOLD, 5.0)
 	# orta: dalga şeridi + süre plakası
 	var cx := L + cw * 0.5
 	var pw := 132.0
 	var pr := Rect2(cx - pw * 0.5, rowY - 3, pw, _rowH + 6)
-	_plate(c, pr, Color("#24192c"), 12)
-	var rib := Rect2(cx - pw * 0.5 + 3, rowY - 0, pw - 6, 14)
-	var rb := StyleBoxFlat.new()
-	rb.bg_color = Color("#ffb03a")
-	rb.corner_radius_top_left = 9
-	rb.corner_radius_top_right = 9
-	c.draw_style_box(rb, rib)
-	c.draw_line(Vector2(rib.position.x, rib.end.y), Vector2(rib.end.x, rib.end.y), INK, 2.5)
-	# duraklat düğmesi: yuvarlak, mürekkep konturlu
+	ComicSkin.nine(c, "panel", pr, 0.9, ComicSkin.COAL)
+	ComicSkin.nine(c, "panel_gloss", pr, 0.9)
+	ComicSkin.button(c, Rect2(cx - 60, rowY - 4, 120, 18), ComicSkin.GOLD, 7.0)
+	# duraklat düğmesi
 	var pp := Vector2(W - sar - 10 - 21, sat + 66 + 21)
-	c.draw_circle(pp + Vector2(0, 3), 21, INK)
-	c.draw_circle(pp, 21, INK)
-	c.draw_circle(pp, 18, Color("#3a2f4a"))
-	c.draw_arc(pp, 14, PI * 1.15, PI * 1.85, 12, Color(1, 1, 1, 0.18), 2.5, true)
-	for dx in [-5.0, 5.0]:
-		c.draw_rect(Rect2(pp.x + dx - 2.5, pp.y - 8, 5, 16), Color("#fff1c8"))
+	ComicSkin.button(c, Rect2(pp - Vector2(21, 21), Vector2(42, 41)), ComicSkin.STEEL, 12.0)
+	for dx in [-5.5, 5.5]:
+		c.draw_rect(Rect2(pp.x + dx - 4.0, pp.y - 10, 8, 18), INK)
+		c.draw_rect(Rect2(pp.x + dx - 2.5, pp.y - 8.5, 5, 15), Color.WHITE)
 	# süper düğmesi: kalın mürekkep halka
 	var uc := ult.position + Vector2(37, 37)
 	c.draw_circle(uc + Vector2(0, 3), 41, INK)
@@ -1168,7 +1139,7 @@ func _tick_hud(rm: bool) -> void:
 		var x := lerpf(_cbXFrom, tgtX, UIK.ez(UIK.POP, ox))
 		cb.modulate.a = a
 		_cbX = x
-		cb.position = Vector2(sa[3] + 10 + x, _hudH * 0.36)
+		cb.position = Vector2(sa[3] + 10 + x, maxf(_hudH * 0.36, _lvl_center().y + 42.0))
 		var ts := 1.0
 		var tk := (_t - _cbTierAt) / 0.42
 		if tk < 1 and not rm: ts = lerpf(1.25, 1.0, UIK.ez(UIK.POP, tk))

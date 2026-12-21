@@ -57,6 +57,9 @@ func open() -> void:
 	if ComicSkin.auto_on("aj"): ComicSkin.auto(L)
 	add_child(L)
 	L.stretch_h(Scr.dh_of(self))
+	var rt: Lyr.N = L.nodes[0]
+	ComicSkin.strip(L, rt)
+	ComicSkin.under(rt, func(d: Node2D, sz: Vector2): ComicSkin.backdrop(d, Rect2(-400, -200, sz.x + 800, sz.y + 400)))
 	var sc := L.find(".aj-scroll")
 	if sc:
 		scroll_area(L, sc)

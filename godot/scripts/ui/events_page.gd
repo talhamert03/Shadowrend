@@ -151,15 +151,10 @@ func _hero() -> float:
 	var SN: Dictionary = Journey.SEASON[w]
 	var ns: int = Journey.SEASON.size()
 	deco.draw.connect(func():
-		var bd := StyleBoxFlat.new()
-		bd.bg_color = Color(0, 0, 0, 0)
-		bd.set_corner_radius_all(16)
-		bd.set_border_width_all(2)
-		bd.border_color = Color(wc.lerp(Color("#e9b86a"), 0.5), 0.75)
-		deco.draw_style_box(bd, Rect2(0, 0, W, H))
+		ComicSkin.nine(deco, "rim_thin", Rect2(0, 0, W, H), 1.15)
 		# sezon şeritleri
 		for i in ns:
-			var c := Color("#e9b86a") if i < w else (wc.lerp(Color.WHITE, 0.3) if i == w else Color(1, 1, 1, 0.16))
+			var c := Color("#e9b86a") if i < w else (ComicSkin.CRIMSON.lightened(0.15) if i == w else Color(1, 1, 1, 0.16))
 			deco.draw_rect(Rect2(18 + i * 26, H - 18, 22, 4), c)
 		# kalan süre hapı
 		var pill := StyleBoxFlat.new()
@@ -187,7 +182,7 @@ func _hero() -> float:
 	var ln := _ut(false, 600, 12.5, 0.2, "#e2d9dc", line)
 	ln.nowrap = false
 	ln.max_lines = 2
-	ln.wrap_w = 200
+	ln.wrap_w = 186
 	ln.position = Vector2(18, 78)
 	R.add_child(ln)
 	var ss := _ut(false, 700, 9.5, 1.6, "#d8b98a", "SEZON · BÖLÜM " + str(w + 1) + "/" + str(ns) + " · " + str(SN.n))
@@ -239,7 +234,7 @@ func _home(dLeft: int, kReady: int) -> float:
 			ss.bg_color = Color(0, 0, 0, 0.0)
 			ss.set_corner_radius_all(16)
 			var k := 0.5 + 0.5 * sin(_t * 3.2)
-			ss.shadow_color = Color(col, 0.2 + 0.25 * k) if hot else Color(0, 0, 0, 0.5)
+			ss.shadow_color = Color(ComicSkin.GOLD, 0.15 + 0.2 * k) if hot else Color(0, 0, 0, 0.5)
 			ss.shadow_size = 12 if hot else 6
 			sh.draw_style_box(ss, Rect2(0, 0, W, H)))
 		# zemin: dünyanın göğü + soldan koyu perde
@@ -253,25 +248,12 @@ func _home(dLeft: int, kReady: int) -> float:
 		gt.width = 256
 		gt.height = 64
 		host.add_child(UIK.round_image(gt, W, H, 16, Vector2(0.5, 0.5)))
-		# dönen ışınlar (resmin arkasında)
-		var rays := Node2D.new()
-		rays.position = Vector2(W - 70, H * 0.5)
-		host.add_child(rays)
-		rays.draw.connect(func():
-			var V := PackedVector2Array()
-			var box := PackedVector2Array([Vector2(-W + 76, -H * 0.5 + 3), Vector2(67, -H * 0.5 + 3), Vector2(67, H * 0.5 - 3), Vector2(-W + 76, H * 0.5 - 3)])
-			for i in 12:
-				var a := i * TAU / 12.0 + _t * 0.4
-				var tri := PackedVector2Array([Vector2.ZERO, Vector2(cos(a - 0.12), sin(a - 0.12)) * 160, Vector2(cos(a + 0.12), sin(a + 0.12)) * 160])
-				for q in Geometry2D.intersect_polygons(tri, box):
-					if q.size() >= 3: ComicSkin._fan(V, q)
-			ComicSkin.draw_tris(rays, V, Color(col, 0.16)))
 		var gl := Sprite2D.new()
 		gl.texture = ClimbArt.glow_tex()
 		var gm := CanvasItemMaterial.new()
 		gm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		gl.material = gm
-		gl.modulate = Color(col, 0.6)
+		gl.modulate = Color(col.lerp(ComicSkin.GOLD, 0.35), 0.5)
 		gl.scale = Vector2.ONE * (170.0 / 128.0)
 		gl.position = Vector2(W - 70, H * 0.5)
 		host.add_child(gl)
@@ -298,45 +280,28 @@ func _home(dLeft: int, kReady: int) -> float:
 				sp.texture = tex
 				sp.scale = Vector2.ONE * (84.0 / maxf(tex.get_width(), tex.get_height()))
 				art.add_child(sp)
+		var claim: bool = t == "kupa" and kReady > 0
+		var go_w := 134.0 if claim else 104.0
 		var fr := Node2D.new()
 		host.add_child(fr)
 		fr.draw.connect(func():
-			# parıltı süpürmesi
-			var sx := fmod(_t * 0.55 + idx * 0.37, 2.2) / 2.2 * (W + 260) - 130
-			var pts := PackedVector2Array()
-			for q in [Vector2(sx, 4), Vector2(sx + 34, 4), Vector2(sx + 4, H - 4), Vector2(sx - 30, H - 4)]:
-				pts.append(Vector2(clampf(q.x, 12, W - 12), q.y))
-			if pts[1].x - pts[0].x > 2: fr.draw_colored_polygon(pts, Color(1, 1, 1, 0.10))
-			var bd := StyleBoxFlat.new()
-			bd.bg_color = Color(0, 0, 0, 0)
-			bd.set_corner_radius_all(16)
-			bd.set_border_width_all(3)
-			var k := 0.5 + 0.5 * sin(_t * 3.2)
-			bd.border_color = Color(col, 0.6 + 0.4 * k) if hot else Color(col.lerp(Color("#e9b86a"), 0.4), 0.5)
-			bd.anti_aliasing = true
-			fr.draw_style_box(bd, Rect2(0, 0, W, H))
-			# sol renk şeridi
-			var st := StyleBoxFlat.new()
-			st.bg_color = col
-			st.corner_radius_top_left = 16
-			st.corner_radius_bottom_left = 16
-			fr.draw_style_box(st, Rect2(0, 0, 7, H))
-			# OYNA hapı
-			var pr := Rect2(20, H - 40, 92, 26)
-			fr.draw_style_box(ComicSkin.sb(Color(0.05, 0.03, 0.07), 13), Rect2(pr.position + Vector2(2, 3), pr.size))
-			fr.draw_style_box(ComicSkin.sb(col.darkened(0.15), 13, 2.5, Color(0.05, 0.03, 0.07)), pr)
-			var a := Vector2(pr.end.x - 14, pr.position.y + 13)
-			fr.draw_polyline(PackedVector2Array([a + Vector2(-4, -6), a, a + Vector2(-4, 6)]), Color.WHITE, 3.0, true))
-		var ti := _ut(true, 800, 23, 1.0, "#fff4e6", String(B.n), "0 0 14px #" + col.to_html(false) + ", 0 2px 5px rgba(0,0,0,0.9)")
-		ti.position = Vector2(22, 18)
+			ComicSkin.nine(fr, "rim" if hot else "rim_thin", Rect2(0, 0, W, H), 1.15)
+			var pr := Rect2(18, H - 50, go_w, 36)
+			ComicSkin.button(fr, pr, ComicSkin.GOLD if claim else ComicSkin.CRIMSON, 11.0)
+			if hot: ComicSkin.sweep(fr, pr, _t + idx * 0.7, 3.0, 0.28))
+		var ti := _ut(true, 800, 24, 1.0, "#fff4e6", String(B.n), UIK.ink_stroke(2.2, 2.6))
+		ti.position = Vector2(20, 14)
 		host.add_child(ti)
-		var sb := _ut(false, 700, 12.5, 0.4, col.lerp(Color.WHITE, 0.55) if not hot else Color("#ffe27a"), _sub_of(t, dLeft, kReady))
-		sb.position = Vector2(23, 54)
+		var sb := _ut(false, 700, 12.5, 0.2, Color("#ffe27a") if hot else Color("#d8d2de"), _sub_of(t, dLeft, kReady))
+		sb.nowrap = false
+		sb.max_lines = 2
+		sb.wrap_w = 205
+		sb.position = Vector2(21, 48)
 		host.add_child(sb)
-		var go := _ut(false, 800, 12, 1.2, "#ffffff", "ÖDÜL AL" if (t == "kupa" and kReady > 0) else "OYNA", "0 1px 2px rgba(0,0,0,0.9)")
+		var go := _ut(true, 1000, 17, 0.0, "#ffffff", "ÖDÜL AL" if claim else "OYNA", UIK.ink_stroke(1.6, 1.8))
 		go.align = 0.5
-		go.wrap_w = 72
-		go.position = Vector2(24, H - 35)
+		go.wrap_w = go_w - 10.0
+		go.position = Vector2(23, H - 45)
 		host.add_child(go)
 		var bd2: Node2D = null
 		if hot:
@@ -354,7 +319,7 @@ func _home(dLeft: int, kReady: int) -> float:
 			bd2.add_child(bt)
 		var tt := t
 		menu.btn(L, L.nodes[0], func(): _tab_tap(tt), 0.96)
-		_anims.append({"n": L, "x": L.position.x, "d": 0.06 + idx * 0.09, "art": art, "ay": art.position.y, "gl": gl, "ga": gl.modulate.a, "fx": fr, "rays": rays, "badge": bd2, "sh": sh})
+		_anims.append({"n": L, "x": L.position.x, "d": 0.06 + idx * 0.09, "art": art, "ay": art.position.y, "gl": gl, "ga": gl.modulate.a, "fx": fr, "badge": bd2, "sh": sh})
 		L.position.x += 420.0
 		y += H + BAN_GAP
 		idx += 1
@@ -381,8 +346,6 @@ func _process(dt: float) -> void:
 		if fx: fx.queue_redraw()
 		var shd: Node2D = A.get("sh")
 		if shd: shd.queue_redraw()
-		var rays: Node2D = A.rays
-		if rays: rays.queue_redraw()
 		var bd = A.badge
 		if bd: (bd as Node2D).scale = Vector2.ONE * (1.0 + 0.14 * maxf(0.0, sin(_t * 6.0)))
 
@@ -396,10 +359,6 @@ func _gold_emblem(pos: Vector2, wc: Color) -> Node2D:
 	n.draw.connect(func():
 		var t := (Time.get_ticks_msec() - t0) / 1000.0
 		var bob := sin(t * 2.0) * 3.0
-		for i in 10:
-			var a := t * 0.35 + i * TAU / 10.0
-			var pts := PackedVector2Array([Vector2(0, bob), Vector2(cos(a - 0.12), sin(a - 0.12)) * 62.0 + Vector2(0, bob), Vector2(cos(a + 0.12), sin(a + 0.12)) * 62.0 + Vector2(0, bob)])
-			n.draw_colored_polygon(pts, Color(1.0, 0.78, 0.25, 0.10))
 		n.draw_circle(Vector2(0, bob), 40, Color(1.0, 0.7, 0.2, 0.10))
 		if coin:
 			var cs := 54.0

@@ -169,10 +169,10 @@ func _build_content() -> void:
 	_scroll = clampf(_scroll, 0.0, _scroll_max)
 
 ## bölüm başlığı: eğik siyah bant + sağda bilgi
-func _ribbon(y: float, title: String, info: String, delay: float) -> void:
+func _ribbon(y: float, title: String, info: String, delay: float, col := YEL) -> void:
 	var b := Node2D.new()
 	b.position = Vector2(16, y)
-	var l := _txt(b, title, 22, YEL, "", Vector2(12, 1), 300)
+	var l := _txt(b, title, 22, col, "", Vector2(12, 1), 300)
 	var w := l.text_width() + 26
 	b.draw.connect(func():
 		b.draw_rect(Rect2(0, 5, 4, 22), ComicSkin.GOLD)
@@ -325,7 +325,7 @@ func _sec_track(d: Dailies, y: float) -> float:
 	pn.set_meta("redraw", true)
 	_txt(pn, "HAFTA PUANI", 16, Color(1, 1, 1, 0.75), "", Vector2(18, 14), 200)
 	_pts_l = _txt(pn, "0", 44, YEL, UIK.ink_stroke(2.6, 3.4), Vector2(18, 30), 200)
-	_txt(pn, "/ " + str(Dailies.WEEKLY_MAX_PTS), 18, Color(1, 1, 1, 0.6), "", Vector2(18 + 80, 50), 100)
+	_txt(pn, "/ " + str(Dailies.WEEKLY_MAX_PTS), 15, Color(1, 1, 1, 0.6), "", Vector2(20, 118), 100)
 	# kademe ödülleri (çubuğun üstünde)
 	for i in Dailies.WEEKLY_TIERS.size():
 		var T: Dictionary = Dailies.WEEKLY_TIERS[i]
@@ -414,12 +414,12 @@ func _sec_quests(d: Dailies, y: float) -> float:
 		b.position = Vector2(w * 0.5 - 38, 0)
 		b.draw.connect(func():
 			if st == "ready":
-				ComicSkin.panel(b, Rect2(-28, -20, 56, 40), YEL, 12, 3.5, Vector2(2, 4))
+				ComicSkin.panel(b, Rect2(-33, -20, 66, 38), YEL, 12, 3.5, Vector2(2, 4))
 			elif st == "prog":
 				ComicSkin.panel(b, Rect2(-28, -15, 56, 30), Color("#33303f"), 10, 3.0, Vector2(2, 3), false))
 		n.add_child(b)
 		if st == "ready":
-			_txt(b, "AL!", 22, INK, "", Vector2(-28, -14), 56).align = 0.5
+			_txt(b, "AL!", 17, Color.WHITE, UIK.ink_stroke(1.5, 1.8), Vector2(-33, -13.5), 66).align = 0.5
 			var qid: String = def.id
 			_btn(b, Rect2(-34, -26, 68, 52), func(): _claim_quest(qid, n))
 			b.set_meta("bob", true)

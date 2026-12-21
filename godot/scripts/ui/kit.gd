@@ -21,11 +21,11 @@ static func font(display: bool, weight: int, ls: float = 0.0) -> Font:
 	if _fonts.has(key): return _fonts[key]
 	# FontVariation iç içe kurulamaz (dıştaki boş wght içtekini ezer) → doğrudan dosyadan
 	var fv := FontVariation.new()
-	# oyunda İKİ yazı var: başlık/düğme/sayı = Sansita Black, gövde = Nunito (ikisi de OFL, tam Türkçe)
+	# oyunda İKİ yazı var: başlık/düğme/sayı = Shadow Display (Lilita One + Türkçe harfler), gövde = Nunito (ikisi de OFL, tam Türkçe)
 	if weight >= 1000 or display:
-		fv.base_font = load("res://assets/fonts/Sansita-Black.ttf")
-		var k := 0.96 if weight >= 1000 else 1.0
-		fv.variation_transform = Transform2D(Vector2(k * 0.95, 0), Vector2(0, k), Vector2.ZERO)
+		fv.base_font = load("res://assets/fonts/ShadowDisplay.ttf")
+		var k := 1.0 if weight >= 1000 else 1.05
+		fv.variation_transform = Transform2D(Vector2(k, 0), Vector2(0, k), Vector2.ZERO)
 	else:
 		fv.base_font = load("res://assets/fonts/Nunito.ttf")
 		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): clampi(weight + 100, 500, 900)}

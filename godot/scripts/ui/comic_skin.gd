@@ -16,7 +16,7 @@ const NIGHT := Color("#121019")
 const COAL := Color("#2a2734")       # panel
 const COAL2 := Color("#1d1b25")      # iç kutu
 const GOLD := Color("#f0b23c")       # ana eylem (al, aç, satın al)
-const CRIMSON := Color("#cf2436")    # savaş, seçili, tehlike
+const CRIMSON := Color("#c4162b")    # savaş, seçili, tehlike
 const STEEL := Color("#4b4759")      # ikincil eylem
 const DIM := Color("#38343f")        # pasif
 const TONES := {"gold": GOLD, "red": CRIMSON, "steel": STEEL, "dim": DIM, "coal": COAL}
@@ -50,12 +50,16 @@ static func soft(d: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
 static func glint(d: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	d.draw_texture_rect_region(kit(), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), Rect2(132, 464, 128, 128), col)
 
+## koyu / kızıl tonlarda parlaklık kısılır: beyaz kaplama rengi pembeye çalmasın
+static func _gloss(c: Color) -> float:
+	return clampf(0.42 + c.get_luminance() * 0.95, 0.42, 1.0)
+
 ## parlak düğme gövdesi
 static func button(d: CanvasItem, r: Rect2, col: Color, rad := 14.0, gold_rim := false) -> void:
 	var s := rad / 14.0
 	var w := Color(1, 1, 1, col.a)
 	nine(d, "btn", r, s, col)
-	nine(d, "btn_gloss", r, s, w)
+	nine(d, "btn_gloss", r, s, Color(1, 1, 1, col.a * _gloss(col)))
 	if gold_rim: nine(d, "rim", r, s, w)
 
 ## parıltı süpürmesi (düğme üstünde kayan eğik ışık)
@@ -72,12 +76,69 @@ static func sweep(d: CanvasItem, r: Rect2, t: float, period := 3.0, a := 0.32) -
 		for c in Geometry2D.intersect_polygons(q, box):
 			if c.size() >= 3: d.draw_colored_polygon(c, Color(1, 1, 1, a))
 
+# ── kurdele / yıldız / madalyon parçaları (tools/ui/gen_end.py) ──
+const PART := {"rib_win": Rect2(0, 0, 370, 124), "rib_lose": Rect2(0, 126, 370, 124), "star": Rect2(0, 252, 104, 104),
+	"star0": Rect2(106, 252, 104, 104), "ring_win": Rect2(372, 0, 186, 186), "ring_lose": Rect2(372, 188, 186, 186)}
+static var _end: Texture2D
+static func part(d: CanvasItem, id: String, c: Vector2, col := Color.WHITE) -> void:
+	if _end == null: _end = load("res://assets/ui/kit/end.png")
+	var r: Rect2 = PART[id]
+	d.draw_texture_rect_region(_end, Rect2(c - r.size * 0.5, r.size), Rect2(r.position * 3.0, r.size * 3.0), col)
+
+static func _back(u: float) -> float:
+	u = clampf(u, 0.0, 1.0)
+	return 1.0 + 2.9 * pow(u - 1.0, 3.0) + 1.9 * pow(u - 1.0, 2.0)
+
+## yay biçimli kurdele + harf harf zıplayan başlık (base: kurdele merkezi; t: gelişinden beri geçen süre)
+static func ribbon(d: CanvasItem, id: String, base: Transform2D, title: String, t: float, size := 46) -> void:
+	var u := t / 0.38
+	if u <= 0.0: return
+	var k := _back(u)
+	base = base * Transform2D(0, Vector2(lerpf(0.35, 1.0, k), lerpf(0.8, 1.0, k)), 0, Vector2.ZERO)
+	d.draw_set_transform_matrix(base)
+	part(d, id, Vector2.ZERO, Color(1, 1, 1, minf(1.0, u * 4.0)))
+	var f := UIK.font(true, 1000)
+	var fs := size
+	while fs > 14 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 262.0: fs -= 1
+	var n := title.length()
+	var X := PackedFloat32Array([0.0])
+	for i in n: X.append(f.get_string_size(title.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	for pass_i in 2:
+		for i in n:
+			var cu := (t - 0.16 - i * 0.035) / 0.32
+			if cu <= 0.0: continue
+			var cw := X[i + 1] - X[i]
+			var cx := X[i] + cw * 0.5 - X[n] * 0.5
+			# bekleyişte harflerden dalga geçer
+			var wv := maxf(0.0, sin(t * 2.2 - i * 0.4) - 0.86) * 22.0 if cu > 1.0 else 0.0
+			var ck := _back(cu)
+			d.draw_set_transform_matrix(base * Transform2D(22.0 * cx / 34225.0, Vector2(ck, ck), 0, Vector2(cx, 11.0 * pow(cx / 185.0, 2.0) - 13.0 - wv)))
+			var o := Vector2(-cw * 0.5, fs * 0.355)
+			var ca := minf(1.0, cu * 4.0)
+			if pass_i == 0: d.draw_string_outline(f, o + Vector2(0, 3), title[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 11, Color(0.05, 0.02, 0.05, ca))
+			else: d.draw_string(f, o, title[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, ca))
+	d.draw_set_transform_matrix(xf)
+
+## dönen ışık huzmeleri: tek ağ, merkezde parlak kenarda sönük
+static func beams(d: CanvasItem, c: Vector2, r: float, col: Color, rot: float, n := 13) -> void:
+	if col.a <= 0.0: return
+	var V := PackedVector2Array()
+	var K := PackedColorArray()
+	var z := Color(col, 0.0)
+	for i in n:
+		var a0 := rot + i * TAU / n
+		var a1 := a0 + TAU / n * 0.5
+		V.append_array(PackedVector2Array([c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r]))
+		K.append_array(PackedColorArray([col, z, z]))
+	draw_tris(d, V, col, K)
+
 ## kutu çizici: düğüm boyu değişince (esneme, yuva büyümesi) kendini yeniden çizer;
 ## anim = her kare (nabız, parıltı)
 class Drawer extends Node2D:
 	var n: Lyr.N
 	var fn: Callable
 	var anim := false
+	var watch := false      # boyutu sonradan değişen kutu (dolum çubuğu): izlemeye devam
 	var t := 0.0
 	var _sz := Vector2(-1, -1)
 	func _process(dt: float) -> void:
@@ -86,7 +147,7 @@ class Drawer extends Node2D:
 			_sz = n.size
 			queue_redraw()
 		# durağan kutu: ilk 1,5 sn (yerleşim/esneme) izlenir, sonra kare başı çağrı yok
-		if not anim and t > 1.5: set_process(false)
+		if not anim and not watch and t > 1.5: set_process(false)
 	func _draw() -> void:
 		fn.call(self, n.size)
 
@@ -286,6 +347,12 @@ static func auto(L: Lyr) -> void:
 			# koyu yazı (açık düğme üstünde) konturlanmaz — okunurluk
 			var dark: bool = n.txt.color.get_luminance() < 0.4
 			font(n, 1.0, null, 0.0 if dark else 1.3, 1.4)
+	for n in L.nodes: bar(L, n)
+	# sönük küçük gövde yazıları okunur olsun
+	for n in L.nodes:
+		if n.txt == null or n.txt.font_display or n.d.get("_skin_f", false): continue
+		var lu: float = n.txt.color.get_luminance()
+		if lu > 0.3 and lu < 0.66: n.txt.color = n.txt.color.lerp(Color(0.86, 0.84, 0.90, n.txt.color.a), 0.6)
 	for n in L.nodes:
 		if n.d.get("_skin", false): continue
 		if n.size.x > 0.0:
@@ -295,6 +362,28 @@ static func auto(L: Lyr) -> void:
 				continue
 		if n.img and _is_section(L, n): _section(L, n)
 
+## yakalanan ilerleme çubukları → koyu oyuk + altın dolum (dolum genişliği değişince kendini yeniler)
+const BARS := ["bpb-bar", "tq-bar", "wsel-progress", "vc-track", "chp-track", "cs-prog"]
+static func bar(L: Lyr, n: Lyr.N) -> void:
+	if n.d.get("_bar", false) or String(n.d.get("kind", "el")) != "el": return
+	var hit := false
+	for c in String(n.d.get("key", "")).split(".", false):
+		if BARS.has(c): hit = true
+	if not hit: return
+	n.d["_bar"] = true
+	strip(L, n)
+	under(n, func(d: Node2D, sz: Vector2):
+		d.draw_style_box(sb_raw(Color("#0b0a10"), sz.y * 0.5 + 1.0), Rect2(Vector2(-1, -1), sz + Vector2(2, 2))))
+	for k in n.kids:
+		if _is_deco(k): continue
+		if String(k.d.get("key", "")).contains("ticks"): continue
+		strip(L, k)
+		var b := under(k, func(d: Node2D, sz: Vector2):
+			if sz.x < 1.0: return
+			d.draw_style_box(sb_raw(GOLD, sz.y * 0.5), Rect2(Vector2.ZERO, sz))
+			d.draw_rect(Rect2(sz.y * 0.4, 0.4, maxf(0.0, sz.x - sz.y * 0.8), sz.y * 0.32), Color(1, 1, 1, 0.42)))
+		b.watch = true
+
 # ── yakalanan düğmeler → parlak düğme ──
 # altın = al / aç / satın al · kızıl = seçili, başla, tehlike · çelik = ikincil · dim = yapılamaz
 const BTN_TONE := {
@@ -303,7 +392,7 @@ const BTN_TONE := {
 	"fb-cta": "gold", "dl-buy": "gold", "vc-price": "gold", "sp-price": "gold", "ex-cost": "gold", "event-battle": "red",
 	"set-link": "coal", "set-danger": "red", "set-seg-b": "coal", "set-tab": "coal", "kz-tab": "coal", "ev2-tab": "coal", "kzd-chip": "coal",
 	"odds-link": "coal", "kz-power": "coal", "kz-swap": "steel", "kz-pop": "steel", "mk-buy": "gold", "dl-off": "tag", "vc-tag": "tag", "sp-tag": "tag", "kz-plus": "tag", "kzd-no": "tag", "journey-back": "steel",
-	"set-x": "close", "cd-close": "close", "bp-close": "close", "qx-x": "close", "dd-x": "close"}
+	"bpb-cta": "gold", "wsel-flag": "tag", "wsel-enter": "steel", "set-x": "close", "cd-close": "close", "bp-close": "close", "qx-x": "close", "dd-x": "close"}
 const KC_TONE := {"no": "dim", "info": "coal", "out": "steel", "eq": "gold"}
 
 static func tone_of(L: Lyr, n: Lyr.N) -> String:
@@ -372,13 +461,19 @@ static func _auto_btn(L: Lyr, n: Lyr.N, tone: String) -> void:
 	var fg := Color.WHITE
 	if tone == "dim": fg = Color(1, 1, 1, 0.5)
 	elif tone == "coal": fg = Color("#cfc8d8")
+	# yazı düğmenin boyuna göre büyür (sığmazsa btn_layout küçültür)
+	var mx := 0.0
+	for t: Lyr.N in T: mx = maxf(mx, t.txt.size_px)
+	var up := 1.0
+	if mx > 0.0 and n.txt and T.size() == 1: up = clampf(clampf(n.size.y * 0.40, 11.0, 21.0) / mx, 1.0, 1.55)
+	elif mx > 0.0 and mx < 11.0: up = 1.18
 	for t: Lyr.N in T:
 		var small: bool = t.txt.size_px < 11.0
 		var c := fg
 		if small and T.size() > 1: c = Color(fg, fg.a * 0.85)
 		t.d["_skin_f"] = true
 		var m = t.txt.material if t.co else null
-		font(t, 1.0, c, 0.0 if tone == "dim" else (1.0 if small else 1.5), 1.6)
+		font(t, up, c, 0.0 if tone == "dim" else (1.0 if small else 1.5), 1.6)
 		t.txt.material = m
 	# koyu tek renk simgeler (oynat oku vb.) koyu düğmede kaybolmasın
 	if tone in ["steel", "coal", "red"]:
@@ -489,6 +584,8 @@ static func _is_section(L: Lyr, n: Lyr.N) -> bool:
 	if ART_TAGS.has(tag): return false
 	if n.size.x >= 380.0 and n.size.y >= 700.0: return false        # tam ekran zemin / perde
 	if tag == "section": return true
+	var key := String(n.d.get("key", ""))
+	if key.contains(".free-banner") or key.contains(".deal-card"): return true
 	return n.size.x >= 280.0 and n.size.y >= 64.0 and _depth(L, n) <= 3 and tag in ["div", "article", "aside", "header", "li", "form"]
 
 static func _section(L: Lyr, n: Lyr.N) -> void:
@@ -665,6 +762,9 @@ static func medal(d: CanvasItem, c: Vector2, R: float, col := CRIMSON) -> void:
 # ═════════════ SAVAŞ SAYFASI ═════════════
 
 static func skin_home(L: Lyr) -> void:
+	for n in L.nodes: bar(L, n)
+	var chv := L.find(".mh-chev")
+	if chv: hide(L, chv)
 	_duo(L, L.find_id("#free-chest"), COAL)
 	_duo(L, L.find_id("#victory-chest"), COAL, VIC_TIER)
 	var hm := L.find_id("#home-map")
@@ -764,9 +864,9 @@ static func _battle_btn(L: Lyr) -> void:
 		# nefes alan kızıl-altın hale
 		var k := 0.5 + 0.5 * sin(d.t * 2.6)
 		nine(d, "glow", r.grow(2.0 + k * 3.0), 1.5, Color(1.0, 0.36, 0.22, 0.30 + 0.35 * k))
-		nine(d, "btn", r, 1.4, CRIMSON.lightened(0.06))
-		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.95), Vector2(r.size.x * 0.42, r.size.y * 0.5), Color(1.0, 0.55, 0.2, 0.30))
-		nine(d, "btn_gloss", r, 1.4)
+		nine(d, "btn", r, 1.4, Color("#cc1a2c"))
+		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.95), Vector2(r.size.x * 0.42, r.size.y * 0.42), Color(1.0, 0.42, 0.12, 0.34))
+		nine(d, "btn_gloss", r, 1.4, Color(1, 1, 1, 0.5))
 		nine(d, "rim", r, 1.4)
 		sweep(d, r.grow(-4), d.t, 2.8, 0.30)
 		# köşede dolaşan altın kıvılcım
@@ -778,8 +878,8 @@ static func _battle_btn(L: Lyr) -> void:
 		_collect_text(tx, kids)
 		for i in kids.size():
 			var t: Lyr.N = kids[i]
-			if i == 0: font(t, 1.12, Color.WHITE, 2.6, 3.0)
-			else: font(t, 1.0, Color("#ffe3b0"), 1.2, 1.2)
+			if i == 0: font(t, 1.32, Color.WHITE, 2.8, 3.2)
+			else: font(t, 1.08, Color("#ffdf9c"), 1.2, 1.2)
 	var bl := L.find(".bb-blades")
 	if bl:
 		under(bl, func(d: Node2D, sz: Vector2):
@@ -792,6 +892,7 @@ static func _collect_text(n: Lyr.N, out: Array) -> void:
 ## dolu sandık yuvası (cs_* katmanı): sandık renginde panel, hazırsa sarı nabız
 static func skin_slot(S: Lyr, t: String, st: String) -> void:
 	var root: Lyr.N = S.nodes[0]
+	for n in S.nodes: bar(S, n)
 	strip(S, root)
 	var C: Dictionary = ChestSystem.chests().get(t, {})
 	var col := JS.col(C.get("color", "#8a6a4a"))
