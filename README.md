@@ -4,6 +4,12 @@
 
 ▶ **Google Play:** https://play.google.com/store/apps/details?id=com.alphagames.shadowrend
 
+## Support / Destek
+Questions, bug reports, purchase or account issues — email us and we will get back to you within 48 hours.
+Sorular, hata bildirimleri, satın alma veya hesap sorunları için bize e-posta gönderin; 48 saat içinde yanıt veririz.
+
+📧 **talhamert38@gmail.com**
+
 ## Features
 - Survive hordes of hundreds of enemies, wave after wave
 - 40 heroes, each with its own weapon, signature skills and SUPER ability
