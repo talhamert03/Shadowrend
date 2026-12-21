@@ -1007,7 +1007,9 @@ func mission_complete() -> void:
 		rubies = 0.0 if towerRun else D.replayReward(wi, mi)
 	bossDrop = msn.isBoss
 	chest = null if (towerRun and not bossDrop) else ChestSystem.roll_mission_chest(player.luck, bossDrop)
+	var chestLost = null
 	if chest and not chests.grant(chest):
+		chestLost = chest
 		chest = null
 		chestFull = true
 	rubies = JS.round_js(rubies * Calendar.gold_mul(self) * (SideModes.NM.gold if nmRun else 1.0))
@@ -1025,7 +1027,7 @@ func mission_complete() -> void:
 	PerfLog.end(self, "win")
 	ui.show_mission_end(true, {
 		"time": time, "kills": kills, "level": player.level,
-		"wave": wave, "rubies": rubies, "chest": chest, "chestFull": chestFull, "firstClear": firstClear,
+		"wave": wave, "rubies": rubies, "chest": chest, "chestFull": chestFull, "chestLost": chestLost, "firstClear": firstClear,
 		"bossDrop": bossDrop, "ledger": ledger, "seal": seal, "tower": tower, "nm": nm,
 	})
 

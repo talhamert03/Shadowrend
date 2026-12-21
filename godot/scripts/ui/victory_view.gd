@@ -14,7 +14,7 @@ const EDGE := Color("#2c2535")
 const MUTED := Color("#8d8597")
 const TXT := Color("#f1ebe3")
 const CHEST_TIER := {"ahsap": 1, "yaygin": 2, "kemik": 3, "kan": 4, "kadim": 5, "mistik": 6, "ejderha": 7}
-const CHEST_NAME := {"ahsap": "TAHTA", "yaygin": "YAYGIN", "kemik": "KEMİK", "kan": "KAN", "kadim": "KADİM", "mistik": "MİSTİK", "ejderha": "EJDERHA"}
+const CHEST_NAME := {"ahsap": "TAHTA SANDIK", "yaygin": "GÜMÜŞ SANDIK", "kemik": "ALTIN SANDIK", "kan": "BÜYÜLÜ SANDIK", "kadim": "BUZUL SANDIK", "mistik": "MİSTİK SANDIK", "ejderha": "EJDERHA SANDIĞI"}
 
 var host                      # ScrMissionEnd
 var g
@@ -95,6 +95,10 @@ func setup(h, game, payload: Dictionary, height: float) -> void:
 		chestKey = str(ch)
 		_chest = ChestIcon.tex_of(int(CHEST_TIER.get(chestKey, 1)), 120.0)
 	chestFull = bool(s.get("chestFull", false))
+	var lost = s.get("chestLost")
+	if chestFull and lost != null and str(lost) != "":
+		chestKey = str(lost)          # dolu yuvada da hangi sandığın çıktığı gösterilir
+		_chest = ChestIcon.tex_of(int(CHEST_TIER.get(chestKey, 1)), 120.0)
 	if chestFull and _chest == null: _chest = ChestIcon.tex_of(1, 120.0)
 	stats = [[I18n.t("SÜRE"), ScrMissionEnd.fmt_time(float(s.get("time", 0)))], [I18n.t("KIYIM"), str(int(s.get("kills", 0)))],
 		[I18n.t("SEVİYE"), str(int(s.get("level", 1)))]]
@@ -119,9 +123,6 @@ func _build_buttons() -> void:
 	var nextLbl := ""
 	if showNext:
 		nextLbl = ("KAT " + str(tower.next) + " →") if tower != null else ("SONRAKİ KABUS" if nmr != null else (("DÜNYA " + str(nm.w) + "'E GEÇ") if int(nm.w) != g.worldId else "SONRAKİ GÖREV"))
-	var retry := func():
-		if g.towerRun: g.start_tower()
-		else: g.start_run(g.worldId, g.missionId, g.nmRun if g.nmRun else g.sealRun)
 	var nxt := func():
 		if g.towerRun: g.start_tower(); return
 		if g.nmRun: g.start_nightmare(); return
@@ -130,14 +131,10 @@ func _build_buttons() -> void:
 	var menu := func(): g.audio.play("click"); g.quit_to_menu()
 	var bw := W - 48.0
 	var yb := H - 46.0 - 52.0 - 62.0
+	# büyük düğme ana menüye döner; altında (varsa) sıradaki bölüme geçiş
+	_btns.append({"r": Rect2(24, yb, bw, 58), "label": I18n.t("ANA MENÜ"), "primary": true, "cb": menu})
 	if showNext:
-		_btns.append({"r": Rect2(24, yb, bw, 58), "label": I18n.t(nextLbl), "primary": true, "cb": nxt})
-		var hw := (bw - 10.0) * 0.5
-		_btns.append({"r": Rect2(24, yb + 70, hw, 46), "label": I18n.t("ANA MENÜ"), "primary": false, "cb": menu})
-		_btns.append({"r": Rect2(24 + hw + 10, yb + 70, hw, 46), "label": I18n.t("TEKRAR OYNA"), "primary": false, "cb": retry})
-	else:
-		_btns.append({"r": Rect2(24, yb, bw, 58), "label": I18n.t("TEKRAR OYNA"), "primary": true, "cb": retry})
-		_btns.append({"r": Rect2(24, yb + 70, bw, 46), "label": I18n.t("ANA MENÜ"), "primary": false, "cb": menu})
+		_btns.append({"r": Rect2(24, yb + 70, bw, 46), "label": I18n.t(nextLbl) + ("" if nextLbl.ends_with("→") else "  →"), "primary": false, "cb": nxt})
 
 func finish() -> void:
 	if done: return
@@ -394,7 +391,7 @@ func _draw() -> void:
 		var tk := clampf((t - 1.4) / 0.6, 0.0, 1.0)
 		cells.append(["coin", "+" + str(int(round(gold * _ease_out(tk)))), I18n.t("ALTIN")])
 		if gem > 0: cells.append(["gem", "+" + str(gem), "GEM"])
-		if chestKey != "": cells.append(["chest", I18n.t(str(CHEST_NAME.get(chestKey, ""))), I18n.t("SANDIK")])
+		if chestKey != "": cells.append(["full" if chestFull else "chest", I18n.t(str(CHEST_NAME.get(chestKey, "SANDIK"))), I18n.t("YUVALAR DOLU") if chestFull else I18n.t("SANDIK")])
 		elif chestFull: cells.append(["full", I18n.t("DOLU"), I18n.t("YUVALAR DOLU")])
 		var cw := (pr.size.x - 24) / float(cells.size())
 		for i in cells.size():
@@ -403,14 +400,31 @@ func _draw() -> void:
 			var iy := pr.position.y + 54
 			var ca := clampf((t - 1.3 - i * 0.12) / 0.3, 0.0, 1.0) * pa2
 			var isz := 34.0 * (0.8 + 0.2 * _ease_back((t - 1.3 - i * 0.12) / 0.4))
+			var is_chest: bool = c[0] == "chest" or c[0] == "full"
 			match c[0]:
 				"coin": if _coin: draw_texture_rect(_coin, Rect2(cx - 46, iy - isz * 0.5, isz, isz), false, Color(GOLD, ca))
 				"gem": _gem_icon(Vector2(cx - 29, iy), isz * 0.5, ca)
-				"chest": if _chest: draw_texture_rect(_chest, Rect2(cx - 50, iy - isz * 0.62, isz * 1.24, isz * 1.24), false, Color(1, 1, 1, ca))
-				"full": if _chest: draw_texture_rect(_chest, Rect2(cx - 50, iy - isz * 0.62, isz * 1.24, isz * 1.24), false, Color(0.45, 0.42, 0.5, ca))
-			var vf := _fit(String(c[1]), fv, 19, cw - 52)
-			_text(String(c[1]), Vector2(cx - 8, iy + 7), vf, Color(TXT, ca), fv, HORIZONTAL_ALIGNMENT_LEFT)
-			_text(String(c[2]), Vector2(cx - 8, iy + 21), _fit(String(c[2]), fk, 9, cw - 46), Color(MUTED, ca), fk, HORIZONTAL_ALIGNMENT_LEFT)
+			if is_chest and _chest:
+				# sandık ön planda: arkasında dönen ışınlar, büyük ikon, inişte zıplama
+				var cc := Vector2(cx - cw * 0.5 + 34, iy - 4)
+				_draw_rays(cc, 46.0, 0.22 * ca, GOLD if c[0] == "chest" else Color("#ff6a5a"), 10)
+				draw_circle(cc, 26.0, Color(GOLD.r, GOLD.g * 0.7, 0.2, 0.10 * ca))
+				var bob := sin(t * 2.6) * 1.5
+				var csz := isz * 1.75
+				draw_texture_rect(_chest, Rect2(cc.x - csz * 0.5, cc.y - csz * 0.56 + bob, csz, csz), false, Color(1, 1, 1, ca))
+			var tx0 := cx - 8 if not is_chest else cx - cw * 0.5 + 68
+			var vf := _fit(String(c[1]), fv, 19 if not is_chest else 14, cw - 52 if not is_chest else cw - 74)
+			_text(String(c[1]), Vector2(tx0, iy + (7 if not is_chest else 2)), vf, Color(GOLD_HI if is_chest else TXT, ca), fv, HORIZONTAL_ALIGNMENT_LEFT)
+			if c[0] == "full":
+				# kırmızı "YUVALAR DOLU" hapı
+				var pl := String(c[2])
+				var psz := _fit(pl, fk, 9, cw - 50)
+				var pw := fk.get_string_size(pl, HORIZONTAL_ALIGNMENT_LEFT, -1, psz).x + 14
+				var prr := Rect2(tx0, iy + 8, pw, 15)
+				_rrect(prr, 7, Color("#b3262b", ca))
+				_text(pl, Vector2(tx0 + 7, iy + 19), psz, Color(1, 1, 1, ca), fk, HORIZONTAL_ALIGNMENT_LEFT)
+			else:
+				_text(String(c[2]), Vector2(tx0, iy + (21 if not is_chest else 18)), _fit(String(c[2]), fk, 9, cw - 46), Color(MUTED, ca), fk, HORIZONTAL_ALIGNMENT_LEFT)
 			if i > 0: draw_line(Vector2(pr.position.x + 12 + cw * i, iy - 16), Vector2(pr.position.x + 12 + cw * i, iy + 20), Color(EDGE, ca), 1.0)
 		# ustalık
 		var my := pr.position.y + 104
