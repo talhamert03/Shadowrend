@@ -362,7 +362,7 @@ func _build_altar() -> void:
 	var tr := mesh_node(Geo.merge([Geo.torus(23, 1.8, 6, 24)], [Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)]), gold, altarNode)
 	tr.position.y = 44.5
 	# kristal: dikine uzatılmış ikosahedron, kendi ışığıyla
-	var cm := Shd.lit({"color": Color("#fff3cc"), "emissive": Color("#ffb53a"), "emissive_k": 2.0, "roughness": 0.25})
+	var cm := Shd.lit({"color": Color("#ffd890"), "emissive": Color("#ff8a1e"), "emissive_k": 1.0, "roughness": 0.25})
 	_altarCrystal = mesh_node(Geo.icosahedron(10), cm, altarNode)
 	_altarCrystal.scale = Vector3(1, 1.8, 1)
 	for i in 3:
@@ -383,10 +383,10 @@ func _build_altar() -> void:
 	for i in segs:
 		var k := i * 2
 		idx.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
-	var bm := Shd.basic({"color": Color("#ffcf72"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6, "vcol_alpha": true})
+	var bm := Shd.basic({"color": Color("#ff9a3c"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6, "vcol_alpha": true})
 	_altarBeam = mesh_node(Geo._mesh(pos, nrm, uv, idx, col), bm, altarNode)
 	_altarBeam.position.y = 46
-	var hm := Shd.basic({"color": Color("#ffcf6a"), "add": true, "opacity": 0.35, "zwrite": false, "cull": "none", "order": 6})
+	var hm := Shd.basic({"color": Color("#ff8a2a"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6})
 	_altarHalo = mesh_node(Geo.sphere(14, 16, 8), hm, altarNode)
 	altarNode.visible = false
 
