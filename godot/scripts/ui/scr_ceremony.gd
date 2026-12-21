@@ -277,7 +277,7 @@ func _build() -> void:
 	_title = _txt(1000, 38, 1.5, YEL, UIK.ink_stroke(3.0, 4.0))
 	_title.text = "MAĞAZA ALIMI" if _given else str(C.get("name", "SANDIK"))
 	_title.position = Vector2(0, _W.y * 0.13)
-	_title.rotation = -0.04
+	_title.rotation = 0.0
 	_title.modulate.a = 0.0
 	_hint = _txt(1000, 26, 2.0, Color.WHITE, UIK.ink_stroke(2.5, 3.0))
 	_hint.visible = false
@@ -1324,7 +1324,7 @@ func _step_summary(dt: float) -> void:
 	_sum_t += dt
 	var kt := clampf(_sum_t / 0.35, 0, 1)
 	_sum_title.scale = Vector2.ONE * (ScrLevelUp._back_ease(kt) if kt < 1.0 else 1.0 + sin(_t * 3.0) * 0.02)
-	_sum_title.rotation = -0.04
+	_sum_title.rotation = 0.0
 	# sandık aşağı kayıp söner
 	var ks := clampf(_sum_t / 0.4, 0, 1)
 	stage.modulate.a = 1.0 - ks * 0.75

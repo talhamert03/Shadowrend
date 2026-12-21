@@ -325,7 +325,6 @@ func _sec_track(d: Dailies, y: float) -> float:
 	pn.set_meta("redraw", true)
 	_txt(pn, "HAFTA PUANI", 16, Color(1, 1, 1, 0.75), "", Vector2(18, 14), 200)
 	_pts_l = _txt(pn, "0", 44, YEL, UIK.ink_stroke(2.6, 3.4), Vector2(18, 30), 200)
-	_txt(pn, "/ " + str(Dailies.WEEKLY_MAX_PTS), 15, Color(1, 1, 1, 0.6), "", Vector2(20, 118), 100)
 	# kademe ödülleri (çubuğun üstünde)
 	for i in Dailies.WEEKLY_TIERS.size():
 		var T: Dictionary = Dailies.WEEKLY_TIERS[i]

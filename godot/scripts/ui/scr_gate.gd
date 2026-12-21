@@ -209,58 +209,56 @@ func _build(info: Dictionary) -> void:
 	var side := str(info.get("side", ""))
 	var eyebrow := side if side != "" else ("DÜNYA " + str(wn) + " · " + str(info.get("world", "")))
 	var band := Node2D.new()
-	band.position = pr.position + Vector2(-8, -14)
-	band.rotation = -0.05
+	band.position = Vector2(0, pr.position.y - 2.0)
 	var bt := UIText.new()
-	bt.style(false, 1000, 19, 1.4, YEL, "")
+	bt.style(false, 1000, 18, 1.2, YEL, UIK.ink_stroke(1.6, 2.0))
 	bt.nowrap = true
 	bt.text = eyebrow
-	bt.position = Vector2(12, 3)
-	bt.size = Vector2(W.x, 28)
-	var bw := bt.text_width() + 24.0
+	var bw := minf(W.x - 40.0, bt.text_width() + 44.0)
+	bt.align = 0.5
+	bt.wrap_w = bw
+	bt.position = Vector2(-bw * 0.5, 7)
+	bt.size = Vector2(bw, 28)
 	band.draw.connect(func():
-		band.draw_rect(Rect2(4, 5, bw, 30), Color(0, 0, 0, 0.5))
-		band.draw_rect(Rect2(0, 0, bw, 30), INK))
+		var r := Rect2(-bw * 0.5, 0, bw, 38)
+		ComicSkin.nine(band, "panel", r, 1.0, ComicSkin.COAL)
+		ComicSkin.nine(band, "rim_thin", r, 1.0)
+		ComicSkin.title_wings(band, Vector2(0, 19), bw * 0.5 - 4.0, 40.0))
 	band.add_child(bt)
 	_panel.add_child(band)
-	# ── başlık: kırmızı patlama + sarı GÖREV ──
+	# ── başlık: kurdele + harf harf zıplayan GÖREV ──
 	_title = Node2D.new()
 	_title.position = Vector2(W.x * 0.5, W.y * 0.6 if _art else _panel_r.end.y + 66)
-	_title.draw.connect(func(): ScrCeremony._star(_title, Vector2.ZERO, 150, 112, 13, Color("#cf2436"), 5.0, 0.0, 0.42))
+	var head := I18n.tx(str(info.get("mission", "SAVAŞ")))
+	_title.draw.connect(func(): ComicSkin.ribbon(_title, "rib_win", Transform2D.IDENTITY, head, _t - 0.22, 44))
 	_root.add_child(_title)
-	var tt := UIText.new()
-	tt.style(false, 1000, 62, 2.0, YEL, UIK.ink_stroke(4.0, 5.0))
-	tt.align = 0.5
-	tt.nowrap = true
-	tt.wrap_w = W.x
-	tt.size = Vector2(W.x, 80)
-	tt.position = Vector2(-W.x * 0.5, -40)
-	tt.text = str(info.get("mission", "SAVAŞ"))
-	_title.add_child(tt)
 	# ── hedef balonu ──
 	_obj = str(info.get("obj", "")) if info.get("obj") != null else ""
 	_bubble = Node2D.new()
-	_bubble.position = Vector2(W.x * 0.5, _title.position.y + 92)
+	_bubble.position = Vector2(W.x * 0.5, _title.position.y + 84)
 	_root.add_child(_bubble)
 	if _obj != "":
 		var ot := UIText.new()
-		ot.style(false, 1000, 21, 1.0, INK, "")
+		ot.style(false, 1000, 18, 0.8, PAPER, UIK.ink_stroke(1.4, 1.8))
 		ot.align = 0.5
 		ot.nowrap = true
 		ot.wrap_w = W.x - 60
 		ot.size = Vector2(W.x - 60, 30)
-		ot.position = Vector2(-(W.x - 60) * 0.5, -15)
-		ot.text = _obj.to_upper() + "!"
+		ot.position = Vector2(-(W.x - 60) * 0.5, -13)
+		ot.text = _obj.to_upper()
 		var ow := minf(W.x - 50, ot.text_width() + 44)
 		_bubble.draw.connect(func(): _draw_bubble(_bubble, ow))
 		_bubble.add_child(ot)
 	var st := Node2D.new()
-	st.position = Vector2(W.x * 0.5, _bubble.position.y + 58)
+	st.position = Vector2(W.x * 0.5, _bubble.position.y + 54)
 	st.draw.connect(func():
 		if _stars < 0: return
 		for i in 3:
 			var on := i < _stars
-			ScrCeremony._star(st, Vector2((i - 1) * 40.0, -4.0 if i == 1 else 0.0), 16, 7.5, 5, YEL if on else Color("#4a4252"), 2.5))
+			var sc := 0.44 if i == 1 else 0.38
+			st.draw_set_transform(Vector2((i - 1) * 46.0, -3.0 if i == 1 else 0.0), 0.0, Vector2(sc, sc))
+			ComicSkin.part(st, "star" if on else "star0", Vector2.ZERO)
+		st.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
 	_bubble.add_child(st)
 	st.position -= _bubble.position
 	# ── ipucu kutusu + çubuk ──
@@ -268,20 +266,20 @@ func _build(info: Dictionary) -> void:
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
 	var tip := UIText.new()
-	tip.style(false, 800, 12.5, 0.2, Color("#2a1c24"), "")
+	tip.style(false, 800, 12.5, 0.2, Color("#ded6e6"), "")
 	tip.nowrap = false
 	tip.max_lines = 2
 	tip.wrap_w = W.x - 64 - 70
 	tip.size = Vector2(W.x - 134, 36)
 	tip.text = TIPS[randi() % TIPS.size()]
-	tip.position = Vector2(32 + 70, W.y - 150)
+	tip.position = Vector2(32 + 70, W.y - (155 if tip.text_width() > tip.wrap_w else 146))
 	_root.add_child(tip)
 	_txt.tip = tip
 	var tl := UIText.new()
 	tl.style(false, 1000, 15, 1.0, YEL, "")
 	tl.nowrap = true
 	tl.text = "İPUCU"
-	tl.position = Vector2(38, W.y - 151)
+	tl.position = Vector2(40, W.y - 148)
 	tl.size = Vector2(60, 22)
 	_root.add_child(tl)
 	var step := UIText.new()
@@ -332,56 +330,26 @@ func _draw_dots(n: Node2D) -> void:
 
 func _draw_bubble(n: Node2D, w: float) -> void:
 	var r := Rect2(-w * 0.5, -24, w, 48)
-	var tail := PackedVector2Array([Vector2(-26, -20), Vector2(-4, -20), Vector2(-30, -46)])
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(24)
-	n.draw_style_box(sh, Rect2(r.position + Vector2(4, 6), r.size))
-	n.draw_colored_polygon(PackedVector2Array([tail[0] + Vector2(-5, 2), tail[1] + Vector2(5, 2), tail[2] + Vector2(-3, -6)]), INK)
-	var b := StyleBoxFlat.new()
-	b.bg_color = Color.WHITE
-	b.set_corner_radius_all(24)
-	b.set_border_width_all(4)
-	b.border_color = INK
-	n.draw_style_box(b, r)
-	n.draw_colored_polygon(tail, Color.WHITE)
-	n.draw_line(Vector2(-w * 0.5 + 22, -14), Vector2(w * 0.1, -14), Color(0.85, 0.85, 0.9), 3.0)
+	ComicSkin.nine(n, "panel", r.grow_individual(0, -4, 0, -4), 1.1, ComicSkin.COAL2)
+	ComicSkin.nine(n, "panel_gloss", r.grow_individual(0, -4, 0, -4), 1.1)
 
 func _draw_bar() -> void:
 	var W := _W
-	# İPUCU kutusu (krem kâğıt, mürekkep konturlu, siyah etiket)
-	var tr := Rect2(24, W.y - 160, W.x - 48, 46)
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(6)
-	_bar.draw_style_box(sh, Rect2(tr.position + Vector2(4, 5), tr.size))
-	var pb := StyleBoxFlat.new()
-	pb.bg_color = PAPER
-	pb.set_corner_radius_all(6)
-	pb.set_border_width_all(3)
-	pb.border_color = INK
-	_bar.draw_style_box(pb, tr)
-	_bar.draw_rect(Rect2(tr.position.x + 6, tr.position.y + 6, 62, 22), INK)
-	# yükleme çubuğu: kalın, şeritli
-	var br := Rect2(24, W.y - 64, W.x - 48, 26)
-	_bar.draw_style_box(_sb(INK, 13), Rect2(br.position + Vector2(3, 5), br.size))
-	_bar.draw_style_box(_sb(Color("#1d1624"), 13, 4, INK), br)
-	var fw := (br.size.x - 8) * _p
-	if fw > 6.0:
-		var fr := Rect2(br.position + Vector2(4, 4), Vector2(fw, br.size.y - 8))
-		_bar.draw_style_box(_sb(YEL, 9), fr)
-		# hareketli eğik şeritler (dolumun içine kırpılı)
-		var box := PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)])
-		var off := fmod(_t * 40.0, 22.0)
-		var x := fr.position.x - 22 + off
-		var B := TriBatch.new()
-		while x < fr.end.x:
-			var q := PackedVector2Array([Vector2(x, fr.end.y), Vector2(x + 10, fr.end.y), Vector2(x + 20, fr.position.y), Vector2(x + 10, fr.position.y)])
-			for c in Geometry2D.intersect_polygons(q, box):
-				if c.size() >= 3: B.poly(c, Color("#f0b23c"))
-			x += 22.0
-		B.flush(_bar)
-		_bar.draw_line(fr.position + Vector2(8, 4), Vector2(fr.end.x - 6, fr.position.y + 4), Color(1, 1, 1, 0.5), 2.5)
+	ComicSkin.plate(_bar, Rect2(24, W.y - 162, W.x - 48, 50), 13.0)
+	# yükleme çubuğu: koyu oluk + altın dolgu, üstünden ışık geçer
+	var br := Rect2(24, W.y - 64, W.x - 48, 22)
+	_bar.draw_style_box(_groove, br)
+	var fw := (br.size.x - 6) * _p
+	if fw > 8.0:
+		var fr := Rect2(br.position + Vector2(3, 3), Vector2(fw, br.size.y - 6))
+		_bar.draw_style_box(_fill, fr)
+		_bar.draw_style_box(_fill_hi, Rect2(fr.position + Vector2(3, 2), Vector2(fr.size.x - 6, 5)))
+		ComicSkin.sweep(_bar, fr, _t, 1.4, 0.35)
+		ComicSkin.soft(_bar, Vector2(fr.end.x - 2, fr.get_center().y), Vector2(20, 20), Color(1.0, 0.85, 0.5, 0.6))
+
+var _groove := _sb(Color("#0b090f"), 11, 2, Color("#3a3546"))
+var _fill := _sb(ComicSkin.GOLD, 8)
+var _fill_hi := _sb(Color(1, 1, 1, 0.35), 3)
 
 static func _sb(c: Color, r: int, bw := 0, bc := Color.BLACK) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -437,14 +405,11 @@ func _progress(pc: float) -> void:
 func _step_anim() -> void:
 	var kp := clampf(_t / 0.38, 0, 1)
 	_panel.scale = Vector2.ONE * lerpf(1.35, 1.0, ScrLevelUp._back_ease(kp) if kp < 1.0 else 1.0) if kp < 1.0 else Vector2.ONE
-	_panel.rotation = lerpf(-0.12, -0.015, minf(1.0, kp))
+	_panel.rotation = 0.0
 	_panel.modulate.a = minf(1.0, kp * 2.5)
-	var kt := clampf((_t - 0.22) / 0.32, 0, 1)
-	_title.scale = Vector2.ONE * (ScrLevelUp._back_ease(kt) if kt < 1.0 else 1.0 + sin(_t * 3.0) * 0.02) if kt > 0.0 else Vector2.ZERO
-	_title.rotation = -0.05
+	_title.queue_redraw()
 	var kb := clampf((_t - 0.4) / 0.3, 0, 1)
 	_bubble.scale = Vector2.ONE * (ScrLevelUp._back_ease(kb) if kb < 1.0 else 1.0) if kb > 0.0 else Vector2.ZERO
-	_bubble.rotation = 0.02
 	if _isle: _isle.position.y = (_panel_r.size.y - 10) * 0.47 + sin(_t * 1.6) * 4.0
 
 func _process(dt: float) -> void:
@@ -475,6 +440,7 @@ func _process(dt: float) -> void:
 			if on_done.is_valid(): on_done.call()
 		return
 	modulate.a = clampf(_t / 0.2, 0.0, 1.0)
+	if _t > 1.6: _dev_shot(-1.0)
 	if not _covered and _t >= COVER:
 		_covered = true
 		pass  # titreşim kapalı
@@ -493,11 +459,17 @@ func _process(dt: float) -> void:
 
 # geliştirici: gateshots=<yol.png> — açılışın 0,05/0,2/0,4/0,6/0,8 sn karelerini kaydeder
 var _gsN := 0
+var _gsL := false
 func _dev_shot(tt: float) -> void:
 	var path := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("gateshots="): path = a.substr(10)
 	if path == "": return
+	if tt < 0.0:
+		if _gsL: return
+		_gsL = true
+		get_viewport().get_texture().get_image().save_png(path.replace(".png", "_load.png"))
+		return
 	var T := [0.05, 0.2, 0.4, 0.6, 0.8]
 	if _gsN < T.size() and tt >= T[_gsN]:
 		get_viewport().get_texture().get_image().save_png(path.replace(".png", "_" + str(_gsN) + ".png"))

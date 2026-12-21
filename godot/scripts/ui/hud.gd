@@ -84,6 +84,9 @@ var bossTrack: NinePatchRect
 var bossClip: Control
 var bossFill: NinePatchRect
 var bossHold: Control
+var bossBar: Control          # koyu oluk + kızıl dolgu; arkadan gecikmeli açık iz gelir
+var _bTrail := 1.0
+var _bDrawn := Vector2(-1, -1)
 var _bossOn := false
 var _bFrom := 1.0
 var _bTo := 1.0
@@ -327,7 +330,7 @@ func _build_boss() -> void:
 	bossBox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bossBox.visible = false
 	root.add_child(bossBox)
-	bossName = _txt(bossBox).style(true, 800, 12, 4.2, C_BLOOD, "rgba(255, 59, 78, 0.6) 0px 0px 12px", 16)
+	bossName = _txt(bossBox).style(true, 1000, 16, 1.4, Color("#fff4e4"), UIK.ink_stroke(1.8, 2.2), 20)
 	bossName.anchor_x = 0.5
 	bossTrack = UIK.nine(bossBox, "hud_bosstrack", 8 + 6)
 	bossClip = Control.new()
@@ -338,6 +341,13 @@ func _build_boss() -> void:
 	bossHold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bossClip.add_child(bossHold)
 	bossFill = UIK.nine(bossHold, "hud_bossfill_full", 14 + 2)
+	bossTrack.visible = false
+	bossClip.visible = false
+	bossBar = Control.new()
+	bossBar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bossBar.draw.connect(_draw_boss_bar)
+	bossBox.add_child(bossBar)
+	bossBox.move_child(bossBar, 0)
 
 func _build_cb() -> void:
 	cb = Control.new()
@@ -467,7 +477,10 @@ func _layout() -> void:
 	var bw := minf(420, cw - 108)
 	var bx := L + (cw - bw) * 0.5
 	bossBox.position = Vector2(bx, _bossY)
-	bossName.position = Vector2(bw * 0.5, 4)
+	bossName.position = Vector2(bw * 0.5, 0)
+	bossBar.position = Vector2(0, 23)
+	bossBar.size = Vector2(bw, 16)
+	bossBar.queue_redraw()
 	UIK.place_nine(bossTrack, "hud_bosstrack", 0, 25, bw)
 	bossClip.position = Vector2(1, 26)
 	bossClip.size = Vector2(bw - 2, 8)
@@ -947,7 +960,21 @@ func banner_show(main: String, sub = "") -> void:
 	_bnAt = _t
 	banner.visible = true
 
+func _draw_boss_bar() -> void:
+	var r := Rect2(Vector2.ZERO, bossBar.size)
+	bossBar.draw_style_box(_sbS(Color("#e0a040"), 9), r.grow(3.0))
+	bossBar.draw_style_box(_sbS(Color("#08070b"), 8), r.grow(1.6))
+	bossBar.draw_style_box(_sbS(Color("#2a1218"), 7), r)
+	var w1 := r.size.x * _bDrawn.y
+	var w0 := r.size.x * _bDrawn.x
+	if w1 > 6.0: bossBar.draw_style_box(_sbS(Color("#ffd9a0"), 7), Rect2(0, 0, w1, r.size.y))
+	if w0 > 6.0:
+		bossBar.draw_style_box(_sbS(Color("#d61f36"), 7), Rect2(0, 0, w0, r.size.y))
+		bossBar.draw_style_box(_sbS(Color("#ff7a86"), 2), Rect2(5, 3, maxf(0.0, w0 - 10.0), 3.5))
+	for i in range(1, 4): bossBar.draw_rect(Rect2(r.size.x * i * 0.25 - 0.8, 2, 1.6, r.size.y - 4), Color(0, 0, 0, 0.4))
+
 func show_boss_bar(nm) -> void:
+	_bTrail = 1.0
 	bossName.text = str(nm)
 	if not bossBox.visible:
 		bossBox.visible = true
@@ -1110,7 +1137,12 @@ func _tick_hud(rm: bool) -> void:
 	# süre: ≤5 sn nabız (0,5 sn, %50 opaklık)
 	tTimer.modulate.a = UIK.kf([[0.0, 1.0], [0.5, 0.5], [1.0, 1.0]], fmod(_t, 0.5) / 0.5, UIK.EASE_IN_OUT) if _timerDanger else 1.0
 	# boss dolgusu (120 ms doğrusal)
-	if bossBox.visible: bossHold.scale = Vector2(_boss_now(), 1.0)
+	if bossBox.visible:
+		var bv := Vector2(_boss_now(), maxf(_boss_now(), move_toward(_bTrail, _bTo, get_process_delta_time() * 0.35)))
+		_bTrail = bv.y
+		if not bv.is_equal_approx(_bDrawn):
+			_bDrawn = bv
+			bossBar.queue_redraw()
 	# rozetler
 	if _pu.size(): puRow.queue_redraw()
 	# süper: nefes 1,3 sn · ışın dönüşü 6 sn · basılı 0,92 · "nope" sarsıntısı

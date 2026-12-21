@@ -269,17 +269,17 @@ func _paint_info(x: Dictionary, W: Vector2, t: float) -> void:
 			_box(Rect2(br.position + Vector2(2, 2), Vector2(maxf(20.0, (br.size.x - 4) * f), br.size.y - 4)), fc, 10)
 			_box(Rect2(br.position + Vector2(5, 3), Vector2(maxf(14.0, (br.size.x - 10) * f), 6)), Color(1, 1, 1, 0.28), 5)
 		_bang(Vector2(br.position.x, br.position.y + 19), str(cards) + " / " + str(int(need)) + " KART", 17, Color.WHITE, br.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3, 0)
-		_button(Rect2(b.position + Vector2(16, 78), Vector2(b.size.x - 32, 44)), "YÜKSELT", GOOD.darkened(0.15), g.can_upgrade_gear(id), func(): _upgrade(), int(g.gold_for_next_gear(id)), 20)
+		_button(Rect2(b.position + Vector2(16, 78), Vector2(b.size.x - 32, 44)), "YÜKSELT", ComicSkin.GOLD, g.can_upgrade_gear(id), func(): _upgrade(), int(g.gold_for_next_gear(id)), 20)
 
 	# alt sıra: KULLAN/ÇIKAR · GELİŞTİR
 	var ay := b.end.y + 12
 	var hw := (cw - 32 - 10) * 0.5
 	var lr := Rect2(Vector2(cx + 16, ay), Vector2(hw, 42))
 	var rr := Rect2(Vector2(cx + 16 + hw + 10, ay), Vector2(hw, 42))
-	if g.is_equipped(id): _button(lr, "ÇIKAR", Color("#6a5468"), true, func(): _toggle(), -1, 20)
-	elif g.can_wear(id): _button(lr, "KULLAN", Color("#e8b73a"), true, func(): _toggle(), -1, 20)
+	if g.is_equipped(id): _button(lr, "ÇIKAR", ComicSkin.STEEL, true, func(): _toggle(), -1, 20)
+	elif g.can_wear(id): _button(lr, "KULLAN", ComicSkin.GOLD, true, func(): _toggle(), -1, 20)
 	else: _button(lr, "KUŞANAMAZ", Color("#4a4048"), false, func(): g.audio.play("error"), -1, 17)
-	_button(rr, "GELİŞTİR", FORGE, true, func(): _go_forge(), -1, 20)
+	_button(rr, "GELİŞTİR", ComicSkin.STEEL, true, func(): _go_forge(), -1, 20)
 	if plus > 0:
 		var hc := Vector2(rr.end.x - 10, rr.position.y + 4)
 		_hex(hc, 13, _plus_col(plus))
@@ -486,7 +486,7 @@ func _paint_forge(x: Dictionary, W: Vector2, t: float, dt: float) -> void:
 		var burns: bool = cur + 1 >= int(g.PLUS_BURN_FROM)
 		var rk := Rect2(Vector2(cb.end.x + 8, cb.position.y), Vector2(88, 22))
 		_box(rk, Color("#4a1414") if burns else Color("#163a20"), 11, 1.5, BAD.darkened(0.2) if burns else GOOD.darkened(0.3))
-		_bang(Vector2(rk.position.x, rk.position.y + 17), "YANMA RİSKİ" if burns else "GÜVENLİ", 15, BAD if burns else GOOD, rk.size.x, HORIZONTAL_ALIGNMENT_CENTER, 2, 0)
+		_bang(Vector2(rk.position.x, rk.position.y + 15.5), "YANMA RİSKİ" if burns else "GÜVENLİ", 12, BAD if burns else GOOD, rk.size.x, HORIZONTAL_ALIGNMENT_CENTER, 2, 0)
 	# düğme
 	var br := Rect2(Vector2(cx + 16, P.end.y + 12), Vector2(cw - 32, 48))
 	if real >= PM and not busy:
@@ -496,7 +496,7 @@ func _paint_forge(x: Dictionary, W: Vector2, t: float, dt: float) -> void:
 	else:
 		# iki yol: altınla ya da sabit 10 gem ile (aynı şans ve yanma kuralı)
 		var bw := (br.size.x - 10.0) * 0.5
-		_button(Rect2(br.position, Vector2(bw, br.size.y)), "GELİŞTİR", FORGE, g.can_plus(id), func(): _plus(false), int(g.plus_cost(id)), 19)
+		_button(Rect2(br.position, Vector2(bw, br.size.y)), "GELİŞTİR", ComicSkin.GOLD, g.can_plus(id), func(): _plus(false), int(g.plus_cost(id)), 19)
 		_button(Rect2(br.position + Vector2(bw + 10.0, 0), Vector2(bw, br.size.y)), "GELİŞTİR", Color("#6a3fd0"), g.can_plus(id, true), func(): _plus(true), int(g.PLUS_GEM), 19, true)
 	_txt(Vector2(cx, br.end.y + 22), "+" + str(g.PLUS_BURN_FROM) + " ve üstünde başarısız deneme eşyayı +0'a düşürür", 11, Color(1, 1, 1, 0.45), cw, HORIZONTAL_ALIGNMENT_CENTER, 500)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

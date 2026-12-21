@@ -127,7 +127,7 @@ void fragment() {
 		col = mix(col, pcc, wp); nrm = mix(nrm, texture(p_nor, up, sharp_bias).rgb, wp);
 		col = mix(col, qcc, wq); nrm = mix(nrm, texture(q_nor, uq, sharp_bias).rgb, wq);
 		// yol/meydan kenarı: ince koyu kontur
-		float rim = max(wp * (1.0 - wp), wq * (1.0 - wq)) * 4.0;
+		float rim = max(wp * (1.0 - wp) * (1.0 - wq), wq * (1.0 - wq)) * 4.0;   // meydanın içinden geçen yolun kenarı çizilmez
 		col *= 1.0 - 0.55 * smoothstep(0.35, 0.9, rim);
 		// kademeli (toon) ay ışığı: GL normal (y yukarı) → resim uzayı (y aşağı); ay sol üstten
 		vec3 n = normalize(vec3(nrm.x * 2.0 - 1.0, -(nrm.y * 2.0 - 1.0), max(nrm.z * 2.0 - 1.0, 0.05)));
@@ -143,7 +143,9 @@ void fragment() {
 		float wt = old_base ? max(wm * 0.75, max(wp, wq)) : 1.0;
 		d = mix(d, pl, wt * sp.a);
 		// kenar kor ışıltısı: splat geçişinin geniş bandı (taş kenarının dışına taşar)
-		float eg = max(sp.r * (1.0 - sp.r), sp.g * (1.0 - sp.g)) * 4.0;
+		// yol + meydan birleşiminin DIŞ sınırı: birbirine geçtikleri yerde (toplam ≈ 1) çizgi oluşmaz
+		float un = clamp(sp.r + sp.g, 0.0, 1.0);
+		float eg = un * (1.0 - un) * 4.0;
 		d += rim_glow * smoothstep(0.15, 0.85, eg) * (0.75 + 0.25 * sin(wpos.x * 0.013 + wpos.y * 0.017 + TIME * 1.3));
 		if (pbr_dbg == 1) dbgc = sp.rgb;
 		if (pbr_dbg == 2) dbgc = qc.rgb;

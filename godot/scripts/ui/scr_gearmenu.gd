@@ -58,8 +58,8 @@ func _acts() -> Array:
 	elif g.can_wear(id):
 		out.append({"l": "KULLAN", "c": Color("#e8b73a"), "dark": true, "cb": func(): _do("use")})
 	var pl: int = g.gear_plus(id)
-	out.append({"l": "GELİŞTİR", "c": Color("#e0832a"), "plus": pl, "cb": func(): _do("forge")})
-	out.append({"l": "İNCELE", "c": Color("#3a8fe0"), "cb": func(): _do("info")})
+	out.append({"l": "GELİŞTİR", "c": ComicSkin.STEEL, "plus": pl, "cb": func(): _do("forge")})
+	out.append({"l": "İNCELE", "c": ComicSkin.STEEL, "cb": func(): _do("info")})
 	return out
 
 func _paint() -> void:
@@ -138,7 +138,14 @@ func _btn(r: Rect2, a: Dictionary, vis := 1.0) -> void:
 	var lbl: String = I18n.tx(a.l)
 	var tx := r.position.x + sk + 44.0 + off.x
 	var by := r.get_center().y + 8
-	_bang(f, Vector2(tx, by), lbl, 21, tc)
+	# yazı sağdaki bedel/sayaç/artı rozetine değmesin: kalan yere sığana dek küçülür
+	var tail := 12.0
+	if a.has("cost"): tail = 34.0 + f.get_string_size(JS.s(a.cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	elif a.has("note"): tail = 22.0 + f.get_string_size(str(a.note), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	elif int(a.get("plus", 0)) > 0: tail = 40.0
+	var ls := 21
+	while ls > 13 and f.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x > r.end.x + off.x - tail - tx: ls -= 1
+	_bang(f, Vector2(tx, by - (21 - ls) * 0.35), lbl, ls, tc)
 	if a.has("cost"):
 		var cs := JS.s(a.cost)
 		var cw := f.get_string_size(cs, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
