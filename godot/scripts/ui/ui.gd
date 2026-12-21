@@ -354,6 +354,45 @@ func boot() -> void:
 				if ap and not es.begins_with("e_"): ap._slot_tap(es, true, null))
 		elif _arg("rollsim") != "": _dev_rollsim()
 		if _arg("chestshots") != "": _dev_chestshots(_arg("chestshots"))
+		# geliştirici: rollfuzz=1|max — her sandık türü için çok sayıda zar + kart kurulumu (hata avı)
+		if _arg("rollfuzz") != "":
+			if _arg("rollfuzz") == "max":
+				for id in D.CHARACTERS:
+					if not g.meta.charsOwned.has(id): g.meta.charsOwned.append(id)
+					g.meta.charLevels[id] = D.char_max(id)
+				for it in D.EQUIPMENT:
+					if not g.meta.owned.has(it.id): g.meta.owned.append(it.id)
+				for id in D.WEAPON_META:
+					if not g.meta.weaponsOwned.has(id): g.meta.weaponsOwned.append(id)
+			var n := 0
+			for t in ChestSystem.chests():
+				for k in 300:
+					var rw: Array = g.chests.apply_pity(g.chests.roll_rewards(t), t)
+					for r in rw:
+						var cd: Dictionary = ceremony._make_card(r, 196, 266, k % 2 == 0)
+						cd.node.free()
+						n += 1
+			print("ROLLFUZZ done cards=", n)
+		# geliştirici: cerstress=ekran — yuvalar doluyken ekran (quests/bp/aj) açıkken iki sandık kazanılır
+		if _arg("cerstress") != "":
+			for i in 4: g.chests.slots[i] = {"t": "ahsap", "st": "locked", "at": 0.0, "ad": false, "cut": 0.0}
+			get_tree().create_timer(6.0).timeout.connect(func():
+				match _arg("cerstress"):
+					"stale":
+						# takılı kalmış eski kilit + art arda iki doğrudan açılış (sıra)
+						g.chests.ceremonyActive = true
+						chest_ceremony("kemik", -1, func(): print("CERSTRESS done1"))
+						chest_ceremony("ahsap", -1, func(): print("CERSTRESS done2"))
+						return
+					"bp": show_battle_pass()
+					"aj": accjourney.open()
+					_: show_quests()
+				get_tree().create_timer(1.5).timeout.connect(func():
+					print("CERSTRESS give")
+					g.give_chest("kemik")
+					g.give_chest("yaygin")))
+			get_tree().create_timer(40.0).timeout.connect(func():
+				print("CERSTRESS end vis=", ceremony.visible, " active=", g.chests.ceremonyActive, " phase=", ceremony.S.get("phase", ""), " q=", g._openQ.size()))
 		if _arg("ceremony") != "":
 			# cerwait=sn: menü ısınması bittikten sonra (gerçek dokunuş gibi) aç
 			var cw := float(_arg("cerwait")) if _arg("cerwait") != "" else 0.0
@@ -931,20 +970,31 @@ func chest_inspect(i: int) -> void:
 
 ## açılış töreni; slot < 0 → yuva harcamaz (ücretsiz/zafer/mağaza)
 func chest_ceremony(type: String, slot: int, done: Callable, given: Array = []) -> void:
+	chest_ceremony_ok(type, slot, done, given)
+
+## tören açılamazsa (beklenmedik kurulum hatası) sandık KAYBOLMAZ ve ekran kilitlenmez:
+## ödüller doğrudan verilir, geri çağrı yine çalışır
+func chest_ceremony_ok(type: String, slot: int, done: Callable, given: Array = []) -> bool:
 	if ceremony:
 		Prof.s("ceremony")
 		# tören boyunca kullanılan dokular kaydedilir (ScrCeremony._finish kapatır)
 		UITex.rec_begin("_cer")
-		ceremony.play(type, slot, done, given)
+		var ok = ceremony.play(type, slot, done, given)
 		if not ceremony.visible and UITex.rec == "_cer": UITex.rec = ""
 		Prof.t("ceremony")
-	else:
+		if ok == true: return true
+		push_warning("tören açılamadı (" + type + ") — ödüller doğrudan verildi")
+		g.chests.ceremonyActive = false
+		if g.state == "menu" and menu: menu.visible = true
+	if given.is_empty() and ChestSystem.chests().has(type):
 		var rw: Array = g.chests.apply_pity(g.chests.roll_rewards(type), type)
 		g.chests.apply_rewards(rw)
-		if slot >= 0:
-			g.chests.slots[slot] = null
-			g.chests.save()
-		if done.is_valid(): done.call()
+		if ceremony: toast((ChestSystem.chests()[type].get("name", "SANDIK")) + " AÇILDI")
+	if slot >= 0:
+		g.chests.slots[slot] = null
+		g.chests.save()
+	if done.is_valid(): done.call()
+	return false
 func ult_flash(c, r) -> void: hud.ult_flash(c, int(r))
 func update_hud() -> void: hud.update_hud()
 

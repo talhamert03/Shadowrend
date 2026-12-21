@@ -198,6 +198,7 @@ func _unlock() -> void:
 		g.ui.toast("AYNI ANDA TEK SANDIK ÇÖZÜLÜR")
 
 func _open_chest() -> void:
+	g.chests.tick()     # süresi az önce dolan sandık "hazır"a geçsin (düğme hazır görünüp tepkisiz kalmasın)
 	var c = g.chests.slots[slot]
 	if c == null or c.st != "ready": return
 	var i := slot

@@ -999,6 +999,7 @@ func _slot_tap(i: int) -> void:
 	_slotBusy = true
 	get_tree().create_timer(0.26).timeout.connect(func():
 		_slotBusy = false
+		g.chests.tick()
 		var c2 = g.chests.slots[i]
 		if c2 == null or not visible: return
 		if c2.st == "ready":

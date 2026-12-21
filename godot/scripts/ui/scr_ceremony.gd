@@ -83,6 +83,11 @@ var _left := 0
 var _badge_pop := -1.0
 
 var _home_i := -1
+var _queue: Array = []        # tören sürerken gelen açılış istekleri [tür, yuva, geri çağrı, verilmiş]
+var _settled := true          # ödüller verildi / tören kapandı
+var _taps_same := 0           # aynı durumda art arda dokunuş (takılma bekçisi)
+var _tap_sig := ""
+var _tap_first := 0.0
 
 func _init(game) -> void:
 	super(game)
@@ -149,9 +154,20 @@ func _ensure_stage(t: String) -> void:
 
 # ═════════════ başlat ═════════════
 
-func play(t: String, s: int, cb: Callable, given: Array = []) -> void:
-	if g.chests.ceremonyActive: return
-	g.chests.ceremonyActive = true
+## true: tören açıldı ya da sıraya alındı · false: açılamadı (çağıran ödülü doğrudan vermeli)
+func play(t: String, s: int, cb: Callable, given: Array = []) -> bool:
+	if g.chests.ceremonyActive:
+		# tören sürüyorsa yeni istek KAYBOLMAZ, sıraya girer (hediye/görev/zafer sandıkları üst üste gelebilir)
+		if visible and _settled == false:
+			_queue.append([t, s, cb, given])
+			return true
+		# görünmeyen tören = yarıda kalmış eski kilit (kurulum hatası, dil değişimi, dışarıdan gizlenme):
+		# kilidi bırak; yoksa bundan sonraki HER sandık açma isteği sessizce yok sayılıyordu
+		push_warning("tören kilidi takılı kalmış — sıfırlandı")
+		g.chests.ceremonyActive = false
+	if not ChestSystem.chests().has(t): return false
+	_settled = false
+	_taps_same = 0
 	_forced = false
 	_given = given.size() > 0
 	if Prof.on: print("CER play @", Engine.get_process_frames())
@@ -202,7 +218,10 @@ func play(t: String, s: int, cb: Callable, given: Array = []) -> void:
 	_reset_gesture()
 	S = {"phase": "drop", "t": 0.0, "k": 0.0, "landed": false, "sq": 0.0, "shake": 0.0, "open": 0.0, "punch": 0.0}
 	visible = true
+	# kilit ancak tören GERÇEKTEN açıldıktan sonra konur: kurulumda bir hata olursa kalıcı kilit kalmaz
+	g.chests.ceremonyActive = true
 	g.audio.play("throw")
+	return true
 
 func _clear() -> void:
 	for n in get_children():
@@ -986,6 +1005,19 @@ func _input(ev: InputEvent) -> void:
 	if not visible: return
 	if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
 		get_viewport().set_input_as_handled()
+		# takılma bekçisi: dokunuşlar 2,5 sn boyunca durumu hiç ilerletmiyorsa (beklenmedik bir hata)
+		# oyuncu kilitli kalmasın — ödüller verilip tören kapanır
+		var sig := "%s|%d|%s" % [S.get("phase", ""), idx, _cstate]
+		var now := Time.get_ticks_msec() / 1000.0
+		if sig != _tap_sig:
+			_tap_sig = sig
+			_taps_same = 0
+			_tap_first = now
+		_taps_same += 1
+		if _taps_same >= 6 and now - _tap_first > 2.5:
+			push_warning("tören ilerlemiyor (" + sig + ") — kapatılıyor")
+			_finish()
+			return
 		_tap()
 		return
 	if ev is InputEventScreenTouch or ev is InputEventScreenDrag:
@@ -1317,6 +1349,8 @@ func _step_summary(dt: float) -> void:
 		_hint.scale = Vector2.ONE * (0.85 + sin(_t * 4.0) * 0.04)
 
 func _finish() -> void:
+	if _settled: return
+	_settled = true
 	if UITex.rec == "_cer": UITex.rec = ""
 	visible = false
 	# ağaçtaki yerine dön (sonraki kutlama katmanları yine törenin üstünde çizilsin)
@@ -1334,3 +1368,26 @@ func _finish() -> void:
 	_clear()
 	if stage: stage.visible = false
 	if done_cb.is_valid(): done_cb.call()
+	# sırada bekleyen açılış: bu karenin işi bitince başlasın
+	if not _queue.is_empty() and not g.chests.ceremonyActive:
+		var q: Array = _queue.pop_front()
+		_play_queued.call_deferred(q)
+
+func _play_queued(q: Array) -> void:
+	if g.chests.ceremonyActive and visible:
+		_queue.push_front(q)
+		return
+	if not g.ui.chest_ceremony_ok(q[0], q[1], q[2], q[3]): pass
+
+## dışarıdan gizlenirse (dil değişimi, ekran sıfırlama) yarım tören ödülleri yutmasın, kilit kalmasın
+func _notification(what: int) -> void:
+	super._notification(what)
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and not _settled:
+		_settled = true
+		if not _forced: g.chests.apply_rewards(rewards)
+		if slot >= 0:
+			g.chests.slots[slot] = null
+			g.chests.save()
+		g.chests.ceremonyActive = false
+		if _menu_vis and g.ui and g.ui.menu: g.ui.menu.visible = true
+		if done_cb.is_valid(): done_cb.call_deferred()
