@@ -475,6 +475,7 @@ func boot() -> void:
 				var need: int = int(_arg("horde")) - E.pool.active.size()
 				for i in clampi(need, 0, 25): E.spawn_one(E.weights, E.hpMul * float(_arg("spawnhp", "3")), E.dmgMul * 0.05))
 			ht.start()
+		if _arg("ultprobe") != "": add_child(UltProbe.new(g, _arg("ultprobe")))
 		if _arg("ultat") != "":
 			# geliştirici: ultat=sn[,sn…] — tanıtım çekimi: süper gücü bu anlarda ateşle
 			for ts in _arg("ultat").split(","):

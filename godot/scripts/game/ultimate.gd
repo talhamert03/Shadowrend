@@ -130,7 +130,7 @@ func _init(g) -> void:
 	reset(1, "")
 
 func reset(rarity, cid) -> void:
-	_hitQ.clear(); _hitsF = 0; _rcFrame = -9
+	_hitQ.clear(); _hitsF = 0; _rcFrame = [-9, -9]
 	var r := JS.i(rarity)
 	rar = maxi(1, mini(4, r if r else 1))
 	id = ULT_ID.get(cid, ULT_ID.okcu) if cid else ULT_ID.okcu
@@ -170,7 +170,7 @@ func _set_ready() -> void:
 
 ## kare başı vuruş bütçesi: süperin aynı karede 40–60 düşmanı birden öldürmesi (ölüm efekti,
 ## ruh, metin) kareyi uzatıyordu; fazlası sonraki karelere sıralanır (~70 ms — göz fark etmez)
-const HIT_BUDGET := 14
+const HIT_BUDGET := 9
 var _hitsF := 0
 var _hitQ: Array = []
 func _hit(e, ang: float, knock := 380.0) -> void:
@@ -576,35 +576,56 @@ var _lc := WHITE
 var _dc := WHITE
 
 ## sahneyi tamponlara ekler (çizmez); flush_all ile Vfx katmanıyla birlikte tek seferde çizilir
-## yoğun süper (10+ etkin yuva): üçgenler iki karede bir üretilir, aradaki karede aynı dünya-uzayı
-## geometrisi yeniden kullanılır (kamera dönüşümü ayrı uygulandığı için konumlar kayar, doğru kalır)
-var _rcV: Array = []
-var _rcC: Array = []
-var _rcFrame := -9
+## yoğun süper (8+ etkin yuva): yuvalar tek/çift iki yarıya bölünür; her kare yalnız bir yarının
+## üçgenleri üretilir, öteki yarı bir önceki karenin dünya-uzayı geometrisini kullanır (yük kareler
+## arasında eşit dağılır; kamera dönüşümü ayrı uygulandığı için konumlar doğru kalır)
+var _rcV: Array = [[], []]
+var _rcC: Array = [[], []]
+var _rcFrame := [-9, -9]
 func render(_ctx: Ctx2D = null) -> void:
-	if fx <= 0: return
-	var BS := [_U, _G, _M, _T, _GM, _GA]
-	var fr := Engine.get_process_frames()
+	if fx > 0: _render_now()
+
+func _draw_slots(k: String, K: Dictionary) -> void:
 	var act := 0
 	for s0 in S:
 		if s0.on: act += 1
-	if act >= 10 and (fr & 1) == 1 and _rcFrame == fr - 1:
-		for i in 6:
-			(BS[i] as TriBatch).V.append_array(_rcV[i])
-			(BS[i] as TriBatch).C.append_array(_rcC[i])
+	if act < 8:
+		for i in S.size(): _draw_slot(S[i], k, K)
 		return
-	var n0 := []
-	for B in BS: n0.append((B as TriBatch).V.size())
-	_render_now()
-	if act >= 10:
-		_rcV.resize(6); _rcC.resize(6)
+	var BS := [_U, _G, _M, _T, _GM, _GA]
+	var fr := Engine.get_process_frames()
+	for half in 2:
+		if half != (fr & 1) and _rcFrame[half] == fr - 1:
+			for i in 6:
+				(BS[i] as TriBatch).V.append_array(_rcV[half][i])
+				(BS[i] as TriBatch).C.append_array(_rcC[half][i])
+			continue
+		var n0 := []
+		for B in BS: n0.append((B as TriBatch).V.size())
+		for i in range(half, S.size(), 2): _draw_slot(S[i], k, K)
+		_rcV[half] = []; _rcC[half] = []
 		for i in 6:
 			var B: TriBatch = BS[i]
-			_rcV[i] = B.V.slice(n0[i])
-			_rcC[i] = B.C.slice(n0[i])
-		_rcFrame = fr
-	else:
-		_rcFrame = -9
+			_rcV[half].append(B.V.slice(n0[i])); _rcC[half].append(B.C.slice(n0[i]))
+		_rcFrame[half] = fr
+
+func _draw_slot(s: Dictionary, k: String, K: Dictionary) -> void:
+	if not s.on or s.t < -0.001: return
+	var tall := k == "moon" or k == "meteor" or k == "anvil" or k == "bolt"
+	if not game.in_view(s.x, s.y, 340.0 if tall else 150.0): return
+	var u := minf(1.0, s.t / K.fall)
+	var post: float = s.t - K.fall
+	match k:
+		"moon": _draw_moon_arrow(s, u, post, K)
+		"bolt": _draw_bolt(s, u, post, K)
+		"meteor": _draw_meteor(s, u, post, K)
+		"cannon": _draw_ball(s, u, post, K, 150, 12, Color("#c8ffe6"), Color("#2fcf98"), true)
+		"stone": _draw_ball(s, u, post, K, 110, 9, _pc("ball", Color("#f0dcb4")), _pc("ball2", Color("#a8804a")), false)
+		"slash": _draw_slash(s, u, post, K)
+		"spike": _draw_spike(s, u, post, K)
+		"grave": _draw_grave(s, u, post, K)
+		"poison": _draw_poison(s, u, post, K)
+		"anvil": _draw_anvil(s, u, post, K)
 
 func _render_now() -> void:
 	if id.get("k") == "cards": return
@@ -619,25 +640,7 @@ func _render_now() -> void:
 	if k == "moon": _draw_sky_moon(p.x, p.y - 300, t)
 	if k == "cannon": _draw_ghost_ship(ox - 260, oy - 250, t)
 	if C.get("dragon", false): _draw_dragon(p.x, p.y - 330, t)
-	if K:
-		var tall := k == "moon" or k == "meteor" or k == "anvil" or k == "bolt"
-		var mg := 340.0 if tall else 150.0
-		for s in S:
-			if not s.on or s.t < -0.001: continue
-			if not g.in_view(s.x, s.y, mg): continue
-			var u := minf(1.0, s.t / K.fall)
-			var post: float = s.t - K.fall
-			match k:
-				"moon": _draw_moon_arrow(s, u, post, K)
-				"bolt": _draw_bolt(s, u, post, K)
-				"meteor": _draw_meteor(s, u, post, K)
-				"cannon": _draw_ball(s, u, post, K, 150, 12, Color("#c8ffe6"), Color("#2fcf98"), true)
-				"stone": _draw_ball(s, u, post, K, 110, 9, _pc("ball", Color("#f0dcb4")), _pc("ball2", Color("#a8804a")), false)
-				"slash": _draw_slash(s, u, post, K)
-				"spike": _draw_spike(s, u, post, K)
-				"grave": _draw_grave(s, u, post, K)
-				"poison": _draw_poison(s, u, post, K)
-				"anvil": _draw_anvil(s, u, post, K)
+	if K: _draw_slots(k, K)
 	var W := wave
 	var wr: float = W.r if W.r else tier.r
 	if k == "vortex" and (W.on or fx > 0.2): _draw_vortex(p.x, p.y, wr, t)
@@ -649,6 +652,8 @@ func _render_now() -> void:
 ## dört tamponu (süper + Vfx) sırayla çizer, en üste süper adını basar
 func flush_all(ctx: Ctx2D) -> void:
 	var r3 = game.renderer3d
+	if Prof.on:
+		for B0 in [_U, _G, _M, _T, _GM, _GA]: UltProbe.add(B0.V)
 	if r3:
 		r3.ground_fx(_GM.V, _GM.C, _GA.V, _GA.C)
 		_GM.V = PackedVector2Array(); _GM.C = PackedColorArray()
@@ -706,13 +711,7 @@ func _disc(B: TriBatch, c: Vector2, r: float, col: Color, a := 1.0, ink := 3.5, 
 
 func _ell(B: TriBatch, c: Vector2, rx: float, ry: float, col: Color, seg := 24) -> void:
 	B = _gnd(B, 1.0)
-	var U := _unit(seg)
-	var p0 := c + Vector2(rx, 0)
-	for i in seg:
-		var u: Vector2 = U[i + 1]
-		var p1 := c + Vector2(u.x * rx, u.y * ry)
-		B._tri(c, p0, p1, col)
-		p0 = p1
+	B.ellipse(c, rx, ry, col, seg)
 
 ## yere yatık halka (elips şerit)
 func _ring(B: TriBatch, c: Vector2, r: float, w: float, col: Color, sq := SQ, seg := 36) -> void:
@@ -722,17 +721,18 @@ func _ring(B: TriBatch, c: Vector2, r: float, w: float, col: Color, sq := SQ, se
 	var U := _unit(seg)
 	var r0 := maxf(0.0, r - w * 0.5)
 	var r1 := r + w * 0.5
-	var a0 := Vector2(r0, 0)
-	var b0 := Vector2(r1, 0)
+	var P0 := Transform2D(Vector2(r0, 0), Vector2(0, r0 * sq), c) * U
+	var P1 := Transform2D(Vector2(r1, 0), Vector2(0, r1 * sq), c) * U
+	var V := PackedVector2Array()
+	V.resize(seg * 6)
+	var j := 0
 	for i in seg:
-		var u: Vector2 = U[i + 1]
-		var cs := u.x
-		var sn := u.y * sq
-		var a1 := Vector2(cs * r0, sn * r0)
-		var b1 := Vector2(cs * r1, sn * r1)
-		B._tri(c + a0, c + b0, c + b1, col)
-		B._tri(c + a0, c + b1, c + a1, col)
-		a0 = a1; b0 = b1
+		var a := P0[i]
+		var b1 := P1[i + 1]
+		V[j] = a; V[j + 1] = P1[i]; V[j + 2] = b1
+		V[j + 3] = a; V[j + 4] = b1; V[j + 5] = P0[i + 1]
+		j += 6
+	B.add(V, col)
 
 ## mürekkep konturlu halka
 func _ink_ring(c: Vector2, r: float, w: float, col: Color, a := 1.0, B: TriBatch = null) -> void:
@@ -755,7 +755,7 @@ func _thick(B: TriBatch, P: PackedVector2Array, w: float, col: Color, caps := tr
 		var n := Vector2(-d.y, d.x) / L * h
 		B._tri(a + n, b + n, b - n, col)
 		B._tri(a + n, b - n, a - n, col)
-	if caps and h > 1.5:
+	if caps and h > 3.2:
 		var seg := clampi(int(h) + 4, 6, 12)
 		for i in P.size():
 			if i == 0 or i == P.size() - 1 or P.size() > 2: _ell(B, P[i], h, h, col, seg)
@@ -810,9 +810,13 @@ func _crescent(B: TriBatch, c: Vector2, r: float, rot: float, col: Color, n := 1
 ## yumuşak kenarlı leke: merkez rengi cin, kenar noktaları cout (B: zemin tamponu)
 func _blob(B: TriBatch, c: Vector2, P: PackedVector2Array, cin: Color, cout: Color) -> void:
 	var n := P.size()
+	var V := PackedVector2Array()
+	var C := PackedColorArray()
+	V.resize(n * 3); C.resize(n * 3); C.fill(cout)
 	for i in n:
-		B.V.append(c); B.V.append(P[i]); B.V.append(P[(i + 1) % n])
-		B.C.append(cin); B.C.append(cout); B.C.append(cout)
+		V[i * 3] = c; V[i * 3 + 1] = P[i]; V[i * 3 + 2] = P[(i + 1) % n]
+		C[i * 3] = cin
+	B.V.append_array(V); B.C.append_array(C)
 
 ## dört köşeli kıvılcım yıldızı
 func _sparkle(B: TriBatch, c: Vector2, r: float, col: Color, rot := 0.0) -> void:
@@ -839,11 +843,21 @@ func _ink_poly(P: PackedVector2Array, col: Color, a := 1.0, ink := 3.5) -> void:
 
 ## köşe başı renkli dörtgen şerit: iç (A) ve dış (Bo) kenar dizileri
 static func _strip(B: TriBatch, A: PackedVector2Array, Bo: PackedVector2Array, CA: PackedColorArray, CB: PackedColorArray) -> void:
-	for i in A.size() - 1:
-		B.V.append(A[i]); B.V.append(Bo[i]); B.V.append(Bo[i + 1])
-		B.C.append(CA[i]); B.C.append(CB[i]); B.C.append(CB[i + 1])
-		B.V.append(A[i]); B.V.append(Bo[i + 1]); B.V.append(A[i + 1])
-		B.C.append(CA[i]); B.C.append(CB[i + 1]); B.C.append(CA[i + 1])
+	var n := A.size() - 1
+	if n < 1: return
+	var V := PackedVector2Array()
+	var C := PackedColorArray()
+	V.resize(n * 6); C.resize(n * 6)
+	var j := 0
+	for i in n:
+		var a := A[i]
+		var b1 := Bo[i + 1]
+		var ca := CA[i]
+		var cb := CB[i + 1]
+		V[j] = a; V[j + 1] = Bo[i]; V[j + 2] = b1; V[j + 3] = a; V[j + 4] = b1; V[j + 5] = A[i + 1]
+		C[j] = ca; C[j + 1] = CB[i]; C[j + 2] = cb; C[j + 3] = ca; C[j + 4] = cb; C[j + 5] = CA[i + 1]
+		j += 6
+	B.V.append_array(V); B.C.append_array(C)
 
 ## kılıç izi yayı: baş (sweep sonu) parlak ve kalın, kuyruk saydam ve ince; dış kenar parlak, içe söner
 func _trail(c: Vector2, r: float, a0: float, sweep: float, w: float, col: Color, a := 1.0, sq := SQ, seg := 20, core := true) -> void:
@@ -906,18 +920,15 @@ func _gring(c: Vector2, r: float, w: float, col: Color, a := 1.0, sq := SQ, seg 
 	seg = _lod(r + w * 0.5, seg)
 	var U := _unit(seg)
 	var n := seg + 1
-	var I := PackedVector2Array(); var M := PackedVector2Array(); var O := PackedVector2Array()
-	I.resize(n); M.resize(n); O.resize(n)
 	var Ct := PackedColorArray(); var Cc := PackedColorArray()
 	Ct.resize(n); Cc.resize(n)
 	Ct.fill(Color(col.r, col.g, col.b, 0.0)); Cc.fill(_ca(col, a))
 	var h := w * 0.5
 	var ri := maxf(0.0, r - h)
 	var ro := r + h
-	for i in n:
-		var u: Vector2 = U[i]
-		var d := Vector2(u.x, u.y * sq)
-		I[i] = c + d * ri; M[i] = c + d * r; O[i] = c + d * ro
+	var I := Transform2D(Vector2(ri, 0), Vector2(0, ri * sq), c) * U
+	var M := Transform2D(Vector2(r, 0), Vector2(0, r * sq), c) * U
+	var O := Transform2D(Vector2(ro, 0), Vector2(0, ro * sq), c) * U
 	var T := _gnd(_T, sq)
 	_strip(T, I, M, Ct, Cc)
 	_strip(T, M, O, Cc, Ct)
@@ -1517,12 +1528,9 @@ func _draw_timestop(tt: float) -> void:
 	var a := minf(1.0, tt / 0.15) if post < 0.0 else maxf(0.0, 1.0 - post / 0.35)
 	# gri zaman perdesi: kahramanın çevresi açık, kenarlar koyu (vinyet)
 	if a > 0.01:
-		var diag := Vector2(g.viewR - g.viewL, g.viewB - g.viewT).length() * 0.62 + 80.0
-		var vc := Vector2((g.viewL + g.viewR) * 0.5, (g.viewT + g.viewB) * 0.5)
-		var V := PackedVector2Array()
-		for i in 20:
-			var an := i * TAU / 20.0
-			V.append(vc + Vector2(cos(an), sin(an)) * diag)
+		var v0 := Vector2(g.viewL - 30.0, g.viewT - 30.0)
+		var v1 := Vector2(g.viewR + 30.0, g.viewB + 30.0)
+		var V := PackedVector2Array([v0, Vector2(c.x, v0.y), Vector2(v1.x, v0.y), Vector2(v1.x, c.y), v1, Vector2(c.x, v1.y), Vector2(v0.x, v1.y), Vector2(v0.x, c.y)])
 		_blob(_M, c, V, Color(0.42, 0.46, 0.56, 0.16 * a), Color(0.16, 0.18, 0.24, 0.5 * a))
 	# açılış dalgası
 	if tt < 0.5:
