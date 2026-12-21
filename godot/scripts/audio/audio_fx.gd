@@ -104,7 +104,8 @@ func set_muted(m: bool) -> void:
 func _apply() -> void:
 	var i := AudioServer.get_bus_index(BUS)
 	if i < 0: return
-	AudioServer.set_bus_volume_db(i, -80.0 if (muted or volume <= 0) else linear_to_db(volume))
+	var dev_mute := OS.get_cmdline_user_args().has("nosfx=1")  # geliştirici: yalnız müzik (ses analizi)
+	AudioServer.set_bus_volume_db(i, -80.0 if (muted or volume <= 0 or dev_mute) else linear_to_db(volume))
 
 func _stream(file: String) -> AudioStream:
 	if not _streams.has(file):

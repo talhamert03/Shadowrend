@@ -58,7 +58,8 @@ func _stream(file: String) -> AudioStream:
 		else:
 			s = load(DIR + file + ".ogg")
 		if s is AudioStreamOggVorbis:
-			# Ogg Vorbis q8 (44,1 kHz = Android sürücüsünün sabit hızı; yeniden örnekleme yok).
+			# Ogg Vorbis q8, 48 kHz = projenin karışım hızı (driver/mix_rate): motor yeniden örneklemez.
+			# 44,1 kHz iken Godot’nun kübik örnekleyicisi tizlerde ~−14 dB cızırtı bırakıyordu (ölçüldü).
 			# Eskiden WAV/QOA idi: kayıplı QOA müzikte tıs/cızırtı bırakıyordu
 			(s as AudioStreamOggVorbis).loop = SEAMLESS.has(_state_of(file))
 		_cache[file] = s

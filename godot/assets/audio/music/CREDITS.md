@@ -23,3 +23,7 @@ kısa vuruşlar −14 LUFS), döngü parçalarına 0,4 sn giriş / 2,5 sn çık�
 menu, battle_a, battle_b ve boss parçaları oyuncu geri bildirimiyle (menü sakin/rahatsız etmeyen, savaş
 müziği efektleri bastırmayan) **ElevenLabs Music API** ile yeniden üretildi (ücretli abonelik, ticari kullanım).
 Ortalama seviye menü −21 dB, savaş −21,5 dB, boss −20,5 dB (eskiden −17…−19 dB); OGG Vorbis q6.
+
+## 2026-12-21 cızırtı düzeltmesi
+Tüm müzikler ve efektler 48 kHz’e (soxr, yüksek hassasiyet) çevrildi; proje karışım hızı her platformda 48 kHz.
+Motor artık yeniden örneklemiyor (44,1→48 kHz kübik örnekleme tizlerde cızırtı bırakıyordu). Efektler yeniden sıkıştırmasız PCM.
