@@ -119,6 +119,7 @@ var towerRun = null
 var nmRun = null
 var _introBusy := false
 var pendingWaveBonus := false
+var _waveBonusT := 0.0
 var reviveUsed := false
 var _hpFloor := 1.0
 var rerolls := 2
@@ -467,6 +468,7 @@ func grant_objective_card() -> void:
 		return
 	if dailies: dailies.add("objectives", 1)
 	pendingWaveBonus = false
+	_waveBonusT = 0.0
 	state = "levelup"
 	_inWaveBonus = true
 	_objCard = true
@@ -555,6 +557,7 @@ func _start_run_now(wi: int, mi: int) -> void:
 	ui.set_dying(false)
 	wave = 1
 	pendingWaveBonus = false
+	_waveBonusT = 0.0
 	reviveUsed = false
 	_hpFloor = 1
 	rerolls = 2
@@ -634,6 +637,9 @@ func _start_run_now(wi: int, mi: int) -> void:
 	begin_wave(sw)
 	ui.show_game()
 	objectives.begin()
+	# geliştirici: winnow=1 — görev 2 sn sonra kazanılmış sayılır (zafer ekranı denemesi)
+	if OS.is_debug_build() and "winnow=1" in OS.get_cmdline_user_args():
+		get_tree().create_timer(2.0).timeout.connect(func(): if state == "playing": mission_complete())
 
 func is_boss_wave(wv: int) -> bool:
 	return msn.isBoss and wv == msn.waves
@@ -667,10 +673,8 @@ func end_wave() -> void:
 		mission_complete()
 		return
 	enemies.retreat_all()
-	# dalga sonunda yalnız dalga ödülü kartı; biriken seviyeler sonraki dalgada aralıklı gelir
-	# (eskiden hasat XP'siyle 2–3 seviye + ödül = art arda 3–4 kart ekranı)
-	pendingWaveBonus = true
-	open_wave_bonus()
+	# itme görünsün diye ödül kartı kısa bir an sonra açılır; ruhlar yerde kalır, kahraman yürüyüp toplar
+	_waveBonusT = 0.6
 
 func next_wave() -> void:
 	begin_wave(wave + 1)
@@ -816,6 +820,7 @@ func _return_pulse(choice) -> void:
 
 func open_wave_bonus() -> void:
 	pendingWaveBonus = false
+	_waveBonusT = 0.0
 	state = "levelup"
 	_inWaveBonus = true
 	trauma = 0
@@ -2110,8 +2115,13 @@ func update(dt: float) -> void:
 	else:
 		waveTimer -= dt
 		if waveTimer <= 1.5: enemies.spawning = false
-		if waveTimer <= 0.9 and not _harvested and wave < msn.waves: _harvest_souls()
-		if waveTimer <= 0: end_wave()
+		if _waveBonusT > 0.0:
+			_waveBonusT -= dt
+			if _waveBonusT <= 0.0:
+				_waveBonusT = 0.0
+				pendingWaveBonus = true
+				open_wave_bonus()
+		elif waveTimer <= 0: end_wave()
 
 func update_gems(dt: float) -> void:
 	var p := player

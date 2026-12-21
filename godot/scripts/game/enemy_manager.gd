@@ -241,17 +241,44 @@ func start_wave(w: int) -> void:
 	game.apply_wave_mods()
 	if game.is_boss_wave(w): spawn_boss()
 
-## dalga sonu: sürü ölmez, kahramandan kaçarak ekrandan çıkar (XP vermez, temas hasarı yok)
+## dalga sonu: sürü ölmez; tek bir şok dalgasıyla anında kahramandan uzağa itilir (ekran kenarına,
+## kaybolacak kadar değil), sonra normal kovalamaya döner. İtilirken temas hasarı yok.
+const PUSH_T := 0.32
 func retreat_all() -> void:
 	var g = game
+	var p = g.player
+	var r3 = g.renderer3d
+	var hw: float = r3.cam_right if r3 else 300.0
+	var hh: float = r3.cam_top if r3 else 500.0
 	for e: Ent.Enemy in pool.active:
 		if e.hp <= 0 or e.isBoss: continue
 		if e.prey and e.hp > 0: continue
+		var dx: float = e.x - p.x
+		var dy: float = e.y - p.y
+		var d := sqrt(dx * dx + dy * dy)
+		if d < 1.0:
+			var a := randf() * TAU
+			dx = cos(a); dy = sin(a); d = 1.0
+		var ux := dx / d
+		var uy := dy / d
+		# hedef: bakış yönündeki ekran kenarının biraz içi (yatay/dikey hangisi önce gelirse) → rahatlatır ama kaybolmaz
+		var edge := minf(hw / maxf(absf(ux), 0.01), hh / maxf(absf(uy), 0.01))
+		var R := maxf(d, clampf(edge * 0.92, 240.0, 620.0) + randf() * 40.0)
+		e.fleeTx = p.x + ux * R
+		e.fleeTy = p.y + uy * R
+		if g.arena:
+			e.fleeTx = clampf(e.fleeTx, g.arena.l + 26, g.arena.r - 26)
+			e.fleeTy = clampf(e.fleeTy, g.arena.t + 26, g.arena.b - 26)
+		e.fleeSx = e.x
+		e.fleeSy = e.y
 		e.flee = 0.001
+		e.kx = 0; e.ky = 0
 		e.charmT = 0.0
 		e.castT = 0.0
 		e.fuse = 0.0
 	g.pools.eBullets.release_all()
+	g.pools.rings.take().setup(p.x, p.y, maxf(hw, hh) * 1.1, 0.45, "#cfe8ff")
+	g.trauma = maxf(g.trauma, 0.25)
 	spawning = false
 
 func clear_all() -> void:
@@ -551,15 +578,14 @@ func update_enemy(e: Ent.Enemy, dt: float) -> bool:
 	var mvx := 0.0
 	var mvy := 0.0
 	if e.flee > 0.0:
-		# geri çekilme: kahramandan uzağa koşar; görüş dışına çıkınca ya da 5 sn sonra kaybolur
+		# dalga sonu itmesi: PUSH_T içinde hedefe yavaşlayarak savrulur, sonra normal davranışa döner
 		e.flee += dt
-		var fd := sqrt(d2) if d2 > 0.0 else 1.0
-		var fs: float = maxf(e.speed, 70.0) * minf(2.2, 1.2 + e.flee * 1.5)
-		e.mvAmt = fs
-		e.kx *= 0.86; e.ky *= 0.86
-		e.x -= (dx / fd * fs - e.kx) * dt
-		e.y -= (dy / fd * fs - e.ky) * dt
-		if e.flee > 5.0 or (e.flee > 0.4 and not g.in_view(e.x, e.y, 60)): return true
+		var t := minf(1.0, e.flee / PUSH_T)
+		var k := 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+		e.x = lerpf(e.fleeSx, e.fleeTx, k)
+		e.y = lerpf(e.fleeSy, e.fleeTy, k)
+		e.mvAmt = 0.0
+		if t >= 1.0: e.flee = 0.0
 		return false
 
 	if e.isBoss and e.entryT > 0:

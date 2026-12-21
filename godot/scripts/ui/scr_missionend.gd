@@ -39,7 +39,11 @@ func _init(game) -> void:
 	super(game)
 	name = "MissionEnd"
 
+var _vv: VictoryView = null     # zaferde sade/premium görünüm (yenilgi katman tasarımında kalır)
+
 func _clear() -> void:
+	if _vv: _vv.queue_free()
+	_vv = null
 	_fly = null; _flyN = null; _flyFrom = Vector2.ZERO; _flyLanded = false
 	if _flySpr: _flySpr.queue_free()
 	_flySpr = null
@@ -64,6 +68,13 @@ func show_end(w: bool, payload: Dictionary) -> void:
 	_tallyAt = -1.0
 	_bar = null
 	_bar_L = null
+	if won:
+		_vv = VictoryView.new()
+		add_child(_vv)
+		_vv.setup(self, g, payload, 844.0 + Scr.dh_of(self))
+		visible = true
+		_dev_shots()
+		return
 	L = Lyr.make("me_won" if won else "me_lost")
 	add_child(L)
 	L.stretch_h(Scr.dh_of(self))
@@ -97,12 +108,15 @@ func show_end(w: bool, payload: Dictionary) -> void:
 	_sequence()
 	_build_hero_fx()
 	visible = true
-	# geliştirici: meshots=<yol.png> — törenin karelerini kaydet
+	_dev_shots()
+
+## geliştirici: meshots=<yol.png> — törenin karelerini kaydet
+func _dev_shots() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("meshots="):
 			var path := a.substr(8)
 			var i := 0
-			for tt in [0.9, 1.1, 1.3, 1.5, 1.7, 1.95, 2.4]:
+			for tt in [0.3, 0.7, 1.0, 1.4, 1.8, 2.4, 3.4]:
 				var idx := i
 				get_tree().create_timer(tt).timeout.connect(func(): get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%d.png" % idx)))
 				i += 1
@@ -548,6 +562,9 @@ func _fly_tick() -> void:
 
 func _process(dt: float) -> void:
 	if not visible: return
+	if _vv:
+		_vv.tick(dt)
+		return
 	_t += dt
 	if _hfx: _hfx.queue_redraw()
 	if _hbg: _hbg.queue_redraw()
@@ -596,6 +613,9 @@ func _pop_tick() -> void:
 	if snd > 0: g.audio.play("star")
 
 func _input(ev: InputEvent) -> void:
+	if visible and _vv:
+		if _vv.handle(ev): get_viewport().set_input_as_handled()
+		return
 	if visible and ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed and not _seqDone:
 		_finish()
 	super(ev)
