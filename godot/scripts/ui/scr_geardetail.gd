@@ -11,12 +11,12 @@ const RCOL := {1: Color("#a3abbd"), 2: Color("#d8915a"), 5: Color("#4ea6ff"), 3:
 const RNAME := {1: "SIRADAN", 2: "YAYGIN", 5: "NADİR", 3: "EPİK", 4: "EFSANEVİ"}
 const GOLD := Color("#ffd27a")
 const INK := Color(0.05, 0.03, 0.07)
-const PANEL := Color("#171019")
-const PANEL2 := Color("#221725")
+const PANEL := Color("#1f1d28")
+const PANEL2 := Color("#2a2734")
 const DIM := Color("#a89b8f")
 const GOOD := Color("#7ee08a")
 const BAD := Color("#ff6f62")
-const FORGE := Color("#ff8a2a")
+const FORGE := Color("#e0a040")
 const MOD_ICON := {"dmgPct": "guc", "atkPct": "hancer", "maxHp": "kalp", "armor": "kalkan", "speedPct": "cizme",
 	"regen": "heal", "lifeSteal": "kadeh", "critChance": "eye", "critMult": "bicak", "dodge": "el", "luck": "coin"}
 const STRIKES := [0.28, 0.6, 0.92]
@@ -115,21 +115,8 @@ func _icon(name_: String, c: Vector2, sz: float, mod := Color.WHITE) -> void:
 ## çizgi roman düğmesi: mürekkep gölge + gövde + üst parıltı + kayan ışık; cost>0 → altın simgeli bedel
 func _button(r: Rect2, label: String, col: Color, enabled: bool, cb: Callable, cost := -1, lsz := 26, gem := false) -> void:
 	var c := col if enabled else Color("#4a4048")
-	# oval (hap) düğme: yumuşak gölge, koyu kenar, iki tonlu dolgu, üstte cam parlaması
-	var rad := r.size.y * 0.5
-	_box(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.5), rad)
-	_box(r.grow(2.0), INK, rad + 2.0)
-	_box(r, c.darkened(0.40), rad)
-	_box(Rect2(r.position, r.size - Vector2(0, 4)), c.darkened(0.06), rad)
-	_box(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, r.size.y * 0.52)), c.lightened(0.12), rad)
-	_box(Rect2(r.position + Vector2(rad * 0.7, 4), Vector2(r.size.x - rad * 1.4, r.size.y * 0.18)), Color(1, 1, 1, 0.20), r.size.y * 0.18)
-	cv.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), rad, 1.2, Color(1, 1, 1, 0.14)), r.grow(-1.0))
-	if enabled:
-		var ph := fmod(_now() * 0.55, 1.7)
-		if ph < 1.0:
-			var x := r.position.x + rad + 8 + (r.size.x - rad * 2.0 - 16) * ph
-			cv.draw_colored_polygon(PackedVector2Array([Vector2(x - 10, r.position.y + 5), Vector2(x + 8, r.position.y + 5),
-				Vector2(x - 4, r.end.y - 6), Vector2(x - 22, r.end.y - 6)]), Color(1, 1, 1, 0.13))
+	ComicSkin.button(cv, r, ComicSkin.tc(c) if enabled else ComicSkin.DIM, 14.0)
+	if enabled: ComicSkin.sweep(cv, r, _now(), 3.0, 0.22)
 	var tc := Color.WHITE if enabled else Color("#b0a7ad")
 	if cost < 0:
 		_bang(Vector2(r.position.x, r.get_center().y + lsz * 0.36), label, lsz, tc, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,11 +134,7 @@ func _button(r: Rect2, label: String, col: Color, enabled: bool, cb: Callable, c
 	_hits.append({"r": r, "cb": cb})
 
 func _close_btn(c: Vector2) -> void:
-	cv.draw_circle(c + Vector2(0, 3), 17, INK)
-	cv.draw_circle(c, 16, Color("#e5394a"))
-	cv.draw_circle(c, 16, INK, false, 2.5, true)
-	cv.draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), Color.WHITE, 3.5, true)
-	cv.draw_line(c + Vector2(6, -6), c + Vector2(-6, 6), Color.WHITE, 3.5, true)
+	ComicSkin.close_btn(cv, Rect2(c - Vector2(17, 17), Vector2(34, 35)))
 	_hits.append({"r": Rect2(c - Vector2(24, 24), Vector2(48, 48)), "cb": func(): g.audio.play("click"); close()})
 
 func _hex(c: Vector2, r: float, col: Color, ink := true) -> void:

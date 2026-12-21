@@ -21,8 +21,8 @@ const COVER := 0.72
 const BAR := 2.0
 const OPEN := 0.9
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const PAPER := Color("#fff3d6")
+const YEL := Color("#f6cf74")
+const PAPER := Color("#fbf1dc")
 
 var on_cover: Callable
 var on_done: Callable
@@ -226,7 +226,7 @@ func _build(info: Dictionary) -> void:
 	# ── başlık: kırmızı patlama + sarı GÖREV ──
 	_title = Node2D.new()
 	_title.position = Vector2(W.x * 0.5, W.y * 0.6 if _art else _panel_r.end.y + 66)
-	_title.draw.connect(func(): ScrCeremony._star(_title, Vector2.ZERO, 150, 112, 13, Color("#e8322c"), 5.0, 0.0, 0.42))
+	_title.draw.connect(func(): ScrCeremony._star(_title, Vector2.ZERO, 150, 112, 13, Color("#cf2436"), 5.0, 0.0, 0.42))
 	_root.add_child(_title)
 	var tt := UIText.new()
 	tt.style(false, 1000, 62, 2.0, YEL, UIK.ink_stroke(4.0, 5.0))
@@ -378,7 +378,7 @@ func _draw_bar() -> void:
 		while x < fr.end.x:
 			var q := PackedVector2Array([Vector2(x, fr.end.y), Vector2(x + 10, fr.end.y), Vector2(x + 20, fr.position.y), Vector2(x + 10, fr.position.y)])
 			for c in Geometry2D.intersect_polygons(q, box):
-				if c.size() >= 3: B.poly(c, Color("#ffb020"))
+				if c.size() >= 3: B.poly(c, Color("#f0b23c"))
 			x += 22.0
 		B.flush(_bar)
 		_bar.draw_line(fr.position + Vector2(8, 4), Vector2(fr.end.x - 6, fr.position.y + 4), Color(1, 1, 1, 0.5), 2.5)

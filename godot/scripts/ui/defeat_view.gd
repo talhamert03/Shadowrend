@@ -5,11 +5,11 @@ extends VictoryView
 ## dalga ilerleme çubuğu (ne kadar yaklaştın), tek satır istatistik, ödül paneli (altın +
 ## ustalık), "sıradaki" ipucu kartı ve düğmeler: reklamla diril · yeniden dene · ana menü.
 
-const RED := Color("#e8322c")
+const RED := Color("#cf2436")
 const RED_DK := Color("#5a0f14")
 const RED_HI := Color("#ff8a6a")
-const REV := Color("#7a4cff")
-const REV_DK := Color("#2c1870")
+const REV := Color("#f0b23c")
+const REV_DK := Color("#7a4a12")
 
 var waveNow := 1
 var waveMax := 1
@@ -294,19 +294,10 @@ func _draw() -> void:
 		if _press == i: bs = 0.94
 		r = Rect2(r.get_center() - r.size * bs * 0.5, r.size * bs)
 		if B.primary:
-			var top: Color = REV if B.kind == "rev" else Color("#e0483a")
-			var dk: Color = REV_DK if B.kind == "rev" else Color("#6a1612")
-			_rrect(Rect2(r.position + Vector2(0, 5), r.size), 14, Color(0, 0, 0, 0.5 * ba))
-			_rrect(Rect2(r.position + Vector2(0, 3), r.size), 14, Color(dk, ba))
-			_rrect(r, 14, Color(dk, ba))
-			var inner := r.grow(-2.0)
-			_rrect(inner, 12, Color(top, ba))
-			_rrect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.48)), 12, Color(1, 1, 1, 0.16 * ba))
-			var sw := fmod(t - 2.0 - i * 0.4, 2.8)
-			if sw > 0.0 and sw < 0.6 and B.kind == "rev":
-				var sx := inner.position.x + inner.size.x * (sw / 0.6)
-				draw_polygon(PackedVector2Array([Vector2(sx - 30, inner.position.y + 2), Vector2(sx - 10, inner.position.y + 2), Vector2(sx - 30, inner.end.y - 2), Vector2(sx - 50, inner.end.y - 2)]),
-					PackedColorArray([Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba)]))
+			if B.kind == "rev":
+				ComicSkin.nine(self, "glow", r.grow(2.0), 1.1, Color(GOLD, (0.3 + 0.25 * sin(t * 4.4)) * ba))
+			ComicSkin.button(self, r, Color(ComicSkin.GOLD if B.kind == "rev" else ComicSkin.CRIMSON, ba), 15.0)
+			ComicSkin.sweep(self, r, t + i * 0.4, 2.8, 0.24 * ba)
 			var lx := r.get_center().x
 			if B.kind == "rev":
 				# oynat ikonu
@@ -322,11 +313,10 @@ func _draw() -> void:
 				var lsz2 := _fit(String(B.label), fb, 19, r.size.x - 30)
 				_text_o(String(B.label), Vector2(lx, r.get_center().y + lsz2 * 0.36), lsz2, ba, fb)
 		else:
-			_rrect(Rect2(r.position + Vector2(0, 3), r.size), 12, Color(0, 0, 0, 0.4 * ba))
-			_rrect_b(r, 12, Color("#221c2a", ba), Color(EDGE.lightened(0.2), ba))
-			var fk5 := UIK.font(false, 700, 2.0)
-			var lsz3 := _fit(String(B.label), fk5, 13, r.size.x - 20)
-			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz3 * 0.36), lsz3, Color(TXT, 0.9 * ba), fk5)
+			ComicSkin.button(self, r, Color(ComicSkin.STEEL, ba), 14.0)
+			var fk5 := fb
+			var lsz3 := _fit(String(B.label), fk5, 17, r.size.x - 20)
+			_text_o(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz3 * 0.33 - 1.0), lsz3, ba, fk5)
 
 ## beyaz, koyu kontürlü düğme yazısı (Clash düğme dili)
 func _text_o(txt: String, pos: Vector2, size: int, a: float, f: Font) -> void:

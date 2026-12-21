@@ -7,14 +7,14 @@ extends Scr
 ## Alt sınıf: _title(), _build_content(y0) -> içerik altı, isteğe bağlı _tick(dt), _foot_h().
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const PAPER := Color("#fff3d6")
-const GREEN := Color("#4cbf5e")
-const RED := Color("#e8322c")
+const YEL := Color("#f6cf74")
+const PAPER := Color("#fbf1dc")
+const GREEN := Color("#4fa872")
+const RED := Color("#cf2436")
 const CRIM := Color("#8e1420")
-const GOLD := Color("#ffb020")
-const CARD := Color("#2a1418")
-const CARD2 := Color("#3a1a20")
+const GOLD := Color("#f0b23c")
+const CARD := Color("#2a2734")
+const CARD2 := Color("#33303f")
 const HEAD := 112.0
 
 var _W := Vector2(390, 844)
@@ -139,44 +139,27 @@ func _layout_content() -> void:
 	_scroll = clampf(_scroll, 0.0, _scroll_max)
 
 func _draw_bg() -> void:
-	var r := _SR
-	var top := Color("#3c0c14")
-	var mid := Color("#1a070b")
-	var bot := Color("#070305")
-	var m := Vector2(r.position.x, r.position.y + r.size.y * 0.45)
-	_bg.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, m.y), m]), PackedColorArray([top, top, mid, mid]))
-	_bg.draw_polygon(PackedVector2Array([m, Vector2(r.end.x, m.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([mid, mid, bot, bot]))
-	ComicSkin.halftone(_bg, Rect2(r.position.x, r.end.y - 320, r.size.x, 320), Color(0.7, 0.05, 0.08, 0.16), 12.0, 16, 3.4)
+	ComicSkin.backdrop(_bg, _SR)
 
 # ═════════════ sabit başlık ═════════════
 
 func _build_head() -> void:
 	var bar := Node2D.new()
 	bar.draw.connect(func():
-		bar.draw_rect(Rect2(_SR.position.x, _SR.position.y, _SR.size.x, HEAD - _SR.position.y), Color("#14060a"))
-		ComicSkin.halftone(bar, Rect2(_SR.position.x, 0, _SR.size.x, HEAD), Color(0.6, 0.04, 0.08, 0.28), 7.0, 8, 2.0)
-		bar.draw_rect(Rect2(_SR.position.x, HEAD - 7, _SR.size.x, 3), Color(RED, 0.9))
-		bar.draw_rect(Rect2(_SR.position.x, HEAD - 4, _SR.size.x, 5), INK))
+		ComicSkin.head_bar(bar, _SR, HEAD - 2.0))
 	_head.add_child(bar)
 	var title := _title()
 	var star := Node2D.new()
-	star.position = Vector2(132, 36)
-	star.rotation = -0.05
-	var sw := 116.0
-	star.draw.connect(func(): ScrCeremony._star(star, Vector2.ZERO, sw, 82, 12, RED, 4.0, 0.0, 0.34))
+	star.position = Vector2(_W.x * 0.5, 36)
 	_head.add_child(star)
-	var fs := 38.0 if title.length() <= 9 else (32.0 if title.length() <= 12 else 27.0)
-	var t := _txt(star, title, fs, YEL, UIK.ink_stroke(3.0, 4.0), Vector2(-130, -fs * 0.68), 260)
+	var fs := 32.0 if title.length() <= 9 else (28.0 if title.length() <= 12 else 24.0)
+	var t := _txt(star, title, fs, YEL, UIK.ink_stroke(2.2, 3.0), Vector2(-130, -fs * 0.72), 260)
 	t.align = 0.5
+	star.draw.connect(func(): ComicSkin.title_wings(star, Vector2.ZERO, t.text_width() * 0.5))
 	_anim_in[star] = 0.0
 	var x := Node2D.new()
 	x.position = Vector2(_W.x - 34, 38)
-	x.draw.connect(func():
-		x.draw_circle(Vector2(2, 3), 19, INK)
-		x.draw_circle(Vector2.ZERO, 19, INK)
-		x.draw_circle(Vector2.ZERO, 15.5, RED)
-		x.draw_line(Vector2(-6, -6), Vector2(6, 6), Color.WHITE, 4.0, true)
-		x.draw_line(Vector2(6, -6), Vector2(-6, 6), Color.WHITE, 4.0, true))
+	x.draw.connect(func(): ComicSkin.close_btn(x, Rect2(-19, -19, 38, 39)))
 	_head.add_child(x)
 	_btn(x, Rect2(-26, -26, 52, 52), func(): g.audio.play("click"); close())
 	_gold_l = _chip(Vector2(24, 76), "res://assets/fx/currency/coin.png", GOLD)
@@ -191,8 +174,7 @@ func _chip(pos: Vector2, icon: String, acc: Color) -> UIText:
 	n.position = pos
 	var w := _W.x * 0.5 - 32
 	n.draw.connect(func():
-		ComicSkin.panel(n, Rect2(0, 0, w, 26), Color("#2a0d14"), 13, 3.0, Vector2(2, 3), false)
-		n.draw_rect(Rect2(14, 3, w - 28, 2), Color(acc, 0.6)))
+		ComicSkin.nine(n, "inset", Rect2(0, 0, w, 26), 0.92))
 	_head.add_child(n)
 	var sp := Sprite2D.new()
 	sp.texture = load(icon)
@@ -281,27 +263,14 @@ func _icon(parent: Node2D, tex: Texture2D, box: float, pos := Vector2.ZERO, mod 
 	return sp
 
 ## büyük çizgi roman düğmesi (merkez konumlu): mürekkep gölge, iki tonlu dolgu, parıltı süpürmesi
-func _cta(parent: Node2D, pos: Vector2, w: float, h: float, label: String, fill: Color, top: Color, cb, on := true, fs := 26.0) -> Node2D:
+func _cta(parent: Node2D, pos: Vector2, w: float, h: float, label: String, fill: Color, _top: Color, cb, on := true, fs := 26.0) -> Node2D:
 	var bn := Node2D.new()
 	bn.position = pos
 	bn.draw.connect(func():
 		var r := Rect2(-w * 0.5, -h * 0.5, w, h)
-		var rad := h * 0.5
-		if on:
-			var k := fmod(_t, 1.4) / 1.4
-			bn.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), rad + k * 8, 3.0, Color(YEL, 0.6 * (1.0 - k))), r.grow(3 + k * 9))
-		bn.draw_style_box(ComicSkin.sb(INK, rad), Rect2(r.position + Vector2(0, 6), r.size))
-		bn.draw_style_box(ComicSkin.sb(fill if on else Color("#4a3a40"), rad), r)
-		if on: bn.draw_style_box(ComicSkin.sb(top, rad), Rect2(r.position, Vector2(r.size.x, r.size.y * 0.55)))
-		bn.draw_line(r.position + Vector2(rad, 8), Vector2(r.end.x - rad, r.position.y + 8), Color(1, 1, 1, 0.5 if on else 0.15), 3.0)
-		if on:
-			# parıltı süpürmesi
-			var sx := fmod(_t * 0.7, 1.6) / 1.6 * (w + 120) - w * 0.5 - 60
-			var pts := PackedVector2Array()
-			for q in [Vector2(sx, r.position.y + 3), Vector2(sx + 22, r.position.y + 3), Vector2(sx + 2, r.end.y - 3), Vector2(sx - 20, r.end.y - 3)]:
-				pts.append(Vector2(clampf(q.x, r.position.x + rad * 0.6, r.end.x - rad * 0.6), q.y))
-			if pts[1].x - pts[0].x > 2: bn.draw_colored_polygon(pts, Color(1, 1, 1, 0.28))
-		bn.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), rad, 4.0), r))
+		if on: ComicSkin.nine(bn, "glow", r.grow(2.0), 1.1, Color(fill, 0.25 + 0.3 * (0.5 + 0.5 * sin(_t * 3.0))))
+		ComicSkin.button(bn, r, ComicSkin.tc(fill) if on else ComicSkin.DIM, minf(15.0, h * 0.32))
+		if on: ComicSkin.sweep(bn, r, _t, 2.8))
 	parent.add_child(bn)
 	_txt(bn, label, fs, Color.WHITE if on else Color(1, 1, 1, 0.55), UIK.ink_stroke(2.2, 3.0) if on else "", Vector2(-w * 0.5, -fs * 0.66), w).align = 0.5
 	if cb is Callable:
@@ -346,7 +315,7 @@ func _burst(at: Vector2, col: Color, cnt: int) -> void:
 		var a := randf() * TAU
 		var v := randf_range(120, 380)
 		var life := randf_range(0.4, 0.8)
-		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * v + Vector2(0, -80), "life": life, "max": life, "col": [col, Color.WHITE, Color("#ff8a2a")][i % 3], "s": randf_range(2.5, 5.0)})
+		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * v + Vector2(0, -80), "life": life, "max": life, "col": [col, Color.WHITE, Color("#e0a040")][i % 3], "s": randf_range(2.5, 5.0)})
 
 ## kıvılcım + halka + damga; altın/gem ise cüzdana uçar
 func _celebrate(n: Node2D, kind: String, stamp := "ALINDI!") -> void:

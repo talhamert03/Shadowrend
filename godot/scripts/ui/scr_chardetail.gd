@@ -10,11 +10,11 @@ extends Scr
 ## Geliştirmede madalyon zıplar, kıvılcım + "SEVİYE n!" yıldızı, açılan yetenek parlar.
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const PAPER := Color("#fff3d6")
-const GREEN := Color("#4cbf5e")
-const PANEL := Color("#1e1529")
-const TILE := Color("#2a1f38")
+const YEL := Color("#f6cf74")
+const PAPER := Color("#fbf1dc")
+const GREEN := Color("#4fa872")
+const PANEL := Color("#1f1d28")
+const TILE := Color("#2a2734")
 const PW := 366.0
 
 var id := ""
@@ -145,12 +145,7 @@ func _build_panel(c: Dictionary, rar: Dictionary) -> float:
 	_txt(chip, style, 13, PAPER, "", Vector2(0, 4), 112, 0.5)
 	var xb := Node2D.new()
 	xb.position = Vector2(PW - 26, 23)
-	xb.draw.connect(func():
-		xb.draw_circle(Vector2(2, 3), 17, INK)
-		xb.draw_circle(Vector2.ZERO, 17, Color("#e8322c"))
-		xb.draw_arc(Vector2.ZERO, 17, 0, TAU, 28, INK, 3.0, true)
-		xb.draw_line(Vector2(-6, -6), Vector2(6, 6), Color.WHITE, 4.0, true)
-		xb.draw_line(Vector2(6, -6), Vector2(-6, 6), Color.WHITE, 4.0, true))
+	xb.draw.connect(func(): ComicSkin.close_btn(xb, Rect2(-17, -17, 34, 35)))
 	panel.add_child(xb)
 	_btn(xb, Rect2(-24, -24, 48, 48), func(): g.audio.play("click"); close())
 	y = band_h + 12.0
@@ -337,7 +332,7 @@ func _action(panel: Node2D, y: float, owned: bool, lvl: int) -> float:
 		var nb := Node2D.new()
 		nb.position = Vector2(14, y)
 		nb.draw.connect(func():
-			nb.draw_style_box(ComicSkin.sb(Color("#2a1f38"), 12, 3.0, INK), Rect2(0, 0, bw, 58)))
+			nb.draw_style_box(ComicSkin.sb(Color("#2a2734"), 12, 3.0, INK), Rect2(0, 0, bw, 58)))
 		panel.add_child(nb)
 		_txt(nb, "KİLİTLİ", 20, Color("#ff9a7a"), UIK.ink_stroke(1.6, 2.0), Vector2(0, 6), bw, 0.5)
 		_txt(nb, "Sandıklardan kart düşer · ilk kartla açılır", 12, PAPER, "", Vector2(0, 32), bw, 0.5)
@@ -375,7 +370,7 @@ func _action(panel: Node2D, y: float, owned: bool, lvl: int) -> float:
 		_btn(ub, Rect2(-half * 0.5, -28, half, 56), func(): _upgrade())     # düğüm merkezde (yay ölçeği)
 	var sx := 14.0 + (half + 10.0 if need != null else 0.0)
 	var swd := half if need != null else bw
-	var sb := _big_btn(panel, Vector2(sx, y), Vector2(swd, 56), Color("#ffb020") if not sel else Color("#3a2f4a"), "SEÇİLİ" if sel else "SEÇ", "")
+	var sb := _big_btn(panel, Vector2(sx, y), Vector2(swd, 56), Color("#f0b23c") if not sel else Color("#33303f"), "SEÇİLİ" if sel else "SEÇ", "")
 	_btn(sb, Rect2(-swd * 0.5, -28, swd, 56), func():
 		g.audio.play("click")
 		if not sel: g.select_char(id)
@@ -398,9 +393,7 @@ func _big_btn(parent: Node2D, pos: Vector2, sz: Vector2, col: Color, label: Stri
 		fx.position = -sz * 0.5
 		fx.draw.connect(func():
 			var k := 0.5 + 0.5 * sin(_t * 3.4)
-			var gw := 16.0 + 8.0 * k
-			fx.draw_style_box(ComicSkin.sb_raw(Color(0.35, 1.0, 0.5, 0.10 + 0.14 * k), 22), Rect2(-gw * 0.5, -gw * 0.5 + 3, sz.x + gw, sz.y + gw))
-			fx.draw_style_box(ComicSkin.sb_raw(Color(0.45, 1.0, 0.6, 0.12 + 0.16 * k), 18), Rect2(-gw * 0.25, -gw * 0.25 + 3, sz.x + gw * 0.5, sz.y + gw * 0.5)))
+			ComicSkin.nine(fx, "glow", Rect2(Vector2.ZERO, sz).grow(1.0 + 3.0 * k), 1.1, Color(1.0, 0.78, 0.36, 0.35 + 0.45 * k)))
 		pz.add_child(fx)
 		var sh := Node2D.new()      # parıltı süpürmesi + ok: yazının altında değil üstünde
 		sh.position = -sz * 0.5
@@ -419,19 +412,9 @@ func _big_btn(parent: Node2D, pos: Vector2, sz: Vector2, col: Color, label: Stri
 		pz.add_child(n)
 	var c0 := col
 	n.draw.connect(func():
-		if hot:
-			n.draw_style_box(ComicSkin.sb_raw(INK, 14), Rect2(0, 6, sz.x, sz.y))
-			n.draw_style_box(ComicSkin.sb_raw(Color("#21b04a"), 14), Rect2(0, 0, sz.x, sz.y))
-			n.draw_style_box(ComicSkin.sb_raw(Color("#3fdc68"), 13), Rect2(3, 3, sz.x - 6, sz.y - 10))
-			n.draw_style_box(ComicSkin.sb_raw(Color("#8ff5a6"), 12), Rect2(6, 4, sz.x - 12, sz.y * 0.36))
-			n.draw_style_box(ComicSkin.sb_raw(Color(0, 0, 0, 0), 14, 3.5, INK), Rect2(0, 0, sz.x, sz.y))
-			return
-		n.draw_style_box(ComicSkin.sb(INK, 14), Rect2(0, 6, sz.x, sz.y))
-		n.draw_style_box(ComicSkin.sb(c0, 14), Rect2(0, 0, sz.x, sz.y))
-		n.draw_style_box(ComicSkin.sb(c0.lightened(0.18), 12), Rect2(4, 3, sz.x - 8, sz.y * 0.45))
-		n.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 14, 3.5, INK), Rect2(0, 0, sz.x, sz.y)))
+		ComicSkin.button(n, Rect2(Vector2.ZERO, sz), ComicSkin.GOLD if hot else ComicSkin.tc(c0), 14))
 	parent.add_child(holder)
-	var dark: bool = col.get_luminance() > 0.55 and not hot
+	var dark := false
 	_txt(n, label, 22 if sub == "" else 19, INK if dark else Color.WHITE, "" if dark else UIK.ink_stroke(1.8, 2.2), Vector2(0, 6 if sub != "" else 13), sz.x, 0.5)
 	if sub != "": _txt(n, sub, 14, (Color("#fff3b0") if hot else YEL) if not dark else INK, "" if dark else UIK.ink_stroke(1.2, 1.6), Vector2(0, 31), sz.x, 0.5)
 	return holder
@@ -499,7 +482,7 @@ func _draw_fx() -> void:
 			var s := ScrLevelUp._back_ease(minf(1.0, k / 0.3))
 			var a := 1.0 - maxf(0.0, (k - 0.7) / 0.3)
 			_fx.draw_set_transform(c, -0.06, Vector2.ONE * s)
-			ScrCeremony._star(_fx, Vector2.ZERO, 92, 64, 14, Color("#e8322c", a), 4.0)
+			ScrCeremony._star(_fx, Vector2.ZERO, 92, 64, 14, Color("#cf2436", a), 4.0)
 			_fx.draw_set_transform(Vector2.ZERO)
 
 # ═════════════ dokunma (yerel düğmeler + kaydırma) ═════════════

@@ -54,18 +54,7 @@ static func font(weight: int = 700, display: bool = false) -> Font:
 	var key := ("d" if display else "h") + str(weight)
 	if _fonts.has(key): return _fonts[key]
 	var f: Font
-	if weight >= 1000: f = UIK.font(false, 1000)        # çizgi roman yazısı (Bangers)
-	elif display:
-		var base: FontFile = load(FONT_DISPLAY)
-		var fv := FontVariation.new()
-		fv.base_font = base
-		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): clampi(weight, 400, 900)}
-		f = fv
-	else:
-		var w := 400
-		for k in [400, 600, 700, 800]:
-			if weight >= k: w = k
-		f = load(FONT_HUD[w])
+	f = UIK.font(display, weight)
 	_fonts[key] = f
 	return f
 

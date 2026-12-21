@@ -8,8 +8,8 @@ extends RefCounted
 ## Bulunamayan kart: koyu, siluet çizim, "?".
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const GREEN := Color("#4cbf5e")
+const YEL := Color("#f6cf74")
+const GREEN := Color("#4fa872")
 
 static var _GLOW_SHD: Shader = null
 
@@ -100,8 +100,8 @@ static func build(parent: Node2D, sz: Vector2, info: Dictionary, tex: Texture2D)
 		bn.draw.connect(func(): _draw_pill(bn, r, bc))
 		parent.add_child(bn)
 		var fz := 16.0 if r.size.y >= 32 else 13.0
-		var tc := INK if bc == YEL else Color.WHITE
-		var tsh := "" if bc == YEL else UIK.ink_stroke(1.2, 1.4)
+		var tc := Color.WHITE
+		var tsh := UIK.ink_stroke(1.2, 1.4)
 		var tt := _txt(parent, lbl, fz, tc, 1.0, Vector2(r.position.x, r.position.y + (r.size.y - fz * 1.25) * 0.5), r.size.x, tsh)
 		# dar düğmede (yan yana iki düğme) yazı sığana kadar küçülür
 		var gd := 0
@@ -153,68 +153,40 @@ static func _txt(parent: Node2D, s: String, sz: float, col: Color, ls: float, po
 ## (kart başına ~115 çağrı, çanta ~800) ve uyumluluk çizicisinde dokunuşlarda kare düşürüyordu.
 ## Dış kenarlara 1 px saydamlaşan kuşak eklenir (kenar yumuşatma — görüntü eskisiyle aynı).
 static func _draw_body(n: Node2D, w: float, h: float, col: Color, ic: Vector2, info: Dictionary) -> void:
-	var B := TriBatch.new()
 	var rr := Rect2(0, 0, w, h)
 	var locked: bool = info.locked
 	var sel: bool = info.sel
-	var dark := col.darkened(0.5)
-	var lite := col.lightened(0.35)
-	if sel: fill_rr(B, rr.grow(5), 16, Color(YEL, 0.35))
-	fill_rr(B, Rect2(Vector2(3, 5), rr.size), 11, INK)
-	fill_rr(B, rr, 11, col)
-	var box := PackedVector2Array([Vector2(3, 3), Vector2(w - 3, 3), Vector2(w - 3, h - 3), Vector2(3, h - 3)])
-	var rc := Color(lite, 0.22 if locked else 0.5)
-	for i in 14:
-		var a := i * TAU / 14.0
-		var tri := PackedVector2Array([ic, ic + Vector2(cos(a - 0.12), sin(a - 0.12)) * w * 1.4, ic + Vector2(cos(a + 0.12), sin(a + 0.12)) * w * 1.4])
-		for q in Geometry2D.intersect_polygons(tri, box):
-			if q.size() >= 3: B.poly(q, rc)
-	# yarım ton (alt)
-	var hc := Color(dark, 0.4)
-	for yy in 7:
-		for xx in 12:
-			var p := Vector2(6 + xx * 9.0 + (4.5 if yy % 2 else 0.0), 96 + yy * 9.0)
-			if p.x < w - 5 and p.y < h - 5: B.circle(p, 0.6 + yy * 0.32, hc, 6 if yy < 3 else 8)
-	# madalyon
-	var mr := 36.0
-	disc(B, ic + Vector2(3, 4), mr, INK)
-	disc(B, ic, mr, INK)
-	# koyu, nadirlik renginde madalyon: boyalı ekipman görseli beyaz zemin üstünde solmasın
-	if locked:
-		disc(B, ic, mr - 4, Color("#3c3646"))
-	else:
-		# kenardan merkeze aydınlanan koyu zemin: görsel öne çıkar, renkleri net okunur
-		var mbase := Color("#120d18")
-		disc(B, ic, mr - 4, mbase.lerp(col, 0.14))
-		disc(B, ic + Vector2(0, -2), mr - 10, mbase.lerp(col, 0.22))
-		disc(B, ic + Vector2(0, -3), mr - 17, mbase.lerp(col, 0.3))
-		disc(B, ic + Vector2(0, -4), mr - 24, Color(mbase.lerp(col, 0.4), 0.7))
-		arc(B, ic, mr - 4, PI * 1.12, PI * 1.88, 2.5, Color(col.lightened(0.3), 0.55))
+	# gövde: nadirlik renginden koyuya inen parlak yüzey; eşyanın ardında yumuşak ışık
+	if sel: ComicSkin.nine(n, "glow", rr.grow(2), 1.0, Color(ComicSkin.GOLD, 0.8))
+	ComicSkin.nine(n, "panel", rr, 0.9, Color("#1f1d28").lerp(col, 0.0 if locked else 0.42))
+	ComicSkin.soft(n, ic, Vector2(w * 0.52, 50), Color(col.lightened(0.2), 0.12 if locked else 0.55))
+	ComicSkin.nine(n, "panel_gloss", rr, 0.9)
+	var B := TriBatch.new()
 	# ad şeridi
-	B.poly(PackedVector2Array([Vector2(2, 99), Vector2(w - 2, 96), Vector2(w - 2, 118), Vector2(2, 120)]), Color(INK, 0.85))
+	B.rect(Rect2(2, 97, w - 4, 22), Color(0.04, 0.03, 0.06, 0.62))
 	# nadirlik elmasları
 	var rk: int = info.rk
 	for j in 5:
 		var q := Vector2(w * 0.5 + (j - 2) * 11.0, 128)
-		B.poly(PackedVector2Array([q + Vector2(0, -5.5), q + Vector2(5.5, 0), q + Vector2(0, 5.5), q + Vector2(-5.5, 0)]), INK)
+		B.poly(PackedVector2Array([q + Vector2(0, -5), q + Vector2(5, 0), q + Vector2(0, 5), q + Vector2(-5, 0)]), INK)
 		var on := j < rk
-		B.poly(PackedVector2Array([q + Vector2(0, -3), q + Vector2(3, 0), q + Vector2(0, 3), q + Vector2(-3, 0)]), (Color.WHITE if on else Color("#3a3444")) if not locked else Color("#5a5060"))
+		B.poly(PackedVector2Array([q + Vector2(0, -3), q + Vector2(3, 0), q + Vector2(0, 3), q + Vector2(-3, 0)]), (col.lightened(0.45) if on else Color("#3a3642")) if not locked else Color("#4a4652"))
+	B.flush(n)
 	# ilerleme çubuğu
 	if not locked:
-		var br := Rect2(7, h - 21, w - 14, 15)
-		fill_rr(B, br, 7, INK)
-		fill_rr(B, br.grow(-2), 5, Color("#241d2c"), false)
 		var need = info.need
-		var k := 1.0 if need == null else clampf(float(info.cards) / maxf(1.0, float(need)), 0.0, 1.0)
-		if k > 0.02:
-			var fc := YEL if need == null or k >= 1.0 else GREEN
-			fill_rr(B, Rect2(br.position + Vector2(2, 2), Vector2(maxf(10.0, (br.size.x - 4) * k), br.size.y - 4)), 5, fc)
-			B.rect(Rect2(br.position + Vector2(6, 3.5), Vector2(maxf(2.0, (br.size.x - 4) * k - 8), 2)), Color(1, 1, 1, 0.45))
-	# dış kontur
-	ring_rr(B, rr, 11, 4, YEL if sel else INK)
-	if sel: ring_rr(B, rr.grow(2), 14, 2, INK)
-	if info.on and not sel: ring_rr(B, rr.grow(-4), 9, 2, GREEN.lightened(0.2))
-	B.flush(n)
+		bar(n, Rect2(7, h - 21, w - 14, 15), 1.0 if need == null else clampf(float(info.cards) / maxf(1.0, float(need)), 0.0, 1.0))
+	if sel: ComicSkin.nine(n, "rim", rr, 0.95)
+	elif info.on: ComicSkin.nine(n, "rim_thin", rr, 0.95)
+
+## ortak ilerleme çubuğu: oyuk yuva + parlak dolgu (dolunca altın, dolarken kızıl)
+static func bar(n: CanvasItem, br: Rect2, k: float, col = null) -> void:
+	ComicSkin.nine(n, "inset", br, br.size.y * 0.5 / 14.0)
+	if k <= 0.02: return
+	var fc: Color = col if col != null else (ComicSkin.GOLD if k >= 1.0 else ComicSkin.CRIMSON.lightened(0.08))
+	var fr := Rect2(br.position + Vector2(2, 2), Vector2(maxf(br.size.y - 4.0, (br.size.x - 4) * k), br.size.y - 4))
+	ComicSkin.nine(n, "panel", fr, fr.size.y * 0.5 / 14.0, fc)
+	n.draw_line(fr.position + Vector2(5, 2.6), Vector2(fr.end.x - 5, fr.position.y + 2.6), Color(1, 1, 1, 0.5), 1.4, true)
 
 # ── TriBatch şekil yardımcıları (kenar yumuşatma kuşaklı) ──
 
@@ -295,14 +267,4 @@ static func _draw_badge(n: Node2D, kind: String) -> void:
 
 static func _draw_pill(n: Node2D, r: Rect2, c: Color) -> void:
 	var rad := int(r.size.y * 0.5)
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = INK
-	sh.set_corner_radius_all(rad)
-	n.draw_style_box(sh, Rect2(r.position + Vector2(2, 3), r.size))
-	var b := StyleBoxFlat.new()
-	b.bg_color = c
-	b.set_corner_radius_all(rad)
-	b.set_border_width_all(3)
-	b.border_color = INK
-	n.draw_style_box(b, r)
-	n.draw_line(r.position + Vector2(rad, 6), Vector2(r.end.x - rad, r.position.y + 6), Color(1, 1, 1, 0.45), 2.5)
+	ComicSkin.button(n, r, ComicSkin.tc(c), minf(12.0, rad))

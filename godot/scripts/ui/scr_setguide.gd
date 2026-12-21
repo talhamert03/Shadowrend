@@ -77,7 +77,7 @@ func _page(y: float, rar: int, sid: int, have: int, idx: int) -> float:
 		if act:
 			var kk := 0.5 + 0.5 * sin(_t * 2.6 + idx)
 			for k in 3: pg.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 16 + k * 3, 2.0, Color(col, (0.30 - k * 0.09) * (0.6 + 0.4 * kk))), r.grow(2.0 + k * 3.0))
-		pg.draw_style_box(ComicSkin.sb(Color("#15101a"), 14, 1.5, Color(col, 0.75 if act else 0.35)), r)
+		pg.draw_style_box(ComicSkin.sb(Color("#1f1d28"), 14, 1.5, Color(col, 0.75 if act else 0.35)), r)
 		# üstten set renginde yumuşak ışık
 		pg.draw_polygon(PackedVector2Array([Vector2(2, 2), Vector2(w - 2, 2), Vector2(w - 2, 70), Vector2(2, 70)]),
 			PackedColorArray([Color(col, 0.16), Color(col, 0.05), Color(col, 0.0), Color(col, 0.0)]))
@@ -98,7 +98,7 @@ func _page(y: float, rar: int, sid: int, have: int, idx: int) -> float:
 		for m in [2, 4]:
 			var mx: float = bx + bw * (m / 4.0) - (4.0 if m == 4 else 0.0)
 			var hit: bool = have >= m
-			pg.draw_circle(Vector2(mx, by + 4), 7.0, Color("#15101a"))
+			pg.draw_circle(Vector2(mx, by + 4), 7.0, Color("#1f1d28"))
 			pg.draw_circle(Vector2(mx, by + 4), 5.5, col if hit else Color(1, 1, 1, 0.18))
 			if hit: pg.draw_circle(Vector2(mx - 1.5, by + 2.5), 1.8, Color(1, 1, 1, 0.8)))
 	_content.add_child(pg)

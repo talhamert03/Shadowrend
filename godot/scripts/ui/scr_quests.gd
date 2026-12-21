@@ -10,10 +10,10 @@ extends Scr
 ## Her dokunuşta yaylı basış + çizgi roman "pop" (TapFx).
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const PAPER := Color("#fff3d6")
-const GREEN := Color("#4cbf5e")
-const RED := Color("#e8322c")
+const YEL := Color("#f6cf74")
+const PAPER := Color("#fbf1dc")
+const GREEN := Color("#4fa872")
+const RED := Color("#cf2436")
 const HEAD := 112.0
 
 var _W := Vector2(390, 844)
@@ -109,43 +109,30 @@ func _build() -> void:
 	add_child(_fx)
 
 func _draw_bg() -> void:
-	var r := _SR
-	var top := Color("#3a1a52")
-	var bot := Color("#120820")
-	_bg.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
-	ComicSkin.halftone(_bg, Rect2(r.position.x, r.end.y - 300, r.size.x, 300), Color(0, 0, 0, 0.28), 12.0, 16, 3.4)
+	ComicSkin.backdrop(_bg, _SR)
 
 # ═════════════ başlık (sabit) ═════════════
 
 func _build_head() -> void:
 	var bar := Node2D.new()
 	bar.draw.connect(func():
-		bar.draw_rect(Rect2(_SR.position.x, _SR.position.y, _SR.size.x, HEAD - _SR.position.y), ComicSkin.NIGHT)
-		ComicSkin.halftone(bar, Rect2(_SR.position.x, 0, _SR.size.x, HEAD), Color(0, 0, 0, 0.25), 7.0, 8, 2.0)
-		bar.draw_rect(Rect2(_SR.position.x, HEAD - 6, _SR.size.x, 3), Color(YEL, 0.85))
-		bar.draw_rect(Rect2(_SR.position.x, HEAD - 3, _SR.size.x, 4), INK))
+		ComicSkin.head_bar(bar, _SR, HEAD - 2.0))
 	_head.add_child(bar)
 	var star := Node2D.new()
-	star.position = Vector2(118, 40)
-	star.rotation = -0.05
-	star.draw.connect(func(): ScrCeremony._star(star, Vector2.ZERO, 104, 76, 12, RED, 4.0, 0.0, 0.42))
+	star.position = Vector2(_W.x * 0.5, 38)
 	_head.add_child(star)
-	var t := _txt(star, "GÖREVLER", 40, YEL, UIK.ink_stroke(3.0, 4.0), Vector2(-120, -26), 240)
+	var t := _txt(star, "GÖREVLER", 32, YEL, UIK.ink_stroke(2.2, 3.0), Vector2(-120, -24), 240)
 	t.align = 0.5
+	star.draw.connect(func(): ComicSkin.title_wings(star, Vector2.ZERO, t.text_width() * 0.5))
 	_anim_in[star] = 0.0
 	# kapat
 	var x := Node2D.new()
 	x.position = Vector2(_W.x - 34, 38)
-	x.draw.connect(func():
-		x.draw_circle(Vector2(2, 3), 19, INK)
-		x.draw_circle(Vector2.ZERO, 19, INK)
-		x.draw_circle(Vector2.ZERO, 15.5, RED)
-		x.draw_line(Vector2(-6, -6), Vector2(6, 6), Color.WHITE, 4.0, true)
-		x.draw_line(Vector2(6, -6), Vector2(-6, 6), Color.WHITE, 4.0, true))
+	x.draw.connect(func(): ComicSkin.close_btn(x, Rect2(-19, -19, 38, 39)))
 	_head.add_child(x)
 	_btn(x, Rect2(-24, -24, 48, 48), func(): g.audio.play("click"); close())
 	# cüzdan
-	_gold_l = _chip(Vector2(24, 76), "res://assets/fx/currency/coin.png", Color("#ffb020"))
+	_gold_l = _chip(Vector2(24, 76), "res://assets/fx/currency/coin.png", Color("#f0b23c"))
 	_gem_l = _chip(Vector2(_W.x * 0.5 + 8, 76), "res://assets/fx/currency/gem.png", Color("#a85cff"))
 	_gold_ic = Vector2(24 + 14, 76 + 13)
 	_gem_ic = Vector2(_W.x * 0.5 + 8 + 14, 76 + 13)
@@ -157,8 +144,7 @@ func _chip(pos: Vector2, icon: String, acc: Color) -> UIText:
 	n.position = pos
 	var w := _W.x * 0.5 - 32
 	n.draw.connect(func():
-		ComicSkin.panel(n, Rect2(0, 0, w, 26), Color("#2a1838"), 13, 3.0, Vector2(2, 3), false)
-		n.draw_rect(Rect2(14, 3, w - 28, 2), Color(acc, 0.6)))
+		ComicSkin.nine(n, "inset", Rect2(0, 0, w, 26), 0.92))
 	_head.add_child(n)
 	var sp := Sprite2D.new()
 	sp.texture = load(icon)
@@ -186,12 +172,11 @@ func _build_content() -> void:
 func _ribbon(y: float, title: String, info: String, delay: float) -> void:
 	var b := Node2D.new()
 	b.position = Vector2(16, y)
-	b.rotation = -0.03
 	var l := _txt(b, title, 22, YEL, "", Vector2(12, 1), 300)
 	var w := l.text_width() + 26
 	b.draw.connect(func():
-		b.draw_rect(Rect2(4, 5, w, 32), Color(0, 0, 0, 0.45))
-		b.draw_rect(Rect2(0, 0, w, 32), INK))
+		b.draw_rect(Rect2(0, 5, 4, 22), ComicSkin.GOLD)
+		b.draw_polyline_colors(PackedVector2Array([Vector2(0, 33), Vector2(w + 90, 33)]), PackedColorArray([Color(ComicSkin.GOLD, 0.6), Color(ComicSkin.GOLD, 0.0)]), 1.4, true))
 	_content.add_child(b)
 	_anim_in[b] = delay
 	if info != "":
@@ -238,14 +223,9 @@ func _sec_daily(d: Dailies, y: float) -> float:
 	var on := not took
 	bn.draw.connect(func():
 		var r := Rect2(-bw * 0.5, -26, bw, 52)
-		if on:
-			var k := fmod(_t, 1.4) / 1.4
-			bn.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 26 + k * 8, 3.0, Color(YEL, 0.6 * (1.0 - k))), r.grow(3 + k * 9))
-		bn.draw_style_box(ComicSkin.sb(INK, 26), Rect2(r.position + Vector2(0, 6), r.size))
-		bn.draw_style_box(ComicSkin.sb(Color("#ff8a2a") if on else Color("#4a4258"), 26), r)
-		if on: bn.draw_style_box(ComicSkin.sb(Color("#ffc21a"), 26), Rect2(r.position, Vector2(r.size.x, r.size.y * 0.55)))
-		bn.draw_line(r.position + Vector2(26, 8), Vector2(r.end.x - 26, r.position.y + 8), Color(1, 1, 1, 0.5 if on else 0.15), 3.0)
-		bn.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 26, 4.0), r))
+		if on: ComicSkin.nine(bn, "glow", r.grow(2.0), 1.1, Color(ComicSkin.GOLD, 0.25 + 0.3 * (0.5 + 0.5 * sin(_t * 3.0))))
+		ComicSkin.button(bn, r, ComicSkin.GOLD if on else ComicSkin.DIM, 15.0)
+		if on: ComicSkin.sweep(bn, r, _t, 2.8))
 	_content.add_child(bn)
 	_txt(bn, "ÖDÜLÜ AL!" if on else "YARIN GÖRÜŞÜRÜZ", 26, Color.WHITE if on else Color(1, 1, 1, 0.6), UIK.ink_stroke(2.2, 3.0) if on else "", Vector2(-bw * 0.5, -17), bw).align = 0.5
 	_anim_in[bn] = 0.45
@@ -257,7 +237,7 @@ func _sec_daily(d: Dailies, y: float) -> float:
 ## tek gün kartı (merkez 0,0)
 func _day_card(day: int, rw: Dictionary, st: String, sz: Vector2) -> Node2D:
 	var n := Node2D.new()
-	var fill := Color("#3a2c4a")
+	var fill := Color("#33303f")
 	if st == "open": fill = YEL
 	elif st == "taken": fill = Color("#2f7a4a")
 	var r := Rect2(-sz * 0.5, sz)
@@ -329,7 +309,7 @@ func _sec_track(d: Dailies, y: float) -> float:
 	var w := _W.x - 32
 	pn.draw.connect(func():
 		var r := Rect2(0, 0, w, h)
-		ComicSkin.panel(pn, r, Color("#2a1838"), 14, 4.0, Vector2(3, 6))
+		ComicSkin.panel(pn, r, Color("#2a2734"), 14, 4.0, Vector2(3, 6))
 		ComicSkin.halftone(pn, r.grow(-5), Color(0, 0, 0, 0.22), 8.0, 5, 2.2)
 		# çubuk
 		var br := Rect2(18, 92, w - 36, 22)
@@ -402,7 +382,7 @@ func _sec_quests(d: Dailies, y: float) -> float:
 		var st := "taken" if r.taken else ("ready" if r.ok else "prog")
 		var n := Node2D.new()
 		n.position = Vector2(16 + w * 0.5, y + h * 0.5)
-		var fill := Color("#2f7a4a") if st == "ready" else Color("#2a1838")
+		var fill := Color("#2f7a4a") if st == "ready" else Color("#2a2734")
 		var p: float = r.p
 		n.draw.connect(func():
 			var rr := Rect2(-w * 0.5, -h * 0.5, w, h)
@@ -436,7 +416,7 @@ func _sec_quests(d: Dailies, y: float) -> float:
 			if st == "ready":
 				ComicSkin.panel(b, Rect2(-28, -20, 56, 40), YEL, 12, 3.5, Vector2(2, 4))
 			elif st == "prog":
-				ComicSkin.panel(b, Rect2(-28, -15, 56, 30), Color("#3a2c4a"), 10, 3.0, Vector2(2, 3), false))
+				ComicSkin.panel(b, Rect2(-28, -15, 56, 30), Color("#33303f"), 10, 3.0, Vector2(2, 3), false))
 		n.add_child(b)
 		if st == "ready":
 			_txt(b, "AL!", 22, INK, "", Vector2(-28, -14), 56).align = 0.5
@@ -555,7 +535,7 @@ func _burst(at: Vector2, col: Color, cnt: int) -> void:
 		var a := randf() * TAU
 		var v := randf_range(120, 380)
 		var life := randf_range(0.4, 0.8)
-		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * v + Vector2(0, -80), "life": life, "max": life, "col": [col, Color.WHITE, Color("#ff8a2a")][i % 3], "s": randf_range(2.5, 5.0)})
+		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * v + Vector2(0, -80), "life": life, "max": life, "col": [col, Color.WHITE, Color("#e0a040")][i % 3], "s": randf_range(2.5, 5.0)})
 
 func _draw_fx() -> void:
 	for p in _parts:

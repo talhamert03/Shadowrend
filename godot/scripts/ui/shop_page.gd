@@ -363,7 +363,7 @@ func _restyle_vcard(V: Lyr, t: String) -> void:
 		fr.draw_style_box(ComicSkin.sb(ink, 14), R.grow(1.5))
 		fr.draw_style_box(ComicSkin.sb(Color(gc, 1.0).darkened(0.25), 13), R)
 		var I := R.grow(-1.6)
-		fr.draw_style_box(ComicSkin.sb(Color("#15101a"), 12), I)
+		fr.draw_style_box(ComicSkin.sb(Color("#1f1d28"), 12), I)
 		fr.draw_style_box(ComicSkin.sb(Color("#1e1626"), 12), Rect2(I.position, Vector2(I.size.x, I.size.y * 0.34)))
 		# sandığın altında yumuşak gölge
 		var gy: float = (50.0 + H - 74.0) * 0.5 + minf(W * 1.02, (H - 124.0) * 0.98) * 0.33
@@ -749,7 +749,7 @@ func _x2_overlay(P: Lyr, p: Dictionary) -> void:
 	P.nodes[0].node.add_child(tag)
 	tag.draw.connect(func():
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#e8322c")
+		sb.bg_color = Color("#cf2436")
 		sb.set_corner_radius_all(7)
 		sb.set_border_width_all(2)
 		sb.border_color = Color("#120a0e")

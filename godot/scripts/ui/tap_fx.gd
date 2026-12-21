@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Tüm arayüzün üstünde tek katman; sahne ağacına ilk kullanımda kendini ekler.
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
+const YEL := Color("#f6cf74")
 const LIFE := 0.38
 
 static var _inst: TapFx

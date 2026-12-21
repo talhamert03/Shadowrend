@@ -116,7 +116,7 @@ func _dot(bn) -> void:
 		bd.draw_set_transform(Vector2(0, -2.5 * absf(sin(tt * 4.5))), 0.0, Vector2(k, k))
 		bd.draw_circle(Vector2(0, 0), 13, Color(1, 0.82, 0.2, 0.18 + 0.12 * sin(tt * 4.5)))
 		bd.draw_circle(Vector2(1, 2), 8, Color(0, 0, 0, 0.5))
-		bd.draw_circle(Vector2.ZERO, 8, Color("#ffd23a"))
+		bd.draw_circle(Vector2.ZERO, 8, Color("#f6cf74"))
 		bd.draw_arc(Vector2.ZERO, 8, 0, TAU, 24, Color("#3a2200"), 1.6, true)
 		bd.draw_circle(Vector2(-2.5, -2.5), 2.2, Color(1, 1, 1, 0.8)))
 	host.add_child(bd)

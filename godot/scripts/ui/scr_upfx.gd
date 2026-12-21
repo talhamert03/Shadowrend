@@ -12,7 +12,7 @@ extends Scr
 ## Tüm şekiller kare başına iki TriBatch ağında (bg/fg) — mobilde tek çizim çağrısı başına.
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
+const YEL := Color("#f6cf74")
 const GREEN := Color("#5ee07a")
 const T_CHARGE := 0.25
 const T_BURST := 1.05

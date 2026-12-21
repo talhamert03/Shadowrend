@@ -106,7 +106,7 @@ func _build() -> void:
 			var lv: int = it[1]
 			ic.draw.connect(func():
 				ic.draw_circle(Vector2.ZERO, 21, INK)
-				ic.draw_circle(Vector2.ZERO, 18.5, Color("#2f2448"))
+				ic.draw_circle(Vector2.ZERO, 18.5, Color("#2a2734"))
 				ic.draw_arc(Vector2.ZERO, 18.5, 0, TAU, 32, Color(col, 0.7), 2.0, true)
 				var n := mini(lv, 5)
 				for k in n:
@@ -122,9 +122,9 @@ func _build() -> void:
 			_panel.add_child(ic)
 		y += 56.0
 	if rows: y += 10.0
-	_mk_btn("DEVAM ET", Color("#ffc53a"), Color("#3a2200"), y, pw, func(): g.audio.play("click"); g.resume_game())
-	_mk_btn("AYARLAR", Color("#5b6c8e"), Color.WHITE, y + 58.0, pw, func(): g.audio.play("click"); g.ui.show_settings())
-	_mk_btn("ANA MENÜ", Color("#8e3a3a"), Color.WHITE, y + 116.0, pw, func(): g.audio.play("click"); g.quit_to_menu())
+	_mk_btn("DEVAM ET", ComicSkin.GOLD, Color.WHITE, y, pw, func(): g.audio.play("click"); g.resume_game())
+	_mk_btn("AYARLAR", ComicSkin.STEEL, Color.WHITE, y + 58.0, pw, func(): g.audio.play("click"); g.ui.show_settings())
+	_mk_btn("ANA MENÜ", ComicSkin.CRIMSON, Color.WHITE, y + 116.0, pw, func(): g.audio.play("click"); g.quit_to_menu())
 
 func _mk_btn(label: String, bg: Color, fg: Color, y: float, pw: float, cb: Callable) -> void:
 	var bw := pw - 48.0
@@ -132,9 +132,7 @@ func _mk_btn(label: String, bg: Color, fg: Color, y: float, pw: float, cb: Calla
 	b.position = Vector2(0, y + 23)
 	var R := Rect2(-bw * 0.5, -23, bw, 46)
 	b.draw.connect(func():
-		b.draw_style_box(ComicSkin.sb(INK, 14), Rect2(R.position + Vector2(0, 4), R.size))
-		b.draw_style_box(ComicSkin.sb(bg, 14, 3.0, INK), R)
-		b.draw_style_box(ComicSkin.sb(Color(1, 1, 1, 0.16), 10), Rect2(R.position + Vector2(6, 5), Vector2(R.size.x - 12, 14))))
+		ComicSkin.button(b, R, bg, 14))
 	var tx := UIText.new()
 	tx.style(false, 1000, 19, 1.5, fg, UIK.ink_stroke(1.4, 2.0) if fg == Color.WHITE else "")
 	tx.align = 0.5; tx.nowrap = true; tx.wrap_w = bw; tx.size = Vector2(bw, 26)

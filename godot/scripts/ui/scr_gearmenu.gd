@@ -80,6 +80,7 @@ func _paint() -> void:
 	var e := 1.0 - pow(1.0 - k, 3.0)
 	var R := Rect2(Vector2(x, y), Vector2(W, h))
 	cv.draw_set_transform(R.get_center(), 0.0, Vector2.ONE * (0.86 + 0.14 * e))
+	ComicSkin.xf = Transform2D(0.0, Vector2.ONE * (0.86 + 0.14 * e), 0.0, R.get_center())
 	R.position -= R.get_center()
 	var it = g.gear_by_id(id)
 	var rc := Color(String(RAR.get(int(it.rarity) if it else 1, "#aeb6c4")))
@@ -90,13 +91,10 @@ func _paint() -> void:
 	cv.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.6), 16), Rect2(R.position + Vector2(0, 7), R.size))
 	cv.draw_colored_polygon(PackedVector2Array([tri[0] + Vector2(-4.0 * side, -4), tri[1] + Vector2(-6.0 * side, 0), tri[2] + Vector2(-4.0 * side, 4)]), GOLD.darkened(0.25))
 	# gövde: mürekkep → altın çerçeve → koyu mor zemin (üstten alta kararır)
-	cv.draw_style_box(ComicSkin.sb(INK, 16), R.grow(3.0))
-	cv.draw_style_box(ComicSkin.sb(GOLD.darkened(0.25), 15), R.grow(1.0))
-	cv.draw_style_box(ComicSkin.sb(GOLD.lightened(0.15), 14), Rect2(R.position, Vector2(R.size.x, R.size.y * 0.5)))
+	ComicSkin.nine(cv, "panel", R.grow(1.0), 1.1, ComicSkin.COAL)
+	ComicSkin.nine(cv, "rim_thin", R.grow(1.0), 1.1)
 	var inner := R.grow(-2.5)
-	cv.draw_style_box(ComicSkin.sb(Color("#120b17"), 12), inner)
-	cv.draw_style_box(ComicSkin.sb(Color("#22152c"), 12), Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.45)))
-	cv.draw_colored_polygon(tri, Color("#22152c"))
+	cv.draw_colored_polygon(tri, ComicSkin.COAL)
 	# köşe elmasları
 	for cpt in [inner.position + Vector2(9, 9), Vector2(inner.end.x - 9, inner.position.y + 9), inner.end - Vector2(9, 9), Vector2(inner.position.x + 9, inner.end.y - 9)]:
 		cv.draw_colored_polygon(PackedVector2Array([cpt + Vector2(0, -4), cpt + Vector2(4, 0), cpt + Vector2(0, 4), cpt + Vector2(-4, 0)]), GOLD)
@@ -117,6 +115,7 @@ func _paint() -> void:
 		_btn(br, a, 1.0 - pow(1.0 - bk, 3.0))
 		var cb: Callable = a.cb
 		_hits.append({"r": Rect2(br.position + Vector2(x, y) + Vector2(W, h) * 0.5, br.size), "cb": cb})
+	ComicSkin.xf = Transform2D.IDENTITY
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## oval (hap) düğme: yumuşak gölge, koyu kenar, iki tonlu dolgu, üstte cam parlaması, solda simge madalyonu
@@ -127,16 +126,7 @@ func _btn(r: Rect2, a: Dictionary, vis := 1.0) -> void:
 	var off := Vector2((1.0 - vis) * 26.0, 0)
 	var al := vis
 	var rr := Rect2(r.position + off, r.size)
-	var rad := int(rr.size.y * 0.5)
-	cv.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.45 * al), rad), Rect2(rr.position + Vector2(0, 4), rr.size))
-	cv.draw_style_box(ComicSkin.sb(Color(INK, al), rad + 2), rr.grow(2.0))
-	cv.draw_style_box(ComicSkin.sb(Color(c.darkened(0.42), al), rad), rr)
-	cv.draw_style_box(ComicSkin.sb(Color(c.darkened(0.08), al), rad), Rect2(rr.position, rr.size - Vector2(0, 4)))
-	cv.draw_style_box(ComicSkin.sb(Color(c.lightened(0.14), al), rad), Rect2(rr.position + Vector2(2, 2), Vector2(rr.size.x - 4, rr.size.y * 0.52)))
-	# cam parlaması: üstte ince açık şerit
-	cv.draw_style_box(ComicSkin.sb(Color(1, 1, 1, 0.22 * al), int(rr.size.y * 0.2)), Rect2(rr.position + Vector2(rad * 0.7, 4), Vector2(rr.size.x - rad * 1.4, rr.size.y * 0.2)))
-	# ince açık kenar çizgisi (profesyonel bitiş)
-	cv.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), rad, 1.2, Color(1, 1, 1, 0.16 * al)), rr.grow(-1.0))
+	ComicSkin.button(cv, rr, Color(ComicSkin.tc(c), al), 13.0)
 	# simge madalyonu
 	var mc := Vector2(r.position.x + sk + 20.0, r.get_center().y) + off
 	cv.draw_circle(mc, 16.0, Color(INK, al))
@@ -144,7 +134,7 @@ func _btn(r: Rect2, a: Dictionary, vis := 1.0) -> void:
 	cv.draw_arc(mc, 13.6, 0, TAU, 28, Color(GOLD, al), 1.6)
 	_glyph(mc, String(a.l), Color(c.lightened(0.45), al))
 	var f := UIK.font(false, 1000)
-	var tc := Color(INK, al) if a.get("dark", false) else Color(1, 1, 1, al)
+	var tc := Color(1, 1, 1, al)
 	var lbl: String = I18n.tx(a.l)
 	var tx := r.position.x + sk + 44.0 + off.x
 	var by := r.get_center().y + 8

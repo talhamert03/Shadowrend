@@ -93,7 +93,7 @@ func open() -> void:
 			var tt := (Time.get_ticks_msec() - t0) / 1000.0
 			var R := Rect2(Vector2.ZERO, IR)
 			hd.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.5), 16), Rect2(R.position + Vector2(0, 5), R.size))
-			hd.draw_style_box(ComicSkin.sb(Color("#1d1016"), 16, 2.0, Color("#e9c98a")), R)
+			hd.draw_style_box(ComicSkin.sb(Color("#1f1d28"), 16, 2.0, Color("#e9c98a")), R)
 			hd.draw_style_box(ComicSkin.sb(Color(1, 0.8, 0.4, 0.06), 14), Rect2(R.position + Vector2(3, 3), Vector2(R.size.x - 6, R.size.y * 0.45)))
 			# madalyon
 			var c := Vector2(42, R.size.y * 0.5)
@@ -204,7 +204,7 @@ func _row(W: float, CH: float, lv_i: int, chest: String, st: String, pr: Diction
 		elif st == "next":
 			n.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0), 17, 2.0, Color(gold, 0.18 + 0.16 * pul)), R.grow(4))
 		n.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.5), 14), Rect2(R.position + Vector2(0, 5), R.size))
-		var fill := Color("#22141a") if st == "ready" else (Color("#1a1218") if not lock else Color("#120e12"))
+		var fill := Color("#22141a") if st == "ready" else (Color("#1f1d28") if not lock else Color("#120e12"))
 		var edge := Color("#ffd27a") if st == "ready" else (gold if st == "next" else Color(1, 1, 1, 0.08))
 		n.draw_style_box(ComicSkin.sb(fill, 14, 1.5, edge), R)
 		# üstten yumuşak ışık + sandık renginde sol şerit

@@ -158,28 +158,14 @@ func _draw_mid(d: Node2D) -> void:
 			var k := (tw - 0.7) / 0.3 * 3.5
 			d.draw_line(p - Vector2(k, 0), p + Vector2(k, 0), Color(1, 1, 1, 0.25 * tw * lk), 1.0)
 			d.draw_line(p - Vector2(0, k), p + Vector2(0, k), Color(1, 1, 1, 0.25 * tw * lk), 1.0)
-	# bulutlar opak çizilir (önceden gökle karıştırılmış renk): yarı saydam dairelerin
-	# üst üste binip halka izi bırakması olmaz; üst kenarda ince ay ışığı
-	var moon := Color("#f4e6d0").lerp(col.lightened(0.4), 0.35)
+	# sis: yumuşak ışık diskleri (sert kenar yok) — ada arkasında süzülen ince pus
+	var haze := col.lerp(Color("#cfc6e0"), 0.35)
 	for C in _clouds:
 		var sc := float(C[2])
-		var x := fposmod(float(C[1]) + _t * float(C[3]), box.x + 200.0) - 100.0
-		var y := float(C[0])
-		var sky := _sky_at(y, col)
-		var body := sky.lerp(Color("#050409"), 0.5 if not locked else 0.3)
-		var rim := sky.lerp(moon, 0.22 * lk)
+		var x := fposmod(float(C[1]) + _t * float(C[3]), box.x + 260.0) - 130.0
 		for P in C[4]:
-			d.draw_circle(Vector2(x + float(P[0]) * sc, y + float(P[1]) * sc - 2.0), float(P[2]) * sc, rim, true, -1.0, true)
-		for P in C[4]:
-			d.draw_circle(Vector2(x + float(P[0]) * sc, y + float(P[1]) * sc), float(P[2]) * sc, body, true, -1.0, true)
-
-func _sky_at(y: float, col: Color) -> Color:
-	var night := Color("#07060c")
-	var top := night.lerp(col, 0.07)
-	var hor := night.lerp(col, 0.30)
-	var ah := _ah()
-	if y < ah * 0.62: return top.lerp(hor, clampf(y / (ah * 0.62), 0.0, 1.0))
-	return hor.lerp(night, clampf((y - ah * 0.62) / maxf(1.0, box.y - ah * 0.62), 0.0, 1.0))
+			var r := float(P[2]) * sc
+			ComicSkin.soft(d, Vector2(x + float(P[0]) * sc * 1.2, float(C[0]) + float(P[1]) * sc), Vector2(r * 3.4, r * 1.15), Color(haze, 0.085 * lk))
 
 ## ada önü hareketli: yükselen korlar (dünya renginde yumuşak hale)
 func _draw_front(d: Node2D) -> void:

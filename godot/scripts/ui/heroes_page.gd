@@ -106,12 +106,8 @@ func _sort_pill(w: float, h: float) -> Lyr:
 	var bg := Node2D.new()
 	hn.add_child(bg)
 	bg.draw.connect(func():
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#2a2034") if on else Color("#1a1420")
-		sb.set_corner_radius_all(int(h * 0.5))
-		sb.border_color = Color("#f0c77a") if on else Color(1, 1, 1, 0.25)
-		sb.set_border_width_all(2)
-		bg.draw_style_box(sb, Rect2(0, 0, w, h)))
+		ComicSkin.nine(bg, "panel", Rect2(0, 0, w, h), h * 0.5 / 14.0, ComicSkin.COAL)
+		ComicSkin.nine(bg, "rim_thin" if on else "panel_gloss", Rect2(0, 0, w, h), h * 0.5 / 14.0))
 	var t := HeroesPage._lbl(false, 800, 9.5, 1.2, "#f0c77a" if on else "#d8d2dc", SORT_LBL[_sort], w)
 	t.position = Vector2(0, h * 0.5 - 7.0)
 	hn.add_child(t)
@@ -138,7 +134,7 @@ func _card(id: String, w: float, h: float) -> Lyr:
 	hn.add_child(bg)
 	bg.draw.connect(func():
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#1a1420")
+		sb.bg_color = Color("#1f1d28")
 		sb.set_corner_radius_all(14)
 		sb.shadow_color = Color(1, 1, 1, 0.22) if sel else Color(0, 0, 0, 0.45)
 		sb.shadow_size = 12 if sel else 5
@@ -201,31 +197,11 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		bd.border_color = Color(rc, 1.0) if sel else Color(rc, 0.85 if owned else 0.5)
 		fr.draw_style_box(bd, Rect2(0, 0, w, h))
 		if sel:
-			var ring := StyleBoxFlat.new()
-			ring.bg_color = Color(0, 0, 0, 0)
-			ring.set_corner_radius_all(17)
-			ring.set_border_width_all(2)
-			ring.border_color = Color(1, 1, 1, 0.92)
-			fr.draw_style_box(ring, Rect2(-4, -4, w + 8, h + 8))
+			ComicSkin.nine(fr, "rim", Rect2(-3, -3, w + 6, h + 6), 1.2)
 		# kart çubuğu (ekipman kartlarındaki gibi): mürekkep konturlu, içinde "sahip/gereken"
 		if owned or cards > 0:
 			var br := Rect2(8, h - 21, w - 16, 15)
-			var ink := StyleBoxFlat.new()
-			ink.bg_color = Color("#0d0812")
-			ink.set_corner_radius_all(8)
-			fr.draw_style_box(ink, br)
-			var tr := StyleBoxFlat.new()
-			tr.bg_color = Color("#241d2c")
-			tr.set_corner_radius_all(6)
-			fr.draw_style_box(tr, br.grow(-2))
-			var frac := 1.0 if need == null else clampf(float(cards) / maxf(1.0, float(need)), 0.0, 1.0)
-			if frac > 0.0:
-				var fl := StyleBoxFlat.new()
-				fl.bg_color = Color("#ffd23a") if need == null or frac >= 1.0 else (Color("#4cbf5e") if owned else rc.lerp(Color.WHITE, 0.1))
-				fl.set_corner_radius_all(5)
-				var fw := maxf(10.0, (br.size.x - 4.0) * frac)
-				fr.draw_style_box(fl, Rect2(br.position + Vector2(2, 2), Vector2(fw, br.size.y - 4)))
-				fr.draw_line(br.position + Vector2(6, 4.5), br.position + Vector2(maxf(8.0, fw - 2.0), 4.5), Color(1, 1, 1, 0.4), 2.0))
+			GearCard.bar(fr, br, 1.0 if need == null else clampf(float(cards) / maxf(1.0, float(need)), 0.0, 1.0)))
 	# nadirlik parıltısı (Nadir ve üstü): çerçevede dolaşan ışık + hale + yıldızcıklar
 	var rr := int(def.get("rarity", 1))
 	GearCard.rarity_glow(hn, Vector2(w, h), 14.0, rc, clampi(rr - 1, 0, 3), not owned)
@@ -234,7 +210,7 @@ func _card(id: String, w: float, h: float) -> Lyr:
 	var sub := ""
 	if not owned: sub = "KİLİTLİ" if cards > 0 else "SANDIKTAN ÇIKAR"
 	else: sub = "SV " + str(g.char_level(id)) + (" · GELİŞTİR" if up else "")
-	var sb2 := HeroesPage._lbl(false, 700, 8.5, 1.2, ("#7dffa8" if up else rc.lerp(Color.WHITE, 0.45).to_html()) if owned else "#9c94a3", sub, w)
+	var sb2 := HeroesPage._lbl(false, 700, 8.5, 1.2, ("#f6cf74" if up else rc.lerp(Color.WHITE, 0.45).to_html()) if owned else "#9c94a3", sub, w)
 	sb2.position = Vector2(0, h - (38 if owned or cards > 0 else 26))
 	hn.add_child(sb2)
 	if owned or cards > 0:
@@ -266,12 +242,11 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		var rb := Node2D.new()
 		hn.add_child(rb)
 		rb.draw.connect(func():
-			var pill := StyleBoxFlat.new()
-			pill.bg_color = Color("#f4f1ea")      # nötr beyaz rozet (altın = Efsanevi ile karışmasın)
-			pill.set_corner_radius_all(8)
-			rb.draw_style_box(pill, Rect2(w - 52, 6, 46, 15)))
-		var st := HeroesPage._lbl(false, 800, 8, 1.0, "#2a1a0a", "SEÇİLİ", 46)
-		st.position = Vector2(w - 52, 7)
+			# altın onay madalyonu (yazılı rozet nadirlik adıyla çakışıyordu)
+			var c := Vector2(w - 15, 15)
+			ComicSkin.medal(rb, c, 13.0)
+			rb.draw_polyline(PackedVector2Array([c + Vector2(-4, 0), c + Vector2(-1, 3.2), c + Vector2(4.5, -3.2)]), Color.WHITE, 2.4, true))
+		var st := Node2D.new()
 		hn.add_child(st)
 	return L
 

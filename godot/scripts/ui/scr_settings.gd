@@ -5,10 +5,10 @@ extends Scr
 ## veri silme). Eski üç sekmeli yakalama (pil, renk körlüğü, büyük yazı, bildirim, titreşim…) kalktı.
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const PANEL := Color("#1a1218")
-const TILE := Color("#251a22")
-const CRIM := Color("#c8343c")
+const YEL := Color("#f6cf74")
+const PANEL := Color("#1f1d28")
+const TILE := Color("#2a2734")
+const CRIM := Color("#cf2436")
 const GFX := ["auto", "low", "mid", "high"]
 const GFX_N := ["OTO", "DÜŞÜK", "ORTA", "YÜKSEK"]
 
@@ -76,7 +76,7 @@ func _build() -> void:
 		_panel.draw_style_box(ComicSkin.sb(PANEL, 20, 3.5, INK), R)
 		# başlık bandı: kızıl, eğik çizgi dokulu
 		var hb := Rect2(R.position + Vector2(8, 8), Vector2(R.size.x - 16, 52))
-		_panel.draw_style_box(ComicSkin.sb(Color("#3a1218"), 15), hb)
+		_panel.draw_style_box(ComicSkin.sb(Color("#2a2734"), 15), hb)
 		for i in 9:
 			var x := hb.position.x + 16 + i * 36.0
 			_panel.draw_line(Vector2(x, hb.position.y + 4), Vector2(x - 14, hb.end.y - 4), Color(1, 0.3, 0.3, 0.07), 6.0)
@@ -330,7 +330,7 @@ func _slider(name: String, key: String, x: float, y: float, w: float) -> float:
 	d.draw.connect(func():
 		var v := float(Settings.data.get(key, 0.5))
 		d.draw_style_box(ComicSkin.sb(INK, 6), Rect2(-2, -6, sw + 4, 12))
-		d.draw_style_box(ComicSkin.sb(Color("#2f2229"), 4), Rect2(0, -4, sw, 8))
+		d.draw_style_box(ComicSkin.sb(Color("#121019"), 4), Rect2(0, -4, sw, 8))
 		if v > 0.01: d.draw_style_box(ComicSkin.sb(CRIM.lerp(Color("#ff8a4a"), v), 4), Rect2(0, -4, sw * v, 8))
 		var c := Vector2(sw * v, 0)
 		d.draw_circle(c + Vector2(0, 2), 12, Color(0, 0, 0, 0.5))
@@ -350,9 +350,8 @@ func _segment(labels: Array, sel: int, x: float, y: float, w: float, cb: Callabl
 		b.position = Vector2(x + i * (bw + gap) + bw * 0.5, y + 18)
 		var R := Rect2(-bw * 0.5, -17, bw, 34)
 		b.draw.connect(func():
-			b.draw_style_box(ComicSkin.sb(INK, 10), Rect2(R.position + Vector2(0, 3), R.size))
-			b.draw_style_box(ComicSkin.sb(Color("#b8312f") if on else TILE, 10, 2.5, INK), R)
-			if on: b.draw_style_box(ComicSkin.sb(Color(1, 1, 1, 0.14), 7), Rect2(R.position + Vector2(4, 4), Vector2(R.size.x - 8, 10))))
+			if on: ComicSkin.button(b, R, ComicSkin.CRIMSON, 10)
+			else: ComicSkin.nine(b, "inset", R, 0.72))
 		var t := _lbl(str(labels[i]), 13, Color.WHITE if on else Color("#9c8e95"), true, 0.8)
 		t.align = 0.5; t.wrap_w = bw
 		t.position = Vector2(-bw * 0.5, -9)
@@ -367,8 +366,7 @@ func _small_btn(label: String, x: float, y: float, w: float, bg: Color, cb: Call
 	b.position = Vector2(x + w * 0.5, y + 17)
 	var R := Rect2(-w * 0.5, -17, w, 34)
 	b.draw.connect(func():
-		b.draw_style_box(ComicSkin.sb(INK, 10), Rect2(R.position + Vector2(0, 3), R.size))
-		b.draw_style_box(ComicSkin.sb(bg, 10, 2.5, INK), R))
+		ComicSkin.button(b, R, ComicSkin.tc(bg) if bg.v > 0.35 else ComicSkin.STEEL, 10))
 	var t := _lbl(label, 13, Color("#f2e6dc"), true, 1.0)
 	t.align = 0.5; t.wrap_w = w
 	t.position = Vector2(-w * 0.5, -9)

@@ -806,6 +806,18 @@ func set_text(n: N, s: String) -> void:
 		n.txt_shadow.text = n.txt.text
 		n.txt_shadow.position = n.txt.position
 		n.txt_shadow.wrap_w = n.txt.wrap_w
+	_rebtn(n)
+
+## parlak düğme içeriği değişti → yeniden ortala (ComicSkin.btn_layout)
+func _rebtn(n: N) -> void:
+	var m := n
+	for i in 5:
+		if m == null: return
+		if m.d.get("_btnl", false):
+			ComicSkin.btn_layout(self, m)
+			return
+		var par = m.d.get("parent")
+		m = by_id.get(str(par)) if par != null else null
 
 func set_hidden(n: N, h: bool) -> void:
 	if n == null: return
@@ -885,6 +897,7 @@ func fit_width(n: N, w: float, keep_center := true) -> void:
 			if only_text: n.txt.position.x += dw * n.txt.align
 		elif n.txt.wrap_w > 0: n.txt.wrap_w += dw
 	_apply(n, t)
+	_rebtn(n)
 
 ## Kökü dh kadar uzat (yakalamadaki esneme çıkarımı: vy kayma, vh büyüme / px)
 func stretch_h(dh: float) -> void:

@@ -21,28 +21,26 @@ static func font(display: bool, weight: int, ls: float = 0.0) -> Font:
 	if _fonts.has(key): return _fonts[key]
 	# FontVariation iç içe kurulamaz (dıştaki boş wght içtekini ezer) → doğrudan dosyadan
 	var fv := FontVariation.new()
-	if weight >= 1000:
-		# çizgi roman başlık yazısı (Bangers, OFL): ağırlık 1000 = "comic"
-		fv.base_font = load("res://assets/fonts/Bangers-Regular.ttf")
-	elif display:
-		fv.base_font = load(Ctx2D.FONT_DISPLAY)
-		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): clampi(weight, 400, 900)}
+	# oyunda İKİ yazı var: başlık/düğme/sayı = Sansita Black, gövde = Nunito (ikisi de OFL, tam Türkçe)
+	if weight >= 1000 or display:
+		fv.base_font = load("res://assets/fonts/Sansita-Black.ttf")
+		var k := 0.96 if weight >= 1000 else 1.0
+		fv.variation_transform = Transform2D(Vector2(k * 0.95, 0), Vector2(0, k), Vector2.ZERO)
 	else:
-		var w := 400
-		for k in [400, 600, 700, 800]:
-			if weight >= k: w = k
-		fv.base_font = load(Ctx2D.FONT_HUD[w])
-	fv.spacing_glyph = int(round(ls))
+		fv.base_font = load("res://assets/fonts/Nunito.ttf")
+		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): clampi(weight + 100, 500, 900)}
+		fv.variation_transform = Transform2D(Vector2(0.97, 0), Vector2(0, 0.97), Vector2.ZERO)
+	# başlık yazısı kendi sıkı aralığıyla; gövdede yakalanan aralığın yarısı (kabalaşmasın)
+	fv.spacing_glyph = 0 if (weight >= 1000 or display) else int(ls * 0.6)
 	_fonts[key] = fv
 	return fv
 
 ## çizgi roman mürekkep konturu (8 yönlü kaydırılmış gölge) + alt ofset — text-shadow dizesi
 static func ink_stroke(px := 2.0, drop := 3.0, col := "rgb(13, 8, 18)") -> String:
-	var o := []
-	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:
-		o.append(col + " " + str(snappedf(d.x * px, 0.1)) + "px " + str(snappedf(d.y * px, 0.1)) + "px 0px")
-	if drop > 0: o.append(col + " 0px " + str(px + drop) + "px 0px")
-	return ", ".join(o)
+	# eksi bulanıklık = gerçek kontur (UIText tek çağrıda çizer; eskiden 8 kopya yazılıyordu)
+	var o := col + " 0px 0px -" + str(snappedf(px, 0.1)) + "px"
+	if drop > 0: o += ", " + col + " 0px " + str(snappedf(drop * 0.8, 0.1)) + "px -" + str(snappedf(px, 0.1)) + "px"
+	return o
 
 ## "rgba(0, 0, 0, 0.9) 0px 0px 8px, rgba(...) 0px 2px 4px" → [[Color, dx, dy, blur], ...]
 static var _shCache := {}

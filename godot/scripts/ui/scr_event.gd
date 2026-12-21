@@ -95,7 +95,7 @@ func _bar(parent: Node2D, pos: Vector2, w: float, fr: float, col := YEL) -> Node
 	b.draw.connect(func():
 		var br := Rect2(0, 0, w, 22)
 		b.draw_style_box(ComicSkin.sb(INK, 11), Rect2(br.position + Vector2(2, 4), br.size))
-		b.draw_style_box(ComicSkin.sb(Color("#1a080c"), 11, 3.5), br)
+		b.draw_style_box(ComicSkin.sb(Color("#121019"), 11, 3.5), br)
 		var k := clampf((_t - 0.35) / 0.8, 0.0, 1.0)
 		var f := fr * (1.0 - pow(1.0 - k, 3.0))
 		if f > 0.01:
@@ -189,7 +189,7 @@ func _gunluk(y: float) -> float:
 			_icon(n, load("res://assets/ui/art/icon/kilic.png"), 30, Vector2(w * 0.5 - 36, 0), Color(1, 1, 1, 0.35))
 		y += ch + 10
 	y += 14
-	_cta(_content, Vector2(_W.x * 0.5, y + 30), _W.x - 64, 58, "SAVAŞA GİR!", Color("#ff8a2a"), Color("#ffc21a"), _go_battle, true, 28).set_meta("bob", 0.0)
+	_cta(_content, Vector2(_W.x * 0.5, y + 30), _W.x - 64, 58, "SAVAŞA GİR!", Color("#e0a040"), Color("#ffc21a"), _go_battle, true, 28).set_meta("bob", 0.0)
 	return y + 70
 
 # ═════════════ KUPA ═════════════
@@ -222,7 +222,7 @@ func _kupa(y: float) -> float:
 	if next != null: fr = clampf(float(mins - prev_need) / maxf(1.0, float(int(next.need) - prev_need)), 0.0, 1.0)
 	_bar(pn, Vector2(156, 104), _W.x - 32 - 156 - 16, fr)
 	_small(pn, ("SONRAKİ ÖDÜLE " + str(int(next.need) - mins) + " DK") if next != null else "YOL TAMAMLANDI", 12, Color(1, 1, 1, 0.85), Vector2(156, 132), 200)
-	_cta(pn, Vector2((_W.x - 32) * 0.5, h - 40), _W.x - 80, 54, "HAYATTA KAL!", Color("#ff8a2a"), Color("#ffc21a"), _go_battle, true, 28).set_meta("bob", 0.0)
+	_cta(pn, Vector2((_W.x - 32) * 0.5, h - 40), _W.x - 80, 54, "HAYATTA KAL!", Color("#e0a040"), Color("#ffc21a"), _go_battle, true, 28).set_meta("bob", 0.0)
 	y += h + 24
 	var ready := 0
 	for m in mils:
@@ -355,7 +355,7 @@ func _hero_card(id: String, amount: int) -> Node2D:
 	nm.align = 0.5
 	var bd := Node2D.new()
 	bd.position = Vector2(cw * 0.5 - 2, -chh * 0.5 + 4)
-	bd.draw.connect(func(): ScrCeremony._medal(bd, Vector2.ZERO, 12, Color("#e8322c"), 2.5))
+	bd.draw.connect(func(): ScrCeremony._medal(bd, Vector2.ZERO, 12, Color("#cf2436"), 2.5))
 	c.add_child(bd)
 	_txt(bd, "×" + str(amount), 14, Color.WHITE, UIK.ink_stroke(1.2, 1.4), Vector2(-14, -11), 28).align = 0.5
 	return c
@@ -389,13 +389,13 @@ func _zirve(y: float) -> float:
 	ms.position = Vector2(info_x, 218)
 	ms.draw.connect(func():
 		ms.draw_style_box(ComicSkin.sb(INK, 8), Rect2(2, 3, 140, 30))
-		ms.draw_style_box(ComicSkin.sb(Color("#4a1a6a"), 8, 2.5, Color("#a85cff")), Rect2(0, 0, 140, 30)))
+		ms.draw_style_box(ComicSkin.sb(Color("#33303f"), 8, 2.5, Color("#a85cff")), Rect2(0, 0, 140, 30)))
 	pn.add_child(ms)
 	_icon(ms, load("res://assets/fx/currency/gem.png"), 22, Vector2(18, 15))
 	_txt(ms, "KAT " + str(nm) + " · +" + str(10 + nm), 16, Color.WHITE, "", Vector2(32, 4), 120)
 	_anim_in[ms] = 0.4
 	if t_open:
-		_cta(pn, Vector2((_W.x - 32) * 0.5, h - 38), _W.x - 80, 54, "TIRMAN!", Color("#ff8a2a"), Color("#ffc21a"), func():
+		_cta(pn, Vector2((_W.x - 32) * 0.5, h - 38), _W.x - 80, 54, "TIRMAN!", Color("#e0a040"), Color("#ffc21a"), func():
 			g.audio.play("cta")
 			_close_now()
 			g.start_tower(), true, 28).set_meta("bob", 0.0)

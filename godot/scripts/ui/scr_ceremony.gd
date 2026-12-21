@@ -11,8 +11,8 @@ extends Scr
 ## hazırdır. 3B sandık (ChestStage) kalıcıdır; menü ısınması (UIPrewarm) onu önceden işler.
 
 const INK := Color(0.05, 0.03, 0.07)
-const PAPER := Color("#fff3d6")
-const YEL := Color("#ffd23a")
+const PAPER := Color("#fbf1dc")
+const YEL := Color("#f6cf74")
 const CARD := Vector2(196, 266)
 const STAGE := 300.0
 
@@ -118,17 +118,17 @@ static func drama_of(r: Dictionary) -> int:
 	return 0
 
 static func color_of(r: Dictionary) -> Color:
-	if r.kind == "rubies": return Color("#ffb020")
+	if r.kind == "rubies": return Color("#f0b23c")
 	if r.kind == "stone": return Color("#9d5cff")
 	if r.kind == "weapon": return Color("#ff6a2a")
 	return rank_col(ChestSystem.rk_of(r), r.kind == "char")
 
 ## canlı çizgi roman nadirlik paleti (sıradan · yaygın · nadir · epik · efsanevi)
 static func rank_col(rk: float, is_char := false) -> Color:
-	if rk >= 4: return Color("#ffb020")
+	if rk >= 4: return Color("#f0b23c")
 	if rk >= 3: return Color("#a85cff")
 	if rk >= 2.5 or (is_char and rk >= 2): return Color("#3aa0ff")
-	if rk >= 2: return Color("#4cbf5e")
+	if rk >= 2: return Color("#4fa872")
 	return Color("#8fb4cf")
 
 static func _tag_of(r: Dictionary) -> String:
@@ -469,7 +469,7 @@ func _make_card(r: Dictionary, w: float, h: float, mini: bool) -> Dictionary:
 		var nw := Node2D.new()
 		nw.position = Vector2(w * 0.5 - 14 * k, -h * 0.5 + 16 * k)
 		nw.rotation = 0.22
-		nw.draw.connect(func(): _star(nw, Vector2.ZERO, 34 * k, 25 * k, 14, Color("#e8322c"), 3.0 * k))
+		nw.draw.connect(func(): _star(nw, Vector2.ZERO, 34 * k, 25 * k, 14, Color("#cf2436"), 3.0 * k))
 		var nt := UIText.new()
 		var nfz := maxf(10.0, roundf(19.0 * k))
 		nt.style(false, 1000, nfz, 0.8, Color.WHITE, UIK.ink_stroke(1.5 * k + 0.4, 1.5 * k))

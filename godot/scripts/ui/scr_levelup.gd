@@ -8,15 +8,15 @@ extends Node2D
 ## hafif süzülme + parıltı süpürmesi; seçilen kart büyüyüp ortaya gelir, ışık patlaması,
 ## diğerleri düşerek söner → seçim uygulanır.
 
-const LEVEL_TIERS := ["#7fb8d8", "#3aa0ff", "#a85cff", "#ffb020", "#ff6a2a"]
+const LEVEL_TIERS := ["#7fb8d8", "#3aa0ff", "#a85cff", "#f0b23c", "#ff6a2a"]
 const ROMAN := ["I", "II", "III", "IV", "V"]
 const HEROES := ["seher", "simsek", "korsan", "kralice", "sovalye"]
 const GLYPH_DIR := "res://assets/ui/lyr/glyph/"
 const INK := Color(0.05, 0.03, 0.07)
 const CW := 116.0
 const CH := 244.0
-const PAPER := Color("#fff3d6")
-const YEL := Color("#ffd23a")
+const PAPER := Color("#fbf1dc")
+const YEL := Color("#f6cf74")
 
 var g
 var cards: Array = []        # [{node, back, face, choice, col, t0, base}]
@@ -455,7 +455,7 @@ func _draw_rays() -> void:
 	var kb := clampf(_t / 0.35, 0.0, 1.0)
 	var s := _back_ease(kb) if kb < 1.0 else 1.0 + sin(_t * 3.0) * 0.02
 	# eğik başlık plakası (eski sivri patlama yerine; diğer ekranlarla aynı dil)
-	if al > 0.05: ScrCeremony._plate(_rays, Vector2(0, -4), 290.0 * s, 96.0 * s, Color("#e8322c"), 4.0)
+	if al > 0.05: ScrCeremony._plate(_rays, Vector2(0, -4), 290.0 * s, 96.0 * s, Color("#cf2436"), 4.0)
 
 func _draw_reroll() -> void:
 	var n := int(g.rerolls)

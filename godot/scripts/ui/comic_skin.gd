@@ -7,10 +7,70 @@ extends RefCounted
 ## Ana menü kabuğu (üst çubuk, alt menü, zemin) ve SAVAŞ sayfası burada boyanır.
 
 const INK := Color(0.05, 0.03, 0.07)
-const YEL := Color("#ffd23a")
-const ORANGE := Color("#ff8a2a")
-const PAPER := Color("#fff3d6")
-const NIGHT := Color("#16121c")
+const YEL := Color("#f6cf74")
+const ORANGE := Color("#e0a040")
+const PAPER := Color("#fbf1dc")
+const NIGHT := Color("#121019")
+
+# ── PALET: kömür zemin + altın metal + kızıl vurgu. Başka renk yalnız nadirlik ve mücevherde. ──
+const COAL := Color("#2a2734")       # panel
+const COAL2 := Color("#1d1b25")      # iç kutu
+const GOLD := Color("#f0b23c")       # ana eylem (al, aç, satın al)
+const CRIMSON := Color("#cf2436")    # savaş, seçili, tehlike
+const STEEL := Color("#4b4759")      # ikincil eylem
+const DIM := Color("#38343f")        # pasif
+const TONES := {"gold": GOLD, "red": CRIMSON, "steel": STEEL, "dim": DIM, "coal": COAL}
+
+# ═════════════ KİT (tools/ui/gen_kit.py atlası) ═════════════
+const KIT := {"btn": Vector2i(0, 0), "btn_gloss": Vector2i(1, 0), "rim": Vector2i(2, 0), "glow": Vector2i(3, 0),
+	"panel": Vector2i(0, 1), "panel_gloss": Vector2i(1, 1), "rim_thin": Vector2i(2, 1), "inset": Vector2i(3, 1)}
+static var _kit: Texture2D
+static func kit() -> Texture2D:
+	if _kit == null: _kit = load("res://assets/ui/kit/kit.png")
+	return _kit
+
+## kit parçasını r kutusuna (görünen kenar) çiz; s = ölçek (1 → 14 px köşe)
+## çağıranın kendi dönüşümü varsa (ölçekli çizim) nine()'dan önce xf'e yazılır, sonra sıfırlanır
+static var xf := Transform2D.IDENTITY
+static func nine(d: CanvasItem, id: String, r: Rect2, s := 1.0, tint := Color.WHITE) -> void:
+	s = minf(s, minf(r.size.x, r.size.y) / 41.0)
+	if s <= 0.01: return
+	var g: Vector2i = KIT[id]
+	var src := Rect2(g.x * 220.0, g.y * 232.0, 216.0, 228.0)
+	var k := s / 3.0
+	var q := Rect2((r.position - Vector2(8, 6) * s) / k, (r.size + Vector2(16, 20) * s) / k)
+	d.draw_set_transform_matrix(xf * Transform2D(Vector2(k, 0), Vector2(0, k), Vector2.ZERO))
+	RenderingServer.canvas_item_add_nine_patch(d.get_canvas_item(), q, src, kit().get_rid(), Vector2(84, 78), Vector2(84, 102),
+		RenderingServer.NINE_PATCH_STRETCH, RenderingServer.NINE_PATCH_STRETCH, true, tint)
+	d.draw_set_transform_matrix(xf)
+
+## yumuşak ışık diski / kıvılcım yıldızı
+static func soft(d: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
+	d.draw_texture_rect_region(kit(), Rect2(c - r, r * 2.0), Rect2(0, 464, 128, 128), col)
+static func glint(d: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	d.draw_texture_rect_region(kit(), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), Rect2(132, 464, 128, 128), col)
+
+## parlak düğme gövdesi
+static func button(d: CanvasItem, r: Rect2, col: Color, rad := 14.0, gold_rim := false) -> void:
+	var s := rad / 14.0
+	var w := Color(1, 1, 1, col.a)
+	nine(d, "btn", r, s, col)
+	nine(d, "btn_gloss", r, s, w)
+	if gold_rim: nine(d, "rim", r, s, w)
+
+## parıltı süpürmesi (düğme üstünde kayan eğik ışık)
+static func sweep(d: CanvasItem, r: Rect2, t: float, period := 3.0, a := 0.32) -> void:
+	var ks := fmod(t, period) / 0.65
+	if ks >= 1.0: return
+	var x := lerpf(r.position.x - 60, r.end.x + 10, ks)
+	var y0 := r.position.y + 4.0
+	var y1 := r.end.y - 8.0
+	var lean := (y1 - y0) * 0.45
+	var box := PackedVector2Array([Vector2(r.position.x + 5, y0), Vector2(r.end.x - 5, y0), Vector2(r.end.x - 5, y1), Vector2(r.position.x + 5, y1)])
+	for w in [[0.0, 30.0], [38.0, 8.0]]:
+		var q := PackedVector2Array([Vector2(x + w[0], y1), Vector2(x + w[0] + w[1], y1), Vector2(x + w[0] + w[1] + lean, y0), Vector2(x + w[0] + lean, y0)])
+		for c in Geometry2D.intersect_polygons(q, box):
+			if c.size() >= 3: d.draw_colored_polygon(c, Color(1, 1, 1, a))
 
 ## kutu çizici: düğüm boyu değişince (esneme, yuva büyümesi) kendini yeniden çizer;
 ## anim = her kare (nabız, parıltı)
@@ -47,6 +107,9 @@ static func _is_deco(k: Lyr.N) -> bool:
 ## kutunun kendi görüntüsünü ve süslerini (::before/::after, gölge kopyası) gizle
 static func strip(L: Lyr, n: Lyr.N, deco := true) -> void:
 	if n == null: return
+	if n.node:
+		var ab := n.node.get_node_or_null("abtn")
+		if ab: ab.free()
 	n.d["_skin"] = true
 	if n.img: n.img.visible = false
 	if deco:
@@ -90,18 +153,18 @@ static func tc(c: Color) -> Color:
 	var v := c.v
 	if s < 0.08: return c
 	if h > 0.02 and h < 0.17 and s > 0.35:
-		# vurgu: koyu kırmızı (parlak sarıların koyu kırmızı karşılığı)
-		return Color.from_hsv(0.985, clampf(s, 0.66, 0.82), clampf(v * 0.74, 0.0, 0.86), c.a)
-	if h >= 0.20 and h < 0.45 and s > 0.28 and v > 0.5:
-		# canlı yeşil (onay / yükselt düğmeleri) → vurgu rengi
-		return Color.from_hsv(0.985, 0.70, clampf(v * 0.72, 0.0, 0.84), c.a)
-	if h >= 0.20 and h < 0.56 and s > 0.25:
-		return Color.from_hsv(0.74, minf(0.16, s * 0.3), v * 0.62, c.a)
+		# sarı / turuncu → tek altın tonu
+		return Color.from_hsv(0.112, clampf(s, 0.55, 0.74), clampf(v * 0.95, 0.0, 0.95), c.a)
+	if h >= 0.17 and h < 0.45 and s > 0.28 and v > 0.5:
+		# canlı yeşil (onay) → altın
+		return Color.from_hsv(0.112, 0.68, clampf(v * 1.1, 0.0, 0.92), c.a)
+	if h >= 0.17 and h < 0.70 and s > 0.15 and (v < 0.62 or s < 0.5):
+		# yeşil / turkuaz / mavi zemin → kömür
+		return Color.from_hsv(0.72, 0.20, clampf(v * 0.58, 0.10, 0.36), c.a)
 	if (h >= 0.86 or h <= 0.02) and v < 0.42:
-		# bordo / koyu pembe zemin → nötr koyu gri-mor
-		return Color.from_hsv(0.74, minf(0.20, s * 0.35), v * 0.9, c.a)
-	if h >= 0.70 and h < 0.86 and v < 0.30:
-		return Color.from_hsv(0.74, minf(0.22, s * 0.45), v, c.a)
+		return Color.from_hsv(0.72, 0.22, clampf(v * 0.8, 0.09, 0.26), c.a)
+	if h >= 0.70 and h < 0.86 and v < 0.45:
+		return Color.from_hsv(0.72, 0.22, clampf(v * 0.9, 0.09, 0.26), c.a)
 	return c
 
 static func sb_raw(c: Color, r: float, bw := 0.0, bc := INK) -> StyleBoxFlat:
@@ -126,17 +189,19 @@ static func sb(c: Color, r: float, bw := 0.0, bc := INK) -> StyleBoxFlat:
 	s.anti_aliasing = true
 	return s
 
-## çizgi roman paneli: ofset mürekkep gölge + dolgu + üst parıltı + mürekkep kontur
-static func panel(d: CanvasItem, r: Rect2, fill: Color, rad := 12.0, bw := 4.0, drop := Vector2(3, 5), hi := true) -> void:
-	if drop != Vector2.ZERO: d.draw_style_box(sb(INK, rad), Rect2(r.position + drop, r.size))
-	d.draw_style_box(sb(fill, rad), r)
-	if hi and r.size.x > rad * 2.0 + 8.0:
-		d.draw_line(r.position + Vector2(rad, bw + 3), Vector2(r.end.x - rad, r.position.y + bw + 3), Color(1, 1, 1, 0.35), 2.5)
-	d.draw_style_box(sb(Color(0, 0, 0, 0), rad, bw), r)
+## panel: koyu dolgu → derin kömür panel (ince ışıklı kenar); canlı dolgu → parlak düğme gövdesi
+static func panel(d: CanvasItem, r: Rect2, fill: Color, rad := 12.0, bw := 4.0, _drop := Vector2(3, 5), hi := true) -> void:
+	var c := tc(fill)
+	if c.v > 0.42 and c.a > 0.5:
+		button(d, r, c, rad)
+		return
+	nine(d, "panel", r, rad / 14.0, c)
+	if hi or bw > 0.0: nine(d, "panel_gloss", r, rad / 14.0)
 
 ## dikdörtgene kırpılı aksiyon ışınları
 static func rays(d: CanvasItem, r: Rect2, c: Vector2, col: Color, n := 16, wdt := 0.11, inset := 3.0) -> void:
 	col = tc(col)
+	col.a *= 0.45
 	var box := PackedVector2Array([r.position + Vector2(inset, inset), Vector2(r.end.x - inset, r.position.y + inset), r.end - Vector2(inset, inset), Vector2(r.position.x + inset, r.end.y - inset)])
 	var R := r.size.length() * 1.2
 	var V := PackedVector2Array()
@@ -147,19 +212,9 @@ static func rays(d: CanvasItem, r: Rect2, c: Vector2, col: Color, n := 16, wdt :
 			if q.size() >= 3: _fan(V, q)
 	draw_tris(d, V, col)
 
-## yarım ton: alttan yukarı küçülen noktalar (dikdörtgen içinde)
-static func halftone(d: CanvasItem, r: Rect2, col: Color, step := 8.0, rows := 6, r0 := 2.4) -> void:
-	var V := PackedVector2Array()
-	for yy in rows:
-		var rr := r0 * (1.0 - float(yy) / rows)
-		if rr < 0.4: break
-		var y := r.end.y - step * 0.6 - yy * step
-		var x := r.position.x + step * 0.6 + (step * 0.5 if yy % 2 else 0.0)
-		var seg := 8 if rr > 2.0 else 6
-		while x < r.end.x - step * 0.4:
-			_disc(V, Vector2(x, y), rr, seg)
-			x += step
-	draw_tris(d, V, col)
+## yarım ton deseni kaldırıldı (düz, temiz yüzey); çağrı yerleri bozulmasın diye boş durur
+static func halftone(_d: CanvasItem, _r: Rect2, _col: Color, _step := 8.0, _rows := 6, _r0 := 2.4) -> void:
+	pass
 
 # ── toplu çizim: Uyumluluk çizicisinde her çokgen/daire AYRI çizim çağrısıdır (birleştirilmez);
 # yüzlerce nokta/ışın tek bir üçgen ağında tek çağrıyla çizilir ──
@@ -230,8 +285,193 @@ static func auto(L: Lyr) -> void:
 			n.d["_skin_f"] = true
 			# koyu yazı (açık düğme üstünde) konturlanmaz — okunurluk
 			var dark: bool = n.txt.color.get_luminance() < 0.4
-			font(n, 1.12, null, 0.0 if dark else 1.4, 1.6)
+			font(n, 1.0, null, 0.0 if dark else 1.3, 1.4)
+	for n in L.nodes:
+		if n.d.get("_skin", false): continue
+		if n.size.x > 0.0:
+			var tone := tone_of(L, n)
+			if tone != "":
+				_auto_btn(L, n, tone)
+				continue
 		if n.img and _is_section(L, n): _section(L, n)
+
+# ── yakalanan düğmeler → parlak düğme ──
+# altın = al / aç / satın al · kızıl = seçili, başla, tehlike · çelik = ikincil · dim = yapılamaz
+const BTN_TONE := {
+	"btn-primary": "gold", "btn-revive": "gold", "btn-ghost": "steel", "btn-ad": "steel", "cu-btn": "gold", "cd-select": "gold",
+	"cd-selected": "dim", "evs-claim": "gold", "qx-claim": "gold", "qx-take": "gold", "sl-go": "red", "reroll-btn": "steel",
+	"fb-cta": "gold", "dl-buy": "gold", "vc-price": "gold", "sp-price": "gold", "ex-cost": "gold", "event-battle": "red",
+	"set-link": "coal", "set-danger": "red", "set-seg-b": "coal", "set-tab": "coal", "kz-tab": "coal", "ev2-tab": "coal", "kzd-chip": "coal",
+	"odds-link": "coal", "kz-power": "coal", "kz-swap": "steel", "kz-pop": "steel", "mk-buy": "gold", "dl-off": "tag", "vc-tag": "tag", "sp-tag": "tag", "kz-plus": "tag", "kzd-no": "tag", "journey-back": "steel",
+	"set-x": "close", "cd-close": "close", "bp-close": "close", "qx-x": "close", "dd-x": "close"}
+const KC_TONE := {"no": "dim", "info": "coal", "out": "steel", "eq": "gold"}
+
+static func tone_of(L: Lyr, n: Lyr.N) -> String:
+	if String(n.d.get("kind", "el")) != "el": return ""
+	var key := String(n.d.get("key", ""))
+	if not key.contains("."): return ""
+	var cls := key.split(".", false)
+	var tone := ""
+	for c in cls:
+		if BTN_TONE.has(c): tone = BTN_TONE[c]
+	if cls.has("kc-act"):
+		for c in cls:
+			if KC_TONE.has(c): tone = KC_TONE[c]
+	if tone == "" or tone == "close" or tone == "tag": return tone
+	if cls.has("on"): return "red"
+	if cls.has("cant") or cls.has("off") or cls.has("disabled") or cls.has("wait"): return "dim"
+	if cls.has("ad"): return "steel"
+	if tone == "gold":
+		var pn: Lyr.N = L.by_id.get(str(n.d.get("parent")))
+		if pn:
+			var pk := String(pn.d.get("key", ""))
+			if pk.contains(".broke") or pk.contains(".cant") or pk.contains(".waiting") or pk.contains(".done"): return "dim"
+	return tone
+
+static func _auto_btn(L: Lyr, n: Lyr.N, tone: String) -> void:
+	for k in n.kids:
+		if k.img and _is_deco(k): hide(L, k)
+	n.d["_skin"] = true
+	if n.img: n.img.visible = false
+	var big: bool = n.size.y >= 44.0 and n.size.x >= 130.0
+	if tone == "close":
+		for k in n.kids: hide(L, k)
+		if n.txt: n.txt.visible = false
+		var x := under(n, func(d: Node2D, sz: Vector2): close_btn(d, Rect2(sz * 0.5 - Vector2(17, 17), Vector2(34, 35))))
+		x.name = "abtn"
+		return
+	if tone == "tag":
+		# küçük etiket: düz altın hap, koyu yazı
+		var td := under(n, func(d: Node2D, sz: Vector2): nine(d, "panel", Rect2(Vector2.ZERO, sz), sz.y * 0.4 / 14.0, GOLD))
+		td.name = "abtn"
+		td.material = L.clip_mat(n) if n.co else null
+		var TT: Array = []
+		_collect_text(n, TT)
+		for q: Lyr.N in TT:
+			q.d["_skin_f"] = true
+			var qm = q.txt.material if q.co else null
+			font(q, 1.0, Color("#24170a"), 0.0)
+			q.txt.material = qm
+		n.d["_btnl"] = true
+		btn_layout(L, n)
+		return
+	var col: Color = TONES[tone]
+	var shine: bool = tone in ["gold", "red"] and big
+	var dr := under(n, func(d: Drawer, sz: Vector2):
+		var r := Rect2(Vector2.ZERO, sz)
+		var rad := clampf(sz.y * 0.3, 7.0, 15.0)
+		if tone == "coal":
+			nine(d, "panel", r, rad / 14.0, COAL.lightened(0.05))
+			nine(d, "panel_gloss", r, rad / 14.0)
+		else: button(d, r, col, rad, shine and tone == "red")
+		if shine: sweep(d, r, d.t + n.pos.y * 0.01, 3.4, 0.28), shine)
+	dr.name = "abtn"
+	dr.material = L.clip_mat(n) if n.co else null
+	var T: Array = []
+	_collect_text(n, T)
+	var fg := Color.WHITE
+	if tone == "dim": fg = Color(1, 1, 1, 0.5)
+	elif tone == "coal": fg = Color("#cfc8d8")
+	for t: Lyr.N in T:
+		var small: bool = t.txt.size_px < 11.0
+		var c := fg
+		if small and T.size() > 1: c = Color(fg, fg.a * 0.85)
+		t.d["_skin_f"] = true
+		var m = t.txt.material if t.co else null
+		font(t, 1.0, c, 0.0 if tone == "dim" else (1.0 if small else 1.5), 1.6)
+		t.txt.material = m
+	# koyu tek renk simgeler (oynat oku vb.) koyu düğmede kaybolmasın
+	if tone in ["steel", "coal", "red"]:
+		for k in n.kids:
+			if k.img is Sprite2D and String(k.d.get("tag", "")) == "svg" and k.size.x <= 22.0: k.img.material = _white()
+	n.d["_btnl"] = true
+	btn_layout(L, n)
+
+static var _wm: ShaderMaterial
+static func _white() -> ShaderMaterial:
+	if _wm == null:
+		_wm = ShaderMaterial.new()
+		_wm.shader = load("res://shaders/ui/white.gdshader")
+	return _wm
+
+static func close_btn(d: CanvasItem, r: Rect2) -> void:
+	button(d, r, CRIMSON, 11.0)
+	var c := r.get_center() + Vector2(0, -1.5)
+	for w in [[7.0, INK], [3.6, Color.WHITE]]:
+		for sg in [-1.0, 1.0]:
+			d.draw_line(c - Vector2(5.5, 5.5 * sg), c + Vector2(5.5, 5.5 * sg), w[1], w[0], true)
+
+## düğme içeriği (simge + yazılar): satırlara ayır, sığdır, tam ortala
+static func btn_layout(L: Lyr, n: Lyr.N) -> void:
+	var items: Array = []
+	_leaves(n, items)
+	if items.is_empty(): return
+	var b0 := L._abs_of(n)
+	var rows: Array = []      # [cy, [öğeler], yükseklik]
+	for it: Lyr.N in items:
+		var a := L._abs_of(it)
+		var x := a.x
+		var w := it.size.x
+		var h := it.size.y
+		var cy := a.y + h * 0.5
+		if it.txt:
+			w = it.txt.text_width()
+			h = it.txt.line_h if it.txt.line_h > 0 else it.txt.size_px
+			h *= it.txt.line_count()
+			x += it.txt.position.x
+			cy = a.y + it.txt.position.y + h * 0.5
+		var put := false
+		for R in rows:
+			if absf(R[0] - cy) < maxf(5.0, minf(R[2], h) * 0.45):
+				R[1].append([it, x, w])
+				R[2] = maxf(R[2], h)
+				put = true
+				break
+		if not put: rows.append([cy, [[it, x, w]], h])
+	rows.sort_custom(func(p, q): return p[0] < q[0])
+	var top: float = rows[0][0] - rows[0][2] * 0.5
+	var bot: float = rows[-1][0] + rows[-1][2] * 0.5
+	var dy := b0.y + n.size.y * 0.5 - 1.5 - (top + bot) * 0.5
+	var inner := n.size.x - 14.0
+	for R in rows:
+		var its: Array = R[1]
+		its.sort_custom(func(p, q): return p[1] < q[1])
+		var multi := false
+		for e in its:
+			if (e[0] as Lyr.N).txt and (e[0] as Lyr.N).txt.line_count() > 1: multi = true
+		if multi: continue
+		var gap := 6.0 if its.size() > 1 else 0.0
+		var tw := 0.0
+		var iw := 0.0
+		for e in its:
+			if (e[0] as Lyr.N).txt: tw += e[2]
+			else: iw += e[2]
+		iw += gap * (its.size() - 1)
+		var k := clampf((inner - iw) / maxf(1.0, tw), 0.5, 1.0)
+		var x := b0.x + (n.size.x - (tw * k + iw)) * 0.5
+		for e in its:
+			var it: Lyr.N = e[0]
+			var a := L._abs_of(it)
+			if it.txt:
+				if k < 0.995: it.txt.size_px *= k
+				var h := it.txt.line_h if it.txt.line_h > 0 else it.txt.size_px
+				it.txt.align = 0.0
+				it.txt.wrap_w = e[2] * k + 1.0
+				it.txt.position = Vector2(x - a.x, R[0] + dy - h * 0.5 - a.y)
+				x += e[2] * k + gap
+			else:
+				L.move(it, it.pos + Vector2(x - a.x, R[0] + dy - it.size.y * 0.5 - a.y))
+				x += e[2] + gap
+
+static func _leaves(n: Lyr.N, out: Array) -> void:
+	if n.txt and not n.hidden and n.txt.text != "": out.append(n)
+	for k in n.kids:
+		if k.hidden or _is_deco(k): continue
+		var tag := String(k.d.get("tag", ""))
+		var key := String(k.d.get("key", ""))
+		if k.txt == null and (tag == "svg" or tag == "img" or key.begins_with(".stone") or key.begins_with(".coin") or key.begins_with(".ruby")):
+			if k.size.x >= 6.0 and k.size.x <= 40.0: out.append(k)
+		else: _leaves(k, out)
 
 static func _depth(L: Lyr, n: Lyr.N) -> int:
 	var k := 0
@@ -253,37 +493,55 @@ static func _is_section(L: Lyr, n: Lyr.N) -> bool:
 
 static func _section(L: Lyr, n: Lyr.N) -> void:
 	strip(L, n)
-	under(n, func(d: Node2D, sz: Vector2):
-		var r := Rect2(Vector2.ZERO, sz)
-		panel(d, r, Color("#2a1838"), 14, 4.0, Vector2(3, 6))
-		halftone(d, Rect2(r.position + Vector2(5, maxf(5.0, sz.y - 60.0)), Vector2(sz.x - 10, minf(55.0, sz.y - 10))), Color(0, 0, 0, 0.22), 8.0, 5, 2.2)
-		d.draw_rect(Rect2(14, 4, minf(80.0, sz.x * 0.3), 4), Color(tc(YEL), 0.95)))
+	under(n, func(d: Node2D, sz: Vector2): plate(d, Rect2(Vector2.ZERO, sz)))
+
+## bölüm paneli: kömür zemin, üstte ortası parlak ince altın çizgi
+static func plate(d: CanvasItem, r: Rect2, rad := 16.0) -> void:
+	nine(d, "panel", r, rad / 14.0, COAL)
+	nine(d, "panel_gloss", r, rad / 14.0)
+	gold_line(d, Vector2(r.get_center().x, r.position.y + 1.2), minf(r.size.x * 0.5 - rad, 130.0))
+
+## tam ekran sayfa zemini: kömür degrade + tepede sönük kızıl sıcaklık
+static func backdrop(d: CanvasItem, r: Rect2) -> void:
+	var top := Color("#211d2a")
+	var bot := Color("#0a090e")
+	d.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
+	soft(d, Vector2(r.get_center().x, r.position.y + r.size.y * 0.24), Vector2(r.size.x * 0.9, r.size.y * 0.34), Color(0.62, 0.10, 0.16, 0.22))
+
+## sayfa başlık şeridi (y: alt kenar)
+static func head_bar(d: CanvasItem, sr: Rect2, y: float) -> void:
+	var a := Vector2(sr.position.x, sr.position.y)
+	var b := Vector2(sr.end.x, y)
+	d.draw_polygon(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([NIGHT, NIGHT, Color("#272330"), Color("#272330")]))
+	d.draw_polygon(PackedVector2Array([Vector2(a.x, y), b, b + Vector2(0, 14), Vector2(a.x, y + 14)]), PackedColorArray([Color(0, 0, 0, 0.5), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]))
+	gold_line(d, Vector2(sr.get_center().x, y), sr.size.x * 0.5)
+
+## başlık süsü: yazının iki yanında altın çizgi + elmas
+static func title_wings(d: CanvasItem, c: Vector2, half: float, reach := 46.0) -> void:
+	for sg in [-1.0, 1.0]:
+		var p := c + Vector2(sg * (half + 12.0), 0)
+		d.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4), p + Vector2(4, 0), p + Vector2(0, 4), p + Vector2(-4, 0)]), GOLD)
+		d.draw_polyline_colors(PackedVector2Array([p + Vector2(sg * 7, 0), p + Vector2(sg * reach, 0)]), PackedColorArray([GOLD, Color(GOLD, 0.0)]), 1.6, true)
+
+static func gold_line(d: CanvasItem, c: Vector2, half: float, a := 0.95) -> void:
+	var g := Color("#ffdf95", a)
+	var z := Color(GOLD, 0.0)
+	d.draw_polygon(PackedVector2Array([c + Vector2(-half, 0), c + Vector2(0, -1.2), c + Vector2(half, 0), c + Vector2(0, 1.2)]), PackedColorArray([z, g, z, g]))
 
 # ═════════════ ANA MENÜ KABUĞU ═════════════
 
 static func skin_shell(L: Lyr) -> void:
-	# zemin: gece moru, ortadan aşağı koyulaşan; dönen hafif ışınlar; dipte yarım ton
+	# zemin: kömür degrade + ortada sönük kızıl sıcaklık (durağan, tek çizim)
 	var sky := L.find(".menu-sky")
 	if sky:
 		strip(L, sky)
 		under(sky, func(d: Node2D, sz: Vector2):
-			var top := Color("#221c2c")
-			var bot := Color("#0b090f")
+			var top := Color("#1c1a24")
+			var bot := Color("#0a090e")
 			d.draw_polygon(PackedVector2Array([Vector2(-400, 0), Vector2(sz.x + 400, 0), Vector2(sz.x + 400, sz.y), Vector2(-400, sz.y)]),
 				PackedColorArray([top, top, bot, bot]))
-			halftone(d, Rect2(-400, sz.y * 0.55, sz.x + 800, sz.y * 0.45), Color(0, 0, 0, 0.28), 12.0, 16, 3.4))
-		var rs := Node2D.new()
-		rs.position = Vector2(sky.size.x * 0.5, sky.size.y * 0.42)
-		rs.draw.connect(func():
-			var V := PackedVector2Array()
-			for i in 22:
-				var a := i * TAU / 22.0
-				V.append_array([Vector2.ZERO, Vector2(cos(a - 0.07), sin(a - 0.07)) * 1400, Vector2(cos(a + 0.07), sin(a + 0.07)) * 1400])
-			draw_tris(rs, V, Color(1, 0.85, 1, 0.035)))
-		sky.node.add_child(rs)
-		sky.node.move_child(rs, 1)
-		var tw := rs.create_tween().set_loops()
-		tw.tween_property(rs, "rotation", TAU, 90.0).from(0.0)
+			soft(d, Vector2(sz.x * 0.5, sz.y * 0.36), Vector2(sz.x * 0.95, sz.y * 0.46), Color(0.62, 0.10, 0.16, 0.20))
+			soft(d, Vector2(sz.x * 0.5, sz.y * 0.78), Vector2(sz.x * 0.8, sz.y * 0.2), Color(0.85, 0.5, 0.2, 0.07)))
 	# üst çubuk
 	var tb := L.find(".topbar")
 	if tb:
@@ -291,14 +549,17 @@ static func skin_shell(L: Lyr) -> void:
 		under(tb, func(d: Node2D, sz: Vector2):
 			d.draw_rect(Rect2(-400, -200, sz.x + 800, sz.y + 200), NIGHT)
 			halftone(d, Rect2(-400, 0, sz.x + 800, sz.y), Color(0, 0, 0, 0.25), 7.0, 6, 2.0)
-			d.draw_rect(Rect2(-400, sz.y - 6, sz.x + 800, 3), Color(tc(YEL), 0.95))
-			d.draw_rect(Rect2(-400, sz.y - 3, sz.x + 800, 4), INK))
+			d.draw_polygon(PackedVector2Array([Vector2(-400, 0), Vector2(sz.x + 400, 0), Vector2(sz.x + 400, sz.y), Vector2(-400, sz.y)]),
+				PackedColorArray([NIGHT, NIGHT, Color("#24202d"), Color("#24202d")]))
+			d.draw_polygon(PackedVector2Array([Vector2(-400, sz.y), Vector2(sz.x + 400, sz.y), Vector2(sz.x + 400, sz.y + 12), Vector2(-400, sz.y + 12)]),
+				PackedColorArray([Color(0, 0, 0, 0.5), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]))
+			gold_line(d, Vector2(sz.x * 0.5, sz.y), sz.x * 0.56))
 	_skin_level(L)
 	for c in L.find_all(".tb-cur"): _skin_cur(L, c)
 	var dl := L.find_id("#tb-daily")
 	if dl:
 		strip(L, dl)
-		under(dl, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2(2, 2), sz - Vector2(4, 4)), ORANGE, 12, 3.5, Vector2(2, 4)))
+		under(dl, func(d: Node2D, sz: Vector2): button(d, Rect2(Vector2(1, 1), sz - Vector2(2, 1)), STEEL, 12))
 	var dn := L.find_id("#tb-daily-n")
 	if dn:
 		strip(L, dn)
@@ -311,7 +572,7 @@ static func skin_shell(L: Lyr) -> void:
 	var st := L.find_id("#btn-settings")
 	if st:
 		strip(L, st)
-		under(st, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2(2, 2), sz - Vector2(4, 4)), Color("#5b6f96"), 12, 3.5, Vector2(2, 4)))
+		under(st, func(d: Node2D, sz: Vector2): button(d, Rect2(Vector2(1, 1), sz - Vector2(2, 1)), STEEL, 12))
 	_skin_dock(L)
 
 static func _skin_level(L: Lyr) -> void:
@@ -336,29 +597,19 @@ static func _skin_level(L: Lyr) -> void:
 
 static func _skin_cur(L: Lyr, c: Lyr.N) -> void:
 	strip(L, c)
-	var acc := Color("#a85cff") if L.find_in(c, ".stone") else Color("#ffb020")
 	under(c, func(d: Node2D, sz: Vector2):
-		var r := Rect2(Vector2(-6, 3), sz - Vector2(2, 6))
-		var sk := 6.0
-		var P := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x, r.end.y)])
-		var S := PackedVector2Array()
-		for p in P: S.append(p + Vector2(2, 4))
-		d.draw_colored_polygon(S, INK)
-		d.draw_colored_polygon(P, Color("#2a1838"))
-		d.draw_colored_polygon(PackedVector2Array([P[0], P[1], P[1] + Vector2(-1.2, 5), P[0] + Vector2(-1.2, 5)]), Color(acc, 0.55))
-		P.append(P[0])
-		d.draw_polyline(P, INK, 3.0, true)
-		pass)
+		var r := Rect2(Vector2(-4, 4), sz - Vector2(4, 8))
+		nine(d, "inset", r, r.size.y * 0.5 / 14.0)
+		nine(d, "panel_gloss", r, r.size.y * 0.5 / 14.0))
 	var pl := L.find_in(c, ".tbc-plus")
 	if pl:
 		strip(L, pl)
 		under(pl, func(d: Node2D, sz: Vector2):
 			var cc := sz * 0.5
-			d.draw_circle(cc + Vector2(1, 2), sz.x * 0.62, INK)
-			d.draw_circle(cc, sz.x * 0.62, INK)
-			d.draw_circle(cc, sz.x * 0.62 - 2.5, Color("#4cbf5e"))
-			d.draw_rect(Rect2(cc.x - 4.5, cc.y - 1.4, 9, 2.8), Color.WHITE)
-			d.draw_rect(Rect2(cc.x - 1.4, cc.y - 4.5, 2.8, 9), Color.WHITE))
+			var R := sz.x * 0.62
+			button(d, Rect2(cc - Vector2(R, R), Vector2(R, R) * 2.0), GOLD, 7.0)
+			d.draw_rect(Rect2(cc.x - 4.5, cc.y - 2.4, 9, 2.8), INK)
+			d.draw_rect(Rect2(cc.x - 1.4, cc.y - 5.5, 2.8, 9), INK))
 		for k in pl.kids: hide(L, k)
 	for k in c.kids:
 		if k.txt: font(k, 1.2, Color.WHITE, 1.6, 2.0)
@@ -367,20 +618,22 @@ static func _skin_dock(L: Lyr) -> void:
 	var dock := L.find(".dock")
 	if dock == null: return
 	strip(L, dock)
-	# mobil oyun alt menüsü: koyu degrade şerit, iki yana sönen altın çizgi, ortada madalyon yuvası
+	# alt menü: kömür degrade şerit, üstte sönen altın çizgi, ortada altın halkalı madalyon yuvası
 	under(dock, func(d: Node2D, sz: Vector2):
 		var W := sz.x
 		var bot := sz.y + 300.0
-		d.draw_polygon(PackedVector2Array([Vector2(-400, 0), Vector2(W + 400, 0), Vector2(W + 400, bot), Vector2(-400, bot)]),
-			PackedColorArray([Color("#1d1319"), Color("#1d1319"), Color("#06040a"), Color("#06040a")]))
+		var c0 := Color("#2a2632")
+		var c1 := Color("#0d0b12")
+		d.draw_polygon(PackedVector2Array([Vector2(-400, -14), Vector2(W + 400, -14), Vector2(W + 400, 0), Vector2(-400, 0)]),
+			PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.55)]))
+		d.draw_polygon(PackedVector2Array([Vector2(-400, 0), Vector2(W + 400, 0), Vector2(W + 400, sz.y), Vector2(-400, sz.y)]),
+			PackedColorArray([c0, c0, c1, c1]))
+		d.draw_rect(Rect2(-400, sz.y, W + 800, bot - sz.y), c1)
+		gold_line(d, Vector2(W * 0.5, 0.6), W * 0.56)
 		var mc := Vector2(W * 0.5, 12.0)
-		d.draw_circle(mc, 36.0, Color("#170e14"))
-		for sd in [-1.0, 1.0]:
-			d.draw_polyline_colors(PackedVector2Array([Vector2(W * 0.5, 0.5), Vector2(W * 0.5 + sd * W * 0.5, 0.5)]),
-				PackedColorArray([Color("#e9c98a", 0.85), Color("#e9c98a", 0.12)]), 1.2, true)
-		d.draw_line(Vector2(0, 2), Vector2(W, 2), Color(1, 1, 1, 0.04), 1.0)
-		d.draw_arc(mc, 36.0, PI * 1.06, TAU * 0.97, 48, Color("#e9c98a", 0.8), 1.4, true)
-		d.draw_arc(mc, 39.5, PI * 1.12, TAU * 0.94, 48, Color("#e9c98a", 0.14), 3.0, true))
+		d.draw_circle(mc, 39.0, INK, true, -1.0, true)
+		d.draw_circle(mc, 37.0, Color("#241f2b"), true, -1.0, true)
+		d.draw_arc(mc, 37.0, PI, TAU, 48, Color("#ffdf95"), 1.6, true))
 	var ind := L.find(".dk-ind")
 	if ind: strip(L, ind)       # gösterge: yerine scr_menu'deki kayan altın hap
 	for t in L.find_all(".dk-tab"):
@@ -395,18 +648,25 @@ static func _skin_dock(L: Lyr) -> void:
 		strip(L, md)
 		under(md, func(d: Node2D, sz: Vector2):
 			var c := sz * 0.5
-			var R := sz.x * 0.5
-			d.draw_circle(c + Vector2(2, 4), R, INK)
-			d.draw_circle(c, R, INK)
-			d.draw_circle(c, R - 4, Color("#9e1626"))
-			d.draw_circle(c + Vector2(0, -R * 0.15), R - 9, Color("#c42a3a"))
-			d.draw_arc(c, R - 7, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.55), 3.0, true))
+			medal(d, c, sz.x * 0.5))
+
+## altın halkalı kızıl madalyon
+static func medal(d: CanvasItem, c: Vector2, R: float, col := CRIMSON) -> void:
+	soft(d, c + Vector2(0, R * 0.22), Vector2(R, R) * 1.35, Color(0, 0, 0, 0.7))
+	d.draw_circle(c, R, INK, true, -1.0, true)
+	d.draw_circle(c, R - 1.6, Color("#8a5a22"), true, -1.0, true)
+	d.draw_circle(c + Vector2(0, -0.8), R - 2.2, Color("#ffd98a"), true, -1.0, true)
+	d.draw_circle(c + Vector2(0, 0.4), R - 4.0, Color("#b87c30"), true, -1.0, true)
+	d.draw_circle(c, R - 5.0, INK, true, -1.0, true)
+	d.draw_circle(c, R - 6.2, col.darkened(0.35), true, -1.0, true)
+	d.draw_circle(c + Vector2(0, -1.4), R - 7.6, col, true, -1.0, true)
+	soft(d, c + Vector2(0, -R * 0.38), Vector2(R * 0.62, R * 0.38), Color(1, 1, 1, 0.42))
 
 # ═════════════ SAVAŞ SAYFASI ═════════════
 
 static func skin_home(L: Lyr) -> void:
-	_duo(L, L.find_id("#free-chest"), Color("#2fb36a"))
-	_duo(L, L.find_id("#victory-chest"), Color("#8b4ae8"), VIC_TIER)
+	_duo(L, L.find_id("#free-chest"), COAL)
+	_duo(L, L.find_id("#victory-chest"), COAL, VIC_TIER)
 	var hm := L.find_id("#home-map")
 	if hm:
 		strip(L, hm)
@@ -414,45 +674,42 @@ static func skin_home(L: Lyr) -> void:
 			if String(k.d.key).begins_with(".map-sheen"): hide(L, k)
 		under(hm, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2.ZERO, sz), Color("#1a0f24"), 14, 0.0, Vector2(4, 6), false))
 		over(hm, func(d: Node2D, sz: Vector2):
-			d.draw_style_box(sb(Color(0, 0, 0, 0), 14, 5.0), Rect2(Vector2.ZERO, sz))
-			d.draw_style_box(sb(Color(0, 0, 0, 0), 11, 2.0, Color(YEL, 0.6)), Rect2(Vector2(5, 5), sz - Vector2(10, 10))))
+			nine(d, "rim", Rect2(Vector2(-1, -1), sz + Vector2(2, 2)), 1.15))
 	var pd := L.find_id("#map-pedestal")
 	if pd:
 		strip(L, pd)
 		under(pd, func(d: Node2D, sz: Vector2):
 			var r := Rect2(Vector2.ZERO, sz)
-			panel(d, r, Color("#2a1838"), 12, 4.0)
-			halftone(d, r.grow(-4), Color(0, 0, 0, 0.3), 7.0, 4, 2.0))
+			plate(d, r, 14.0))
 		var md := L.find(".chp-medal")
 		if md:
 			strip(L, md)
 			under(md, func(d: Node2D, sz: Vector2):
 				var c := sz * 0.5
-				ScrCeremony._star(d, c, sz.x * 0.6, sz.x * 0.46, 9, Color("#e8322c"), 2.5))
+				medal(d, c, sz.x * 0.56))
 			fonts(md, 1.2, Color.WHITE, 1.4)
 		var go := L.find(".chp-go")
 		if go:
 			strip(L, go)
-			under(go, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2(1, 1), sz - Vector2(2, 2)), YEL, 10, 3.0, Vector2(2, 3)))
-			fonts(go, 1.15, INK, 0.0)
+			under(go, func(d: Node2D, sz: Vector2): button(d, Rect2(Vector2(1, 1), sz - Vector2(2, 2)), STEEL, 11))
+			fonts(go, 1.0, Color.WHITE, 1.4)
 		var body := L.find(".chp-body")
-		if body: fonts(body, 1.15, null, 1.4)
+		if body: fonts(body, 1.0, null, 1.4)
 	var ng := L.find_id("#next-goal")
 	if ng:
 		strip(L, ng)
 		under(ng, func(d: Node2D, sz: Vector2):
-			panel(d, Rect2(Vector2.ZERO, sz), Color.WHITE, sz.y * 0.5, 3.0, Vector2(2, 4))
-			d.draw_colored_polygon(PackedVector2Array([Vector2(sz.x * 0.5 - 8, sz.y - 1.5), Vector2(sz.x * 0.5 + 8, sz.y - 1.5), Vector2(sz.x * 0.5, sz.y + 8)]), INK)
-			d.draw_colored_polygon(PackedVector2Array([Vector2(sz.x * 0.5 - 5, sz.y - 3), Vector2(sz.x * 0.5 + 5, sz.y - 3), Vector2(sz.x * 0.5, sz.y + 3)]), Color.WHITE))
+			nine(d, "panel", Rect2(Vector2.ZERO, sz), sz.y * 0.5 / 14.0, COAL.lightened(0.04))
+			nine(d, "rim_thin", Rect2(Vector2.ZERO, sz), sz.y * 0.5 / 14.0))
 		var ngt := L.find_id("#next-goal-t")
-		if ngt: font(ngt, 1.15, INK, 0.0)
+		if ngt: font(ngt, 1.0, YEL, 1.0)
 	_battle_btn(L)
 	for e in L.find_all(".chest-slot.empty"):
 		strip(L, e)
 		under(e, func(d: Node2D, sz: Vector2):
 			var r := Rect2(Vector2(2, 2), sz - Vector2(4, 4))
-			d.draw_style_box(sb(Color(0, 0, 0, 0.35), 12), r)
-			_dash_rect(d, r.grow(-2), Color(1, 1, 1, 0.28), 2.5))
+			nine(d, "inset", r, 0.9)
+			_dash_rect(d, r.grow(-6), Color(1, 1, 1, 0.16), 1.6))
 		var st := L.find_in(e, ".cs-state")
 		if st: font(st, 1.15, Color(1, 1, 1, 0.6), 0.0)
 
@@ -472,14 +729,19 @@ const VIC_TIER := 4   # zafer sandığı = kan sandığı (IV. kademe)
 static func _duo(L: Lyr, n: Lyr.N, col: Color, tier := 1) -> void:
 	if n == null: return
 	strip(L, n)
-	under(n, func(d: Node2D, sz: Vector2):
+	var hot := String(n.d.get("key", "")).contains("ready-now")
+	under(n, func(d: Drawer, sz: Vector2):
 		var r := Rect2(Vector2(1, 1), sz - Vector2(2, 6))
-		panel(d, r, col, 12, 4.0)
-		rays(d, r, Vector2(37, sz.y * 0.48), Color(1, 1, 1, 0.13), 14, 0.12, 4.0)
-		halftone(d, r.grow(-4), Color(0, 0, 0, 0.18), 7.0, 4, 2.0)
-		d.draw_circle(Vector2(37, sz.y * 0.48), 30, Color(0, 0, 0, 0.24)))
+		if hot:
+			var k := 0.5 + 0.5 * sin(d.t * 3.2)
+			nine(d, "glow", r.grow(1.0), 1.0, Color(GOLD, 0.25 + 0.4 * k))
+		nine(d, "panel", r, 1.0, col)
+		nine(d, "panel_gloss", r, 1.0)
+		if hot: nine(d, "rim_thin", r, 1.0)
+		soft(d, Vector2(37, sz.y * 0.48), Vector2(44, 40), Color(1.0, 0.72, 0.32, 0.30 if hot else 0.16))
+		if hot: sweep(d, r, d.t, 3.2, 0.12), hot)
 	for k in n.kids:
-		if String(k.d.key).begins_with(".duo-t"): fonts(k, 1.12, Color.WHITE, 1.6)
+		if String(k.d.key).begins_with(".duo-t"): fonts(k, 1.0, Color.WHITE, 1.5)
 		# sandık görseli yuvasını doldursun: merkezinden büyür, rozetle aynı merkezde
 		elif String(k.d.key).contains("duo-glyph"):
 			# durağan görsel yerine canlı sandık simgesi: net, yuvayı doldurur, yerinde hafifçe hareket eder
@@ -498,40 +760,30 @@ static func _battle_btn(L: Lyr) -> void:
 	for k in b.kids:
 		if String(k.d.key).begins_with(".bb-shine"): hide(L, k)
 	under(b, func(d: Drawer, sz: Vector2):
-		var r := Rect2(Vector2(2, 2), sz - Vector2(4, 8))
-		# nabız halkası
-		var k := fmod(d.t, 1.6) / 1.6
-		var gr := r.grow(3.0 + k * 10.0)
-		d.draw_style_box(sb(Color(0, 0, 0, 0), 20 + k * 8, 3.0, Color(YEL, 0.55 * (1.0 - k))), gr)
-		d.draw_style_box(sb(INK, 18), Rect2(r.position + Vector2(0, 7), r.size))
-		d.draw_style_box(sb(ORANGE, 18), r)
-		d.draw_style_box(sb(Color("#ffc21a"), 18), Rect2(r.position, Vector2(r.size.x, r.size.y * 0.56)))
-		rays(d, r, Vector2(r.size.x * 0.22, r.size.y * 0.5), Color(1, 1, 1, 0.12), 18, 0.08, 5.0)
-		# parıltı süpürmesi (2,6 sn'de bir)
-		var ks := fmod(d.t, 2.6) / 0.7
-		if ks < 1.0:
-			var x := lerpf(r.position.x - 60, r.end.x + 20, ks)
-			var box := PackedVector2Array([r.position + Vector2(5, 5), Vector2(r.end.x - 5, r.position.y + 5), r.end - Vector2(5, 5), Vector2(r.position.x + 5, r.end.y - 5)])
-			var q := PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 26, r.end.y), Vector2(x + 56, r.position.y), Vector2(x + 30, r.position.y)])
-			for c in Geometry2D.intersect_polygons(q, box):
-				if c.size() >= 3: d.draw_colored_polygon(c, Color(1, 1, 1, 0.3))
-		d.draw_line(r.position + Vector2(20, 8), Vector2(r.end.x - 20, r.position.y + 8), Color(1, 1, 1, 0.6), 3.0)
-		d.draw_style_box(sb(Color(0, 0, 0, 0), 18, 5.0), r), true)
+		var r := Rect2(Vector2(2, 0), sz - Vector2(4, 4))
+		# nefes alan kızıl-altın hale
+		var k := 0.5 + 0.5 * sin(d.t * 2.6)
+		nine(d, "glow", r.grow(2.0 + k * 3.0), 1.5, Color(1.0, 0.36, 0.22, 0.30 + 0.35 * k))
+		nine(d, "btn", r, 1.4, CRIMSON.lightened(0.06))
+		soft(d, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.95), Vector2(r.size.x * 0.42, r.size.y * 0.5), Color(1.0, 0.55, 0.2, 0.30))
+		nine(d, "btn_gloss", r, 1.4)
+		nine(d, "rim", r, 1.4)
+		sweep(d, r.grow(-4), d.t, 2.8, 0.30)
+		# köşede dolaşan altın kıvılcım
+		var g := fmod(d.t + 0.9, 2.8) / 0.8
+		if g < 1.0: glint(d, Vector2(r.end.x - 24, r.position.y + 5), 16.0 * sin(g * PI), Color(1, 0.95, 0.8, sin(g * PI))), true)
 	var tx := L.find(".bb-text")
 	if tx:
 		var kids: Array = []
 		_collect_text(tx, kids)
 		for i in kids.size():
 			var t: Lyr.N = kids[i]
-			if i == 0: font(t, 1.18, Color.WHITE, 3.0, 4.0)
-			else: font(t, 1.12, INK, 0.0)
+			if i == 0: font(t, 1.12, Color.WHITE, 2.6, 3.0)
+			else: font(t, 1.0, Color("#ffe3b0"), 1.2, 1.2)
 	var bl := L.find(".bb-blades")
 	if bl:
 		under(bl, func(d: Node2D, sz: Vector2):
-			var c := sz * 0.5
-			d.draw_circle(c + Vector2(2, 3), sz.x * 0.62, INK)
-			d.draw_circle(c, sz.x * 0.62, INK)
-			d.draw_circle(c, sz.x * 0.62 - 3.5, Color("#e8322c")))
+			medal(d, sz * 0.5, sz.x * 0.62, Color("#3a1620")))
 
 static func _collect_text(n: Lyr.N, out: Array) -> void:
 	if n.txt: out.append(n)
@@ -547,12 +799,13 @@ static func skin_slot(S: Lyr, t: String, st: String) -> void:
 	under(root, func(d: Drawer, sz: Vector2):
 		var r := Rect2(Vector2(2, 2), sz - Vector2(4, 6))
 		if ready:
-			var k := fmod(d.t, 1.2) / 1.2
-			d.draw_style_box(sb(Color(0, 0, 0, 0), 14 + k * 6, 3.0, Color(YEL, 0.7 * (1.0 - k))), r.grow(2.0 + k * 7.0))
-		panel(d, r, col.darkened(0.15) if not ready else col, 12, 3.5)
-		rays(d, r, Vector2(sz.x * 0.5, 38), Color(1, 1, 1, 0.12 if ready else 0.06), 14, 0.12, 4.0)
-		halftone(d, r.grow(-4), Color(0, 0, 0, 0.25), 7.0, 4, 1.8)
-		d.draw_rect(Rect2(r.position.x + 3, r.end.y - 26, r.size.x - 6, 23), Color(INK, 0.55)), ready)
+			var k := 0.5 + 0.5 * sin(d.t * 4.0)
+			nine(d, "glow", r.grow(1.0 + k * 2.0), 1.0, Color(GOLD, 0.35 + 0.5 * k))
+		nine(d, "panel", r, 1.0, COAL)
+		nine(d, "panel_gloss", r, 1.0)
+		soft(d, Vector2(sz.x * 0.5, sz.y * 0.42), Vector2(sz.x * 0.5, sz.y * 0.42), Color(col.lightened(0.15), 0.42 if ready else 0.26))
+		if ready: nine(d, "rim_thin", r, 1.0)
+		nine(d, "inset", Rect2(r.position.x + 5, r.end.y - 25, r.size.x - 10, 20), 0.6), ready)
 	for k in root.kids:
 		var key := String(k.d.key)
 		if key.begins_with(".cs-glow") or key.begins_with(".cs-rays"): hide(S, k)
@@ -560,11 +813,11 @@ static func skin_slot(S: Lyr, t: String, st: String) -> void:
 			if k.img:
 				k.d["_skin"] = true
 				k.img.visible = false
-				under(k, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2(-4, -1), sz + Vector2(8, 2)), YEL, 7, 2.5, Vector2(1, 2), false))
-				font(k, 1.15, INK, 0.0)
+				under(k, func(d: Node2D, sz: Vector2): button(d, Rect2(Vector2(-4, -1), sz + Vector2(8, 3)), GOLD, 8))
+				font(k, 1.0, Color.WHITE, 1.3)
 			else:
 				font(k, 1.2, Color.WHITE, 1.4, 1.5)
 		elif key.begins_with(".cs-skip"):
 			strip(S, k)
-			under(k, func(d: Node2D, sz: Vector2): panel(d, Rect2(Vector2.ZERO, sz), Color("#4cbf5e"), sz.y * 0.5, 2.5, Vector2(1, 2), false))
+			under(k, func(d: Node2D, sz: Vector2): button(d, Rect2(Vector2.ZERO, sz), GOLD, sz.y * 0.4))
 			font(k, 1.1, Color.WHITE, 1.2, 1.2)

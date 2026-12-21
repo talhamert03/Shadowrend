@@ -180,32 +180,27 @@ func _decks() -> void:
 			g.audio.play("click")
 			g.ui.show_set_guide(), 0.96)
 	var gold := Color("#f0c77a")
-	var ink := Color("#1a0d10")
 	var fb := UIK.font(true, 900)
 	var fs := UIK.font(false, 700)
 	var ov := Node2D.new()
 	ov.z_index = 2
 	ov.draw.connect(func():
 		var bar := Rect2(0, 0, barW, RH)
-		ov.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.45), 14), Rect2(bar.position + Vector2(0, 3), bar.size))
-		ov.draw_style_box(ComicSkin.sb(Color("#160c10"), 14, 1.5, Color(gold, 0.35)), bar)
+		ComicSkin.nine(ov, "inset", bar, 1.0)
 		for i in 3:
 			var I: Dictionary = info[i]
 			var r := Rect2(4.0 + i * segW, 4.0, segW - 0.0, RH - 8.0).grow_individual(0, 0, -3.0, 0)
 			if I.on:
-				ov.draw_style_box(ComicSkin.sb(Color("#3a2410"), 11), Rect2(r.position + Vector2(0, 2), r.size))
-				ov.draw_style_box(ComicSkin.sb(Color("#e8b456"), 11, 1.5, Color("#fff0c0")), r)
-				ov.draw_style_box(ComicSkin.sb(Color(1, 1, 1, 0.18), 11), Rect2(r.position, Vector2(r.size.x, r.size.y * 0.45)))
+				ComicSkin.button(ov, r, ComicSkin.CRIMSON, 12.0)
 			elif i > 0 and not info[i - 1].on:
 				ov.draw_line(Vector2(r.position.x - 1.5, r.position.y + 8), Vector2(r.position.x - 1.5, r.end.y - 8), Color(gold, 0.18), 1.0)
-			var tc: Color = ink if I.on else Color(1, 0.93, 0.85, 0.9)
-			var mc: Color = Color(ink, 0.75) if I.on else Color(gold, 0.6)
+			var tc: Color = Color.WHITE if I.on else Color(1, 0.93, 0.85, 0.75)
+			var mc: Color = Color("#ffe3b0") if I.on else Color(gold, 0.6)
 			ov.draw_string(fb, Vector2(r.position.x, r.position.y + 17), I18n.tx(str(I.name)), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, tc)
 			ov.draw_string(fs, Vector2(r.position.x, r.position.y + 33), I18n.tx(str(I.meta)), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 10, mc)
 		# SETLER düğmesi: altın çerçeveli, kitap simgesi
 		var sr := Rect2(barW + gap, 0, setW, RH)
-		ov.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.45), 14), Rect2(sr.position + Vector2(0, 3), sr.size))
-		ov.draw_style_box(ComicSkin.sb(Color("#2a1810"), 14, 2.0, gold), sr)
+		ComicSkin.button(ov, sr, ComicSkin.STEEL, 13.0)
 		var bc := sr.get_center() + Vector2(0, -7)
 		ov.draw_colored_polygon(PackedVector2Array([bc + Vector2(-11, -7), bc + Vector2(-1, -5), bc + Vector2(-1, 8), bc + Vector2(-11, 6)]), gold)
 		ov.draw_colored_polygon(PackedVector2Array([bc + Vector2(11, -7), bc + Vector2(1, -5), bc + Vector2(1, 8), bc + Vector2(11, 6)]), gold.darkened(0.15))
@@ -284,7 +279,7 @@ func _slots_and_stats() -> float:
 		shell.set_text(kp, str(pw))
 		var dw: float = kp.txt.text_width() - float(pill.d["_bw0"])
 		shell.fit_width(pill, float(pill.d["_pw0"]) + dw, true)
-		if pill.txt: pill.txt.position.x = float(pill.d["_tx0"]) + dw
+		ComicSkin.btn_layout(shell, pill)
 	# toplam statlar + setler
 	var tot := {}
 	var worn_items: Array = []

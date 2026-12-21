@@ -113,7 +113,7 @@ func _build() -> void:
 	ComicSkin.skin_shell(shell)
 	if _xpMat:
 		_xpMat.set_shader_parameter("c0", ComicSkin.YEL)
-		_xpMat.set_shader_parameter("c1", Color("#ff8a2a"))
+		_xpMat.set_shader_parameter("c1", Color("#e0a040"))
 	var gear := shell.find_id("#btn-settings")
 	var daily := shell.find_id("#tb-daily")
 	# yakalamada günlük görevler ikonu dişliden 3 px aşağıdaydı: aynı ebeveynde dikey ortala
@@ -683,7 +683,7 @@ func refresh_lv_dot() -> void:
 			_lvDot.draw_set_transform(Vector2(0, -2.0 * absf(sin(tt * 4.5))), 0.0, Vector2(k, k))
 			_lvDot.draw_circle(Vector2.ZERO, 12, Color(1, 0.82, 0.2, 0.2))
 			_lvDot.draw_circle(Vector2(1, 2), 7.5, Color(0, 0, 0, 0.5))
-			_lvDot.draw_circle(Vector2.ZERO, 7.5, Color("#ffd23a"))
+			_lvDot.draw_circle(Vector2.ZERO, 7.5, Color("#f6cf74"))
 			_lvDot.draw_arc(Vector2.ZERO, 7.5, 0, TAU, 24, Color("#3a2200"), 1.5, true)
 			_lvDot.draw_circle(Vector2(-2.2, -2.2), 2.0, Color(1, 1, 1, 0.8)))
 		_lvN.node.add_child(_lvDot)

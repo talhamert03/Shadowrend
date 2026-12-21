@@ -61,7 +61,7 @@ func _build_foot() -> void:
 		f.draw_rect(Rect2(_SR.position.x, 5, _SR.size.x, 3), Color(RED, 0.9)))
 	add_child(f)
 	_foot_n = f
-	var b := _cta(f, Vector2(_W.x * 0.5, FOOT * 0.5 + 2), _W.x - 64, 54, "TÜMÜNÜ AL (" + str(n) + ")", Color("#ff8a2a"), Color("#ffc21a"), _claim_all)
+	var b := _cta(f, Vector2(_W.x * 0.5, FOOT * 0.5 + 2), _W.x - 64, 54, "TÜMÜNÜ AL (" + str(n) + ")", Color("#e0a040"), Color("#ffc21a"), _claim_all)
 	b.set_meta("bob", 0.0)
 
 # ═════════════ içerik ═════════════
@@ -158,7 +158,7 @@ func _tier_panel(y: float, tier: int, mx: int) -> float:
 	_xp_bar.draw.connect(func():
 		var br := Rect2(0, 0, bw, 22)
 		_xp_bar.draw_style_box(ComicSkin.sb(INK, 11), Rect2(br.position + Vector2(2, 4), br.size))
-		_xp_bar.draw_style_box(ComicSkin.sb(Color("#1a080c"), 11, 3.5), br)
+		_xp_bar.draw_style_box(ComicSkin.sb(Color("#121019"), 11, 3.5), br)
 		if _xp_shown > 0.01:
 			var f := Rect2(4, 4, (bw - 8) * _xp_shown, 14)
 			_xp_bar.draw_style_box(ComicSkin.sb(YEL, 7), f)
@@ -313,7 +313,7 @@ func _card(rw: Dictionary, track: String, st: String, sz: Vector2) -> Node2D:
 	var n := Node2D.new()
 	var prem: bool = track == "premium"
 	var fill := CARD2 if prem else CARD
-	if st == "ready": fill = Color("#ffcf2a") if not prem else Color("#ffb020")
+	if st == "ready": fill = Color("#ffcf2a") if not prem else Color("#f0b23c")
 	var r := Rect2(-sz * 0.5, sz)
 	var big: bool = String(rw.kind) == "char" or String(rw.kind) == "chest"
 	n.draw.connect(func():

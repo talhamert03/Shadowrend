@@ -149,8 +149,8 @@ func doc(k: String, on_close := Callable()) -> void:
 		rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var fs := 11 if h4 or date else 13
-		rt.add_theme_font_override("normal_font", load("res://assets/fonts/Cinzel.ttf") if h4 else load("res://assets/fonts/ChakraPetch-Regular.ttf"))
-		rt.add_theme_font_override("bold_font", load("res://assets/fonts/ChakraPetch-SemiBold.ttf"))
+		rt.add_theme_font_override("normal_font", load("res://assets/fonts/Sansita-Black.ttf") if h4 else UIK.font(false, 500))
+		rt.add_theme_font_override("bold_font", UIK.font(false, 700))
 		rt.add_theme_font_size_override("normal_font_size", fs)
 		rt.add_theme_font_size_override("bold_font_size", fs)
 		rt.add_theme_color_override("default_color", Color("#d8a284") if h4 else (Color("#8b8494") if date else Color("#cfc8cf")))

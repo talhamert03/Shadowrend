@@ -9,7 +9,7 @@ const GOLD := Color("#f2c66d")
 const GOLD_HI := Color("#fff1c9")
 const GOLD_DK := Color("#8a6326")
 const INK := Color("#07060b")
-const PANEL := Color("#14111b")
+const PANEL := Color("#1c1a25")
 const EDGE := Color("#2c2535")
 const MUTED := Color("#8d8597")
 const TXT := Color("#f1ebe3")
@@ -159,7 +159,7 @@ func _fx_tick(dt: float) -> void:
 	var rm: bool = Settings.data.get("rm", false)
 	if not _confettiFired and t >= 0.22 and not rm and _confetti_on():
 		_confettiFired = true
-		var cols := [Color("#ffd23a"), Color("#ff6a3a"), Color("#fff3d6"), Color("#ffb020"), Color("#7ad8ff"), Color("#ff5fa2")]
+		var cols := [Color("#f6cf74"), Color("#ff6a3a"), Color("#fbf1dc"), Color("#f0b23c"), Color("#7ad8ff"), Color("#ff5fa2")]
 		for i in 70:
 			var an := randf_range(-PI * 0.92, -PI * 0.08)
 			var sp := randf_range(260.0, 620.0)
@@ -237,11 +237,14 @@ static func _ease_out(u: float) -> float:
 func _a(at: float, dur := 0.35) -> float: return _ease_out((t - at) / dur)
 
 # ── çizim yardımcıları ──
-func _text(txt: String, pos: Vector2, size: int, col: Color, f: Font, align := HORIZONTAL_ALIGNMENT_CENTER, w := -1.0) -> void:
+func _text(txt: String, pos: Vector2, size: int, col: Color, f: Font, align := HORIZONTAL_ALIGNMENT_CENTER, w := -1.0, ol := 0) -> void:
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := pos.x
 	if align == HORIZONTAL_ALIGNMENT_CENTER: x -= tw * 0.5
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: x -= tw
+	if ol > 0:
+		draw_string_outline(f, Vector2(x, pos.y + 1.6), txt, HORIZONTAL_ALIGNMENT_LEFT, w, size, ol, Color(0.05, 0.03, 0.07, col.a))
+		draw_string_outline(f, Vector2(x, pos.y), txt, HORIZONTAL_ALIGNMENT_LEFT, w, size, ol, Color(0.05, 0.03, 0.07, col.a))
 	draw_string(f, Vector2(x, pos.y), txt, HORIZONTAL_ALIGNMENT_LEFT, w, size, col)
 
 func _fit(txt: String, f: Font, size: int, maxw: float) -> int:
@@ -367,7 +370,7 @@ func _draw() -> void:
 	# ── istatistik satırı ──
 	var st_y := _y("stats")
 	var sa := _a(1.0, 0.4)
-	var fv := UIK.font(false, 700, 0.5)
+	var fv := UIK.font(true, 1000)
 	var fk := UIK.font(false, 600, 2.0)
 	for i in stats.size():
 		var cx := W * 0.5 + (i - 1) * 118.0
@@ -382,7 +385,8 @@ func _draw() -> void:
 	if pa2 > 0.0:
 		var yoff := 14.0 * (1.0 - pa2)
 		var pr := Rect2(24, py + yoff, W - 48, 150)
-		_rrect_b(pr, 16, Color(PANEL, 0.96 * pa2), Color(EDGE, pa2))
+		ComicSkin.nine(self, "panel", pr, 1.15, Color(ComicSkin.COAL, pa2))
+		ComicSkin.nine(self, "rim_thin", pr, 1.15, Color(1, 1, 1, pa2))
 		# panel üst ince altın şerit
 		draw_line(Vector2(pr.position.x + 40, pr.position.y + 0.5), Vector2(pr.end.x - 40, pr.position.y + 0.5), Color(GOLD, 0.35 * pa2), 1.0)
 		_text(I18n.t("ÖDÜLLER"), Vector2(W * 0.5, pr.position.y + 22), 10, Color(MUTED, pa2), fk)
@@ -460,27 +464,15 @@ func _draw() -> void:
 			var bs := Scr.pop_k(bk * 0.45, 0.3) if bk < 1.0 else 1.0 + 0.022 * sin((t - 1.87) * 4.2)
 			if _press == i: bs = 0.95
 			r = Rect2(r.get_center() - r.size * bs * 0.5, r.size * bs)
-			_rrect(Rect2(r.position + Vector2(0, 4), r.size), 14, Color(0, 0, 0, 0.45 * ba))
-			_rrect(r, 14, Color(GOLD_DK, ba))
-			var inner := r.grow(-1.5)
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color("#e2ad4e", ba)
-			sb.set_corner_radius_all(13)
-			sb.anti_aliasing = true
-			draw_style_box(sb, inner)
-			_rrect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.5)), 13, Color(1, 0.93, 0.72, 0.28 * ba))
-			# ışık süpürmesi
-			var sw := fmod(t - 2.0, 2.6)
-			if sw > 0.0 and sw < 0.6:
-				var sx := inner.position.x + inner.size.x * (sw / 0.6)
-				draw_polygon(PackedVector2Array([Vector2(sx - 30, inner.position.y + 2), Vector2(sx - 10, inner.position.y + 2), Vector2(sx - 30, inner.end.y - 2), Vector2(sx - 50, inner.end.y - 2)]),
-					PackedColorArray([Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba), Color(1, 1, 1, 0.22 * ba)]))
-			var lsz := _fit(String(B.label), fb, 18, r.size.x - 30)
-			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz * 0.36), lsz, Color("#2a1806", ba), fb)
+			ComicSkin.nine(self, "glow", r.grow(2.0), 1.1, Color(GOLD, (0.25 + 0.25 * sin((t - 1.87) * 4.2)) * ba))
+			ComicSkin.button(self, r, Color(ComicSkin.GOLD, ba), 15.0)
+			ComicSkin.sweep(self, r, t, 2.6, 0.26 * ba)
+			var lsz := _fit(String(B.label), fb, 22, r.size.x - 30)
+			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz * 0.33 - 1.0), lsz, Color(1, 1, 1, ba), fb, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 5)
 		else:
-			_rrect_b(r, 12, Color(1, 1, 1, 0.03 * ba), Color(EDGE.lightened(0.15), ba))
-			var lsz2 := _fit(String(B.label), fk, 13, r.size.x - 20)
-			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz2 * 0.36), lsz2, Color(TXT, 0.85 * ba), fk)
+			ComicSkin.button(self, r, Color(ComicSkin.STEEL, ba), 14.0)
+			var lsz2 := _fit(String(B.label), fb, 17, r.size.x - 20)
+			_text(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz2 * 0.33 - 1.0), lsz2, Color(TXT, ba), fb, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 4)
 	_draw_particles()
 
 func _gem_icon(c: Vector2, r: float, a: float) -> void:

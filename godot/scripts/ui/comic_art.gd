@@ -64,7 +64,7 @@ static func trophy(n: CanvasItem, c: Vector2, s: float, _t := 0.0) -> void:
 	n.draw_line(X.call(Vector2(-30, -32)), X.call(Vector2(-22, -6)), Color(1, 1, 1, 0.75), 5 * s, true)
 	n.draw_circle(X.call(Vector2(-33, -38)), 2.6 * s, Color(1, 1, 1, 0.8))
 	# kızıl yıldız amblem
-	ScrCeremony._star(n, X.call(Vector2(4, -20)), 14 * s, 6.5 * s, 5, Color("#e8322c"), 2.5 * s)
+	ScrCeremony._star(n, X.call(Vector2(4, -20)), 14 * s, 6.5 * s, 5, Color("#cf2436"), 2.5 * s)
 
 ## KULE ikonu (merkez c, s = ölçek; ~170*s yüksek). t: bayrak dalgası
 static func tower(n: CanvasItem, c: Vector2, s: float, t := 0.0) -> void:
@@ -107,7 +107,7 @@ static func tower(n: CanvasItem, c: Vector2, s: float, t := 0.0) -> void:
 	for i in range(6, -1, -1):
 		var u := i / 6.0
 		fl.append(X.call(Vector2(2 + u * 30, -118 + sin(t * 5.0 + u * 3.0) * 3.0 * u - u * 4.0)))
-	shape(n, fl, Color("#ffd23a"), 3.5 * s, Vector2(2, 3) * s)
+	shape(n, fl, Color("#f6cf74"), 3.5 * s, Vector2(2, 3) * s)
 	# pencereler (kemerli, sıcak ışık)
 	for wy in [-24.0, 18.0]:
 		var win := PackedVector2Array([X.call(Vector2(-8, wy + 14)), X.call(Vector2(-8, wy))])

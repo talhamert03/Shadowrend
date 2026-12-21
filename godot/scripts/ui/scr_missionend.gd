@@ -138,7 +138,7 @@ func _build_hero_fx() -> void:
 	add_child(_hfx)
 	extra.append(_hfx)
 	_confetti.clear()
-	var cols := [Color("#ffd23a"), Color("#ff6a3a"), Color("#fff3d6"), Color("#ffb020"), Color("#7ad8ff")] if won else [Color("#5a1418"), Color("#3a0a10"), Color("#ff3a4a")]
+	var cols := [Color("#f6cf74"), Color("#ff6a3a"), Color("#fbf1dc"), Color("#f0b23c"), Color("#7ad8ff")] if won else [Color("#5a1418"), Color("#3a0a10"), Color("#ff3a4a")]
 	for i in (60 if won else 30):
 		_confetti.append({"p": Vector2(randf_range(-170, 170), randf_range(-60, 10)), "v": Vector2(randf_range(-90, 90), randf_range(-320, -120)) if won else Vector2(randf_range(-20, 20), randf_range(10, 50)),
 			"c": cols[randi() % cols.size()], "r": randf() * TAU, "w": randf_range(-6, 6), "s": randf_range(3.0, 6.0), "d": randf() * 0.4})
@@ -192,7 +192,7 @@ func _build_hero_fx() -> void:
 		var o := Vector2(-tw * 0.5, fs * 0.35)
 		_hfx.draw_string_outline(f, o + Vector2(3, 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0, 0, 0, 0.85))
 		_hfx.draw_string_outline(f, o, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color("#1a0a06"))
-		var fill := Color("#ffd23a") if won else Color("#e8322c")
+		var fill := Color("#f6cf74") if won else Color("#cf2436")
 		_hfx.draw_string(f, o, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 		_hfx.draw_string(f, o + Vector2(0, -2), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.25 if won else 0.08))
 		_hfx.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))

@@ -124,6 +124,10 @@ func _line(f: Font, fs: int, s: String, x: float, y: float) -> void:
 		var dy: float = sh[2] / k
 		var bl: float = sh[3] / k
 		if c.a <= 0: continue
+		if bl < 0.0:
+			# mürekkep kontur: tek kontur glif katmanı
+			draw_string_outline(f, Vector2(x + dx, y + dy), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(ceil(-bl * 2.0)), c)
+			continue
 		if bl <= 0.5:
 			draw_string(f, Vector2(x + dx, y + dy), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 			continue
