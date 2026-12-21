@@ -1,4 +1,4 @@
-# Shadowrend — Oynanış ve Denge Tasarımı (v6, Aralık 2026)
+# Shadowrend — Oynanış ve Denge Tasarımı (v7, Aralık 2026)
 
 Bu belge oyunun "neden böyle" sorusuna cevaptır: bölüm uzunluğu, boss'lar, kahraman gücü,
 ekipman ve basma (+) sisteminin birbirine nasıl bağlandığı. Sayılar denge botuyla ölçüldü
@@ -31,11 +31,11 @@ Uyarılı saldırıları okumak ve kaçmak gerektirir. Ödül duygusu buradan ge
 Dünya 1'in ilk 4 görevi öğreticidir: 1:30 → 2:00 → 2:20 → 2:40.
 
 - Eskiden görevler ~5,5 dakikaydı. Artık 2–4 dakika.
-- XP %25 hızlandı. Koşu içinde yine Sv 9–13'e çıkılır; kart temposu korunur.
+- XP %25 hızlandı. Koşu içinde Sv 10–15'e çıkılır; kart temposu korunur.
 - **Totem savunması kaldırıldı.** Yerine 5. ve 8. görevlerde rakip boss gelir. Haritada bu adalar
   kafatası mührüyle işaretlenir.
-- **Dalga sonu:** sürü artık ölmüyor. Düşmanlar kahramandan kaçıp ekrandan çıkar. Bu sırada XP
-  vermez ve temas hasarı yapmaz. Eskiden herkesin ölüp XP bırakması oyunu fazla kolaylaştırıyordu.
+- **Dalga sonu:** sürü artık ölmüyor. Düşmanlar kahramandan kaçıp ekrandan çıkar. Bu sırada temas
+  hasarı yapmaz. Yerdeki ruhlar kahramana çekilir, canın %12'si dolar.
 
 ## 3. Boss'lar
 
@@ -65,8 +65,16 @@ Batak Anası (ejderha) eski modeliyle kaldı.
   2,3 → 1,8 → 1,4 sn.
 - **Süre hedefi:** beklenen güçteki oyuncu (bot becerisi 0,5) dünya boss'unu ~50 sn'de, rakip
   boss'u ~30 sn'de devirir. Gündelik oyuncu için bu 1–2 dakikadır.
-- **Ölçüm:** eski canla boss D2+'da 4–12 sn'de eriyordu. Yeni can çarpanı D1'de ×1,7,
-  D2–D10'da ×5,0 → ×11,4. Rakip boss bunun ×0,65'idir.
+- **v7 düzeltmesi:** v6 ölçümünden sonra dalga sonunda ruhların otomatik toplanması kaldırılmıştı.
+  Kahraman belirgin zayıf kaldı ve bot boss görevlerini hiç kazanamadı (0/17). v7'de:
+  - Dalga bitince tüm ruhlar kahramana çekilir ve canın %12'si dolar. Boss gelirken %30'u dolar.
+  - Seviye eğrisi `6·1,2^(sv−1) + 4·sv − 3`: ilk kartlar çok daha hızlı gelir.
+  - Boss can çarpanı D1'de ×0,24, D2–D10'da ×0,29 → ×0,81. Rakip boss bunun ×0,85'i.
+  - Boss vuruşu ilk dünyalarda yumuşaktır (D1 ×0,50 → D4+ ×0,8).
+  - Silahlar, dibinde başka düşman yokken menzildeki boss'u hedefler. Eskiden hasarın
+    yalnız üçte biri boss'a gidiyordu.
+  - **Yakın dövüşçüler** her vuruşu yarı alır, öldürdükçe canının %0,8'ini geri kazanır ve boss'a
+    %50 fazla vurur. Risk alan oyun biçimi böyle ödüllenir.
 - **Botun kaybetme oranı:** boss görevlerinde ~%20. Boss bir sınav olmalı, ama beklenen güçte
   geçilebilmeli.
 
@@ -157,7 +165,8 @@ Gündelik oyuncunun beklenen eğrisi (bot matrisi bununla oynar):
   hiçbir zaman "zorunlu" olmaz.
 
 **Kontrol (bot, beklenen güç, beceri 0,5).**
-- D1–D10'da 5. ve 10. görev: 24 koşunun 19'u kazanıldı.
+- **v7 (56 koşu, 14 farklı kahraman):** boss görevlerinin %75'i kazanıldı. D1–D4: 29/32,
+  D6–D10: 13/24. İlk dünyalar cömert, son dünyalar sınav.
 - Hayatta kal görevlerinde bot neredeyse hep kazanır, en düşük canı %40–100 arasında kalır.
 - Zorluk boss'larda yoğunlaşır. Bu bilinçli bir tercih.
 

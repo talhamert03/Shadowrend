@@ -863,6 +863,8 @@ func _update_camera(g) -> void:
 	voidGround.position.x = cx
 	voidGround.position.z = cy
 	_update_screen_quad()
+	_quadCam = Vector2(g.cam.x, g.cam.y)
+	if g._botMode: _botG = g
 
 ## ekranın zemindeki izdüşümü (yamuk): menzilli silahlar yalnız EKRANDAKİ düşmanı hedefler.
 ## Kenarlardan pay bırakılır (üstte HUD, yanlarda çerçeve) — düşman görünmeden vurulmaz.
@@ -882,10 +884,14 @@ func _update_screen_quad() -> void:
 		q.append(Vector2(w.x, w.z))
 	screen_quad = q
 
+var _quadCam := Vector2.ZERO
+var _botG = null   # yalnız denge botu: kamera seyrek çizilir, dörtgen oyuncu kamerasına kaydırılır
+
 func on_screen(x: float, y: float) -> bool:
 	var q := screen_quad
 	if q.size() != 4: return true
 	var p := Vector2(x, y)
+	if _botG: p -= Vector2(_botG.cam.x, _botG.cam.y) - _quadCam
 	var sgn := 0.0
 	for i in 4:
 		var a: Vector2 = q[i]

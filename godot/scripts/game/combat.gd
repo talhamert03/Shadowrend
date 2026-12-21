@@ -33,8 +33,8 @@ static func apply_hit(game, e: Ent.Enemy, base: float, angle: float = 0.0, knock
 	var r := roll_damage(game, base, extra_crit)
 	e.lastCrit = r.crit
 	if e.weakT > 0: r.dmg = JS.round_js(r.dmg * 1.5)
-	# yakın dövüşçü boss dibinde risk alır: karşılığında boss’a %35 fazla vurur
-	if e.isBoss and game.player.brawler: r.dmg = JS.round_js(r.dmg * 1.35)
+	# yakın dövüşçü boss dibinde risk alır: karşılığında boss’a %50 fazla vurur
+	if e.isBoss and game.player.brawler: r.dmg = JS.round_js(r.dmg * 1.5)
 	if e.shieldHp > 0:
 		var ab := minf(e.shieldHp, r.dmg * 0.7)
 		e.shieldHp -= ab
@@ -140,8 +140,8 @@ static func damage_player(game, raw: float, sx = null, sy = null) -> void:
 	# zırh: azalan getiri (Brotato tarzı) — düz çıkarmada ~20 zırh zayıf düşmanları 1 hasara indirip
 	# oyuncuyu ölümsüz yapıyordu. Düşük zırhta eski değerlerle neredeyse aynı.
 	var dmg := maxf(1.0, JS.round_js(raw * ARMOR_K / (ARMOR_K + maxf(0.0, p.armor))))
-	# yakın dövüşçü sürünün içinde durur: aldığı her vuruş %45 hafifler
-	if p.brawler: dmg = maxf(1.0, JS.round_js(dmg * 0.55))
+	# yakın dövüşçü sürünün içinde durur: aldığı her vuruş %50 hafifler
+	if p.brawler: dmg = maxf(1.0, JS.round_js(dmg * 0.5))
 	p.hp -= dmg
 	p.invuln = p.invulnTime
 	p.hurtT = 0.34

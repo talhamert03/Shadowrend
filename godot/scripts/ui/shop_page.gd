@@ -339,6 +339,16 @@ func _ad_tap() -> void:
 
 ## vitrin kartı: SADE ve temiz — koyu mat kart, kademe renginde ince kenar, sandığın arkasında yumuşak
 ## ışık, altında hafif gölge. Sandık görseli kartın tam ortasına betikten yerleştirilir.
+## yakalanan ince çerçeveli kart zemini → kalın kömür levha, tepede renkli yumuşak ışık
+func _slab(L: Lyr, col: Color, mixk: float) -> void:
+	var n: Lyr.N = L.nodes[0]
+	if n.img: n.img.visible = false
+	ComicSkin.under(n, func(d: Node2D, sz: Vector2):
+		var R := Rect2(Vector2.ZERO, sz)
+		ComicSkin.nine(d, "panel", R, 1.1, ComicSkin.COAL.lerp(col, mixk))
+		ComicSkin.nine(d, "panel_gloss", R, 1.1)
+		ComicSkin.soft(d, Vector2(sz.x * 0.5, sz.y * 0.34), Vector2(sz.x * 0.42, sz.y * 0.36), Color(col, 0.16)))
+
 func _restyle_vcard(V: Lyr, t: String) -> void:
 	var root: Lyr.N = V.nodes[0]
 	if root.img: root.img.visible = false
@@ -353,26 +363,20 @@ func _restyle_vcard(V: Lyr, t: String) -> void:
 	var gc := ChestModel.glow_of(tier)
 	var W: float = root.size.x
 	var H: float = root.size.y
-	var ink := Color(0.04, 0.02, 0.06)
 	var cx := W * 0.5
 	var cy := 106.0
 	var fr := Node2D.new()
 	fr.draw.connect(func():
 		var R := Rect2(0, 0, W, H)
-		fr.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.5), 14), Rect2(R.position + Vector2(0, 5), R.size))
-		fr.draw_style_box(ComicSkin.sb(ink, 14), R.grow(1.5))
-		fr.draw_style_box(ComicSkin.sb(Color(gc, 1.0).darkened(0.25), 13), R)
-		var I := R.grow(-1.6)
-		fr.draw_style_box(ComicSkin.sb(Color("#1f1d28"), 12), I)
-		fr.draw_style_box(ComicSkin.sb(Color("#1e1626"), 12), Rect2(I.position, Vector2(I.size.x, I.size.y * 0.34)))
+		# kalın kömür levha (ince çerçeve yok); kademe rengi yalnız tepedeki ışıkta
+		ComicSkin.nine(fr, "panel", R, 1.1, ComicSkin.COAL.lerp(Color(gc, 1.0), 0.16))
+		ComicSkin.nine(fr, "panel_gloss", R, 1.1)
 		# sandığın altında yumuşak gölge
 		var gy: float = (50.0 + H - 74.0) * 0.5 + minf(W * 1.02, (H - 124.0) * 0.98) * 0.33
 		fr.draw_set_transform(Vector2(cx, gy), 0.0, Vector2(1.0, 0.22))
 		fr.draw_circle(Vector2.ZERO, W * 0.40, Color(0, 0, 0, 0.42))
 		fr.draw_circle(Vector2.ZERO, W * 0.28, Color(0, 0, 0, 0.25))
-		fr.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# isim altı ince çizgi
-		fr.draw_rect(Rect2(cx - 22.0, 43.0, 44.0, 1.4), Color(gc, 0.75)))
+		fr.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
 	root.node.add_child(fr)
 	root.node.move_child(fr, 0)
 	# sandığın arkasında kademe renginde yumuşak ışık (toplamsal)
@@ -448,6 +452,7 @@ func _market() -> void:
 		var C := _add("mkg" + str(r) + "_" + ("got" if o.got else "n"), K, Vector2((i % 2) * MK_GC_STEP.x, y + (i / 2) * MK_GC_STEP.y))
 		if C == null: continue
 		gh = C.nodes[0].size.y
+		_slab(C, [Color("#8f8a9c"), Color("#4fa8ff"), Color("#a66bff"), Color("#ffb52e"), Color("#ff5a4a")][r - 1], 0.10)
 		_gear_card(C, o)
 	if gears.size(): y += ceilf(gears.size() / 2.0) * MK_GC_STEP.y - (MK_GC_STEP.y - gh)
 	if box: shell.resize_h(box, y)
@@ -476,10 +481,7 @@ func _mk_head(K: String, title: String, col: String, y: float, cw: float) -> flo
 		var gap := tw * 0.5 + 12.0
 		for sd in [-1.0, 1.0]:
 			var x0: float = mid + sd * gap
-			var x1: float = mid + sd * (cw * 0.5 - 4.0)
-			var pts := PackedVector2Array([Vector2(x0, 12.5), Vector2(x1, 12.5)])
-			dn.draw_polyline_colors(pts, PackedColorArray([Color(c, 0.75), Color(c, 0.0)]), 1.5, true)
-			dn.draw_circle(Vector2(x0 + sd * 3.0, 12.5), 2.2, c))
+			dn.draw_circle(Vector2(x0 + sd * 3.0, 12.5), 2.6, c))
 	L.nodes[0].node.add_child(dn)
 	L.nodes[0].node.add_child(t)
 	return y + 34.0
@@ -503,13 +505,10 @@ func _hero_tile(K: String, o: Dictionary, pos: Vector2, w: float) -> float:
 	var tag: String = "YENİ KAHRAMAN" if unlock else str(MK_RAR_TAG.get(clampi(int(o.rar), 1, 4), ""))
 	dn.draw.connect(func():
 		var R := Rect2(0, 0, w, H)
-		# gölge + dış ışıma
-		dn.draw_style_box(ComicSkin.sb(Color(0, 0, 0, 0.45), 13), Rect2(R.position + Vector2(0, 4), R.size))
-		dn.draw_style_box(ComicSkin.sb(Color(rc, 0.16), 15), R.grow(3.0))
-		# gövde: koyu, üstten nadirlik renginde hafif ışık
-		dn.draw_style_box(ComicSkin.sb(Color("#140e18"), 12, 1.5, Color(rc, 0.85)), R)
-		var grad := PackedColorArray([Color(rc, 0.0), Color(rc, 0.0), Color(rc, 0.18), Color(rc, 0.18)])
-		dn.draw_polygon(PackedVector2Array([Vector2(2, H * 0.55), Vector2(w - 2, H * 0.55), Vector2(w - 2, H - 2), Vector2(2, H - 2)]), grad)
+		ComicSkin.nine(dn, "panel", R, 1.1, ComicSkin.COAL.lerp(Color(rc, 1.0), 0.22))
+		ComicSkin.nine(dn, "panel_gloss", R, 1.1)
+		var grad := PackedColorArray([Color(rc, 0.0), Color(rc, 0.0), Color(rc, 0.14), Color(rc, 0.14)])
+		dn.draw_polygon(PackedVector2Array([Vector2(6, H * 0.55), Vector2(w - 6, H * 0.55), Vector2(w - 6, H - 9), Vector2(6, H - 9)]), grad)
 		# portre çerçevesi (resim üstte çizilir), alttan karartma
 		dn.draw_style_box(ComicSkin.sb(Color("#0a070c"), 9), pr.grow(1.5)))
 	host.add_child(dn)
@@ -717,6 +716,7 @@ func _stone_shop() -> void:
 	var h := 0.0
 	if x2:
 		var N := _add("x2_note", K)
+		if N: _slab(N, Color("#c8203a"), 0.35)
 		if N: h = maxf(h, N.position.y + N.nodes[0].size.y)
 	for p in D.STONE_PACKS:
 		# her zaman ışıklı (rozetli, parlak çerçeveli) paket; ilk alışveriş ×2 iken üstüne
@@ -724,6 +724,7 @@ func _stone_shop() -> void:
 		var P := _add("sp_" + str(p.id), K)
 		if P == null: continue
 		_pack_lyr[p.id] = P
+		_slab(P, Color("#8a5cf0"), 0.12)
 		if x2:
 			# ×2 notu yakalamadaki paketlerin üstündeydi: ışıklı paketleri ×2 yerleşimine kaydır
 			var ry := float(Lyr.load_json("sp_" + str(p.id) + "_x2").get("rect", [0, 0])[1]) - float(Lyr.load_json("sp_" + str(p.id)).get("rect", [0, 0])[1])

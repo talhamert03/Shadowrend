@@ -356,7 +356,7 @@ func missionDef(w: int, m: int) -> Dictionary:
 	# ~50 sn, rakip boss ~30 sn (botun becerisi 0,5; gündelik oyuncuda 1–2 dk).
 	# v7 yeniden ölçüm (yeni seviye eğrisi, 12 koşu): eski çarpan (×1,7 / ×5–11,4) 100–220 sn'lik can süngeriydi
 	# ve bot 17 boss görevinin 17'sini kaybediyordu. Hedef aynı: dünya boss'u ~45 sn, rakip ~30 sn.
-	bossHpMul *= 0.24 if w == 1 else 0.34 + (w - 2) * 0.08
+	bossHpMul *= 0.24 if w == 1 else 0.29 + (w - 2) * 0.065
 	if rival: bossHpMul *= 0.85
 	var objective: String
 	if rival:
