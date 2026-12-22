@@ -416,7 +416,9 @@ func boot() -> void:
 				g.meta.account.level = maxi(int(g.meta.account.level), int(x))
 			menu.refresh_lv_dot()
 		if _arg("ciopen") != "":
-			get_tree().create_timer(float(_arg("shopbuy_t", "6"))).timeout.connect(func(): chest_inspect(int(_arg("ciopen"))))
+			(func():
+				while is_instance_valid(g.boot_screen): await get_tree().process_frame
+				chest_inspect(int(_arg("ciopen")))).call()
 		return
 	if _arg("autorun") != "":
 		var ch := _arg("char", "")
@@ -771,6 +773,27 @@ func _process(_dt: float) -> void:
 			get_viewport().get_texture().get_image().save_png(_shot.replace(".png", "_" + str(_gsI) + ".png"))
 			_gsI += 1
 			if _gsI >= L.size() and _arg("quit") != "": get_tree().quit()
+		return
+	# geliştirici: vshots=0.2,0.5,… — sandık inceleme / popup'ın kendi saatine göre çoklu kare; vact=t:unlock|open|poke
+	var vs := _arg("vshots", "")
+	if vs != "":
+		var V = chestinspect.view
+		if _arg("homein") != "":      # geliştirici: ana sayfa girişi (homein=1, kendi saatiyle)
+			if is_instance_valid(g.boot_screen): return
+			if not has_meta("hin"): set_meta("hin", true); menu.home_in()
+			V = {"t": menu._t - menu.hin_t0}
+		if V == null: return
+		var va := _arg("vact").split(":")
+		if va.size() == 2 and not has_meta("va") and V.t >= float(va[0]):
+			set_meta("va", true)
+			if va[1] == "unlock": chestinspect._unlock()
+			elif va[1] == "open": chestinspect._open_chest()
+			else: V.poke()
+		var VL := vs.split(",")
+		if V.t >= float(VL[_gsI]):
+			get_viewport().get_texture().get_image().save_png(_shot.replace(".png", "_" + str(_gsI) + ".png"))
+			_gsI += 1
+			if _gsI >= VL.size(): get_tree().quit()
 		return
 	# geliştirici: mshots=6.0,6.3,… — menüde duvar saatine göre çoklu kare (shot yolu + _i)
 	var ms := _arg("mshots", "")

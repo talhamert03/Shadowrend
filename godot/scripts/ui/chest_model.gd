@@ -124,6 +124,26 @@ static func _split(tier: int) -> Array:
 		out.append(stn.commit())
 	out.append(m0.albedo_texture if m0 else null)
 	out.append(zh)
+	# gövdenin gerçek ön yüzü (kilit bölgesi): öne bakan üçgenlerin alan ağırlıklı orta derinliği.
+	# Çene / boynuz gibi çıkıntılar zh'yi büyüttüğünden kapatma levhası buna göre konur.
+	var Z := []; var tot := 0.0
+	for t in range(0, ib.size(), 3):
+		var A := V[ib[t]]; var B := V[ib[t + 1]]; var C := V[ib[t + 2]]
+		var c := (A + B + C) / 3.0
+		if absf(c.x) > float(R[3]) + 0.05 or c.y > seam - 0.02 or c.y < seam - float(R[2]) or c.z < 0.0: continue
+		var nn := (B - A).cross(C - A)
+		var ar := nn.length()
+		if ar < 1e-9 or absf(nn.z) < ar * 0.7: continue
+		Z.append([c.z, ar]); tot += ar
+	Z.sort_custom(func(a, b): return a[0] < b[0])
+	var fz := zh - 0.082
+	var acc := 0.0
+	for e in Z:
+		acc += e[1]
+		if acc >= tot * 0.35:
+			fz = minf(fz, float(e[0]) - 0.02)
+			break
+	out.append(fz)
 	inst.free()
 	_real_cache[src] = out
 	return out
@@ -169,7 +189,8 @@ func _build_real(tier: int) -> Dictionary:
 	var plate := StandardMaterial3D.new()
 	plate.albedo_color = Color(0.11, 0.10, 0.13); plate.roughness = 0.6; plate.metallic = 0.4
 	var pq := QuadMesh.new(); pq.size = Vector2(float(R[3]) * 2.0 * sc + 1.0, float(R[2]) * sc + 0.6)
-	_mi(pq, plate, root, Vector3(0, hy - float(R[2]) * sc * 0.5, (zh - 0.082) * sc))
+	_mi(pq, plate, root, Vector3(0, hy - float(R[2]) * sc * 0.5, float(SP[4]) * sc))
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("chestdbg"): print("LEVHA t", tier, " zh=", zh, " on=", SP[4])
 	for lp in [Vector3(0, hy + 2.0, 34.0), Vector3(38.0, hy * 0.5, 6.0)]:
 		var ol := OmniLight3D.new()
 		ol.light_color = gc; ol.light_energy = 0.45; ol.omni_range = 64.0; ol.omni_attenuation = 1.4

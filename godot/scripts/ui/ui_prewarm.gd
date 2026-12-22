@@ -14,7 +14,7 @@ const PAGES := {
 	"magaza": ["pg_magaza", "deal_", "fb_", "sec_", "vc_", "mkh", "mkg", "mkp_", "mkx_", "mk_empty", "x2_note", "sp_", "ex_", "cb_"],
 	"etkinlik": ["pg_etkinlik", "ev_"],
 	"dunyalar": ["pg_dunyalar", "wsel_", "cn_"],
-	"_cer": ["cer_", "cs_", "ci_"],
+	"_cer": ["cer_", "cs_"],
 }
 const ORDER := ["kahraman", "cephane", "magaza", "etkinlik", "dunyalar"]
 const CANVAS_SHADERS := ["pie_badge", "rgrad", "img_round", "cer_beam", "text_fill", "ult_ring", "lyr_clip_add",

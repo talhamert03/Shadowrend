@@ -82,6 +82,7 @@ func open(p := "savas") -> void:
 	prewarm.start()
 	refresh_wallet(true)
 	_top()
+	if not Scr.boot_lock: home_in()
 
 func close() -> void:
 	visible = false
@@ -377,6 +378,7 @@ func set_page(p: String, instant := false) -> void:
 		for k in pages: (pages[k] as Node2D).visible = k == p
 		_reset_page(L)
 		return
+	if p == "savas": home_in(0.12)
 	var fw := ORDER.find(p) > ORDER.find(prev)
 	_slide_pair(pages[prev], L, fw, 0.0)
 	_stagger(L)
@@ -406,6 +408,46 @@ func _stagger(page_n: Node2D) -> void:
 			(L as Lyr).set_dyn(k)
 			i += 1
 		return
+
+## ana sayfa girişi: ekran sırayla kurulur — sandık şeritleri yanlardan, harita kartı büyüyerek,
+## bölüm şeridi ve SAVAŞ yayla, yuvalar tek tek alttan (toplam ~0,9 sn; dokunuşu engellemez)
+var _hin: Array = []          # [{L, n, t0, d, from, sc, back}]
+var hin_t0 := -99.0
+func home_in(delay := 0.0) -> void:
+	if home == null or Settings.data.get("rm", false) or page != "savas": return
+	for H in _hin: _hin_set(H, 1.0)
+	_hin.clear()
+	hin_t0 = _t + delay
+	var add := func(L: Lyr, n: Lyr.N, at: float, from: Vector2, sc := 1.0, d := 0.42, back := 1.5) -> void:
+		if n == null or n.hidden: return
+		_hin.append({"L": L, "n": n, "t0": hin_t0 + at, "d": d, "from": from, "sc": sc, "back": back})
+	add.call(home, home.find_id("#free-chest"), 0.0, Vector2(-70, 0))
+	add.call(home, home.find_id("#victory-chest"), 0.05, Vector2(70, 0))
+	add.call(home, home.find_id("#home-map"), 0.07, Vector2(0, 26), 0.92, 0.46)
+	add.call(home, home.find_id("#map-pedestal"), 0.18, Vector2(0, 34), 0.94)
+	add.call(home, home.find_id("#next-goal"), 0.25, Vector2(0, 16), 0.7, 0.34)
+	add.call(home, home.find(".battle-dock"), 0.3, Vector2(0, 40), 0.72, 0.5, 2.6)
+	var E := home.find_all(".chest-slot.empty")
+	for i in 4:
+		var at := 0.38 + i * 0.07
+		if _slotL[i]: add.call(_slotL[i], (_slotL[i] as Lyr).nodes[0], at, Vector2(0, 56), 0.8, 0.44, 2.4)
+		elif i < E.size(): add.call(home, E[i], at, Vector2(0, 56), 0.8, 0.44, 2.4)
+	for H in _hin: _hin_set(H, 0.0)
+
+func _hin_set(H: Dictionary, k: float) -> void:
+	if not is_instance_valid(H.L): return
+	var n: Lyr.N = H.n
+	if k >= 1.0:
+		n.op_mul = 1.0
+		n.extra = Transform2D.IDENTITY
+	else:
+		var q := k - 1.0
+		var c1: float = H.back
+		var e := 1.0 + (c1 + 1.0) * q * q * q + c1 * q * q
+		var sc := lerpf(float(H.sc), 1.0, e)
+		n.op_mul = clampf(k * 2.6, 0.0, 1.0)
+		n.extra = Transform2D(0, Vector2(sc, sc), 0, (H.from as Vector2) * (1.0 - e))
+	(H.L as Lyr).set_dyn(n)
 
 ## sayfa durumunu etkinleştir: alt menü vurgusu, sayfa adı, (gerekirse) kurulum
 func _activate(p: String) -> Node2D:
@@ -586,6 +628,10 @@ func _process(dt: float) -> void:
 	_t += dt
 	_idle_refresh(dt)
 	if page == "savas": _anim_slots()
+	for H in _hin.duplicate():
+		var kh0 := (_t - float(H.t0)) / float(H.d)
+		if kh0 >= 0.0: _hin_set(H, kh0)
+		if kh0 >= 1.0: _hin.erase(H)
 	for S in _slides.duplicate():
 		var L: Node2D = S.L
 		var k := minf(1.0, (_t - float(S.t0)) / float(S.dur))

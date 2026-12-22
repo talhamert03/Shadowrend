@@ -15,25 +15,15 @@ const CAM_DIR := Vector2(0.242, 0.970)
 static var _meta: Dictionary
 static var _tex := {}
 static var _env: Environment      # tüm sahnelerde ortak: gökyüzü ışıması bir kez hesaplanır
-static var _scenes := {}          # kademe → PackedScene (bir kez yüklenir, açılışta disk/ayrıştırma yok)
-static var _want := {}            # kademe → arka planda yükleniyor
+static var _want := {}            # istenen modeller (bir kez)
 
 ## modeli arka planda yüklemeye başla (menü boştayken; açılış anında hazır olsun)
 static func want(k: int) -> void:
-	k = clampi(k, 1, 7)
-	if _scenes.has(k) or _want.has(k): return
-	var path := BASE + "t" + str(k) + ".glb"
-	if ResourceLoader.load_threaded_request(path) == OK: _want[k] = path
-
-static func scene(k: int) -> PackedScene:
-	k = clampi(k, 1, 7)
-	if not _scenes.has(k):
-		if _want.has(k):
-			_scenes[k] = ResourceLoader.load_threaded_get(_want[k])
-			_want.erase(k)
-		else:
-			_scenes[k] = load(BASE + "t" + str(k) + ".glb")
-	return _scenes[k]
+	var R: Array = ChestModel.REAL[clampi(k, 1, 7)]
+	var path := ChestModel.REAL_DIR + "t" + str(int(R[0])) + ".glb"
+	if _want.has(path): return
+	_want[path] = true
+	ResourceLoader.load_threaded_request(path)
 
 var vp: SubViewport
 var spr: Sprite2D
@@ -324,50 +314,6 @@ func set_tier(k: int) -> void:
 	for s in _sparks:
 		s.life = 0.0
 		(s.m as Node3D).visible = false
-
-func _fix(n: Node) -> void:
-	if n is MeshInstance3D:
-		var mi := n as MeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for si in mi.mesh.get_surface_count():
-			var m0 := mi.mesh.surface_get_material(si)
-			if m0 == null: continue
-			var nm := m0.resource_name
-			var m := _mat_for(nm, m0)
-			mi.set_surface_override_material(si, m)
-	for c in n.get_children(): _fix(c)
-
-func _mat_for(nm: String, m0: Material) -> Material:
-	if _mats.has(nm): return _mats[nm]
-	var m := m0.duplicate() as BaseMaterial3D
-	var d: Dictionary = _T.get("mats", {}).get(nm, {})
-	if nm == "INK":
-		m = StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_FRONT
-		m.albedo_color = (m0 as BaseMaterial3D).albedo_color
-		m.render_priority = -1
-	elif nm.begins_with("ADD_") or nm.begins_with("ALP_") or nm.begins_with("UNL_"):
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		if not nm.begins_with("UNL_"):
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED if not d.get("depthWrite", false) else BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-		if nm.begins_with("ADD_"): m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		if int(d.get("side", 0)) == 2: m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if d.get("po", false): m.render_priority = 2
-		if d.get("vc", false): m.vertex_color_use_as_albedo = true
-	else:
-		if d.get("vc", false): m.vertex_color_use_as_albedo = true
-		var e = d.get("emissive")
-		if e != null and String(e) != "#000000":
-			m.emission_enabled = true
-			m.emission = Color(String(e))
-			m.emission_energy_multiplier = float(d.get("ei", 0))
-			# three: emissive × emissiveMap (Godot varsayılanı toplama)
-			if m.emission_texture: m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		if _sheen: m.next_pass = _sheen
-	_mats[nm] = m
-	return m
 
 func _build_chest_fx() -> void:
 	var MY: float = meta().get("dim", {}).get("mouthY", 27.2)

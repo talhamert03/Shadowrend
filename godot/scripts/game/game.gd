@@ -370,6 +370,7 @@ func _ready() -> void:
 	ui.boot_veil(false)
 	await _boot_step(0.94)
 	for i in 3: await get_tree().process_frame
+	if ui and ui.menu.visible: ui.menu.home_in(0.25)      # perde kalkarken ana ekran sırayla kurulur
 	boot_screen.finish(func():
 		if audio: audio.play("boot")
 		# yükleme ekranı sönerken (0,6 sn) ve hemen sonrasında dokunuş menüye geçmez
