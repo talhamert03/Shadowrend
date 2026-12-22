@@ -55,7 +55,7 @@ func draw_frame() -> void:
 		g.mode.render(ctx)
 		g.events.render(ctx)
 		Prof.b("ov.ult"); g.ult.render(ctx); Prof.e("ov.ult")
-		Prof.b("ov.vfx"); g.vfx.render(g.ult); Prof.e("ov.vfx")
+		Prof.b("ov.vfx"); g.skills.fx.render(g.ult); g.vfx.render(g.ult); Prof.e("ov.vfx")
 		g.mode.arrow(ctx)
 		g.events.arrow(ctx)
 		_render_objective_arrow()

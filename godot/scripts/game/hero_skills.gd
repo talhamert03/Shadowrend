@@ -14,9 +14,11 @@ var strikes: Array = []       # gecikmeli darbeler: {x,y,t,dmg,r,c,fx}
 var pulls: Array = []         # çekim alanları: {x,y,t,r,dmg,c,hit}
 var hastes: Array = []        # [kalan, miktar]
 var scratch: Array = []
+var fx: SkillFx               # yeteneğe özel görsel katman
 
 func _init(g) -> void:
 	game = g
+	fx = SkillFx.new(g)
 
 ## Efsanevi eşya yetenekleri: kuşanılan her efsanevi eşya kendine özel, kısa ve göz alıcı bir yetenek
 ## verir. Kahraman yeteneklerinden ZAYIF (zayıf yetenek düzeyinin altında hasar, 9–14 sn bekleme,
@@ -41,6 +43,7 @@ const GEAR_AOE := 4
 
 func reset(char_id: String) -> void:
 	list.clear(); shots.clear(); strikes.clear(); pulls.clear()
+	fx.reset()
 	hastes.clear()   # oyuncu yeni koşuda zaten sıfırlanır
 	var defs: Array = D.HERO_SKILLS.get(char_id, [])
 	if OS.get_cmdline_user_args().has("noskills"): defs = []   # geliştirici: denge ölçümü (yeteneksiz)
@@ -59,6 +62,7 @@ func reset(char_id: String) -> void:
 			if it == null or int(it.rarity) != 4: continue
 			var gd: Dictionary = GEAR_SKILLS[str(gid)].duplicate()
 			gd["gear"] = true
+			gd["gid"] = str(gid)
 			gd["gicon"] = str(it.get("icon", ""))
 			gd["gmul"] = float(game.gear_mul(gid)) if game.has_method("gear_mul") else 1.0
 			list.append({"def": gd, "cd": float(gd.cd) * (0.7 + 0.2 * i), "max": float(gd.cd), "flash": 0.0})
@@ -85,6 +89,7 @@ func update(dt: float) -> void:
 			s.flash = 0.6
 		else:
 			s.cd = 0.4    # hedef yok: kısa süre sonra tekrar dene
+	fx.update(dt)
 	_tick_shots(dt)
 	_tick_strikes(dt)
 	_tick_pulls(dt)
@@ -139,21 +144,16 @@ func _cast(d: Dictionary) -> bool:
 				if str(d.kind) == "frost" and not e.isBoss:
 					e.frozenT = maxf(e.frozenT, float(d.get("freeze", 1.2)) * (0.5 if e.elite else 1.0))
 			if isHeal: p.heal(p.maxHp * float(d.heal))
-			g.vfx.ring(p.x, p.y, R, col, 0.5)
-			g.vfx.ring(p.x, p.y, R * 0.6, col.lightened(0.3), 0.35)
-			if g.renderer3d: g.renderer3d.spawn_cast(p.x, p.y, col.r, col.g, col.b)
-			for k in 18:
-				var a := TAU * k / 18.0
-				g.spawn_burst(p.x + cos(a) * R * 0.85, p.y + sin(a) * R * 0.85 - 6, hx, 2, 90, 2.6, 0.45, true)
-			# halka üstünde temaya uygun patlamalar (alev / vuruş kıvılcımı)
-			if g.renderer3d:
-				var fire: bool = str(d.get("fx", "")) == "flame"
-				for k in 8:
-					var a2 := TAU * k / 8.0 + randf() * 0.3
-					var qx: float = p.x + cos(a2) * R * 0.72
-					var qy: float = p.y + sin(a2) * R * 0.72
-					if fire: g.renderer3d.spawn_flame_impact(qx, qy, a2, 0.7)
-					else: g.renderer3d.spawn_hit(qx, qy, a2, 1, col.r, col.g, col.b)
+			var mt := SkillFx.motif(d)
+			fx.add("nova", mt, p.x, p.y, 1.25 if mt in ["web", "ice", "clock", "bone"] else 1.0, col, R)
+			if g.renderer3d and mt in ["fire", "scale"]:
+				for k in 6:
+					var a2 := TAU * k / 6.0 + randf() * 0.3
+					g.renderer3d.spawn_flame_impact(p.x + cos(a2) * R * 0.72, p.y + sin(a2) * R * 0.72, a2, 0.7)
+			for k in 12:
+				var a := TAU * k / 12.0
+				g.spawn_burst(p.x + cos(a) * R * 0.8, p.y + sin(a) * R * 0.8 - 6, hx, 1, 110, 2.8, 0.45, true)
+			g.add_shake(0.10)
 			if str(d.kind) == "frost" and g.renderer3d:
 				for e in es: g.renderer3d.spawn_hit(e.x, e.y, 0.0, 1, 0.7, 0.9, 1.0)
 		"bolts":
@@ -181,7 +181,8 @@ func _cast(d: Dictionary) -> bool:
 				var gr: bool = d.get("gear", false)
 				var sx0: float = p.x + cos(a) * 18.0
 				var sy0: float = p.y - 30.0 + sin(a) * 10.0
-				shots.append({"x": sx0, "y": sy0, "px": sx0, "py": sy0, "tgt": e, "tok": e.lifeTok, "dmg": dmg, "c": hx, "gear": gr,
+				shots.append({"x": sx0, "y": sy0, "px": sx0, "py": sy0, "tgt": e, "tok": e.lifeTok, "dmg": dmg, "c": hx,
+					"col": col, "m": SkillFx.motif(d), "i": k, "h": PackedVector2Array(), "gear": gr,
 					"sp": 520.0 if gr else 620.0, "heal": float(d.get("heal", 0.0)),
 					"vx": cos(a) * (340.0 if gr else 260.0), "vy": sin(a) * (340.0 if gr else 260.0) - 180.0, "t": 0.0})
 		"chain":
@@ -194,11 +195,11 @@ func _cast(d: Dictionary) -> bool:
 			var cur = g.weapons.aim_targets(p.x, p.y, 1, 380.0)
 			if cur.is_empty(): return false
 			var e = cur[0]
+			var cpts := PackedVector2Array([Vector2(cx, cy)])
 			for k in n:
 				if e == null: break
 				hit[e.get_instance_id()] = true
-				if g.renderer3d: g.renderer3d.spawn_lightning_arc(cx, cy, e.x, e.y)
-				g.vfx.bolt(cx, cy, e.x, e.y - 10, col)
+				cpts.append(Vector2(e.x, e.y - 12))
 				Combat.apply_hit(g, e, dmg * (1.0 - 0.08 * k), atan2(e.y - cy, e.x - cx), 0.0)
 				g.spawn_burst(e.x, e.y - 10, hx, 5, 140, 2.4, 0.35, true)
 				cx = e.x; cy = e.y
@@ -209,6 +210,8 @@ func _cast(d: Dictionary) -> bool:
 					var dd: float = (o.x - cx) * (o.x - cx) + (o.y - cy) * (o.y - cy)
 					if dd < bd: bd = dd; nx = o
 				e = nx
+			fx.add("chain", SkillFx.motif(d), p.x, p.y, 0.5 + 0.045 * cpts.size(), col, 420.0, {"pts": cpts})
+			g.add_shake(0.08)
 		"strike", "flame":
 			var n := int(d.get("n", 1))
 			var pts := _pick_points(str(d.get("pick", "near")), n)
@@ -217,89 +220,33 @@ func _cast(d: Dictionary) -> bool:
 			for k in pts.size():
 				var q: Vector2 = pts[k]
 				strikes.append({"x": q.x, "y": q.y, "t": (0.12 if isFlame else 0.45) + 0.18 * k, "dmg": dmg, "r": float(d.get("r", 60.0)),
-					"c": hx, "fx": "flame" if isFlame else str(d.get("fx", "storm")), "warn": 0.0, "cap": cap})
+					"c": hx, "fx": "flame" if isFlame else str(d.get("fx", "storm")), "m": SkillFx.motif(d), "cap": cap})
+				var st: Dictionary = strikes[strikes.size() - 1]
+				fx.add("geyser" if isFlame else "strike", st.m, q.x, q.y, float(st.t) + (0.7 if isFlame else 1.0), col, float(st.r), {"fall": float(st.t)})
 		"pull":
 			var pts := _pick_points("crowd", 1)
 			if pts.is_empty(): return false
 			var q: Vector2 = pts[0]
-			pulls.append({"x": q.x, "y": q.y, "t": 1.1, "max": 1.1, "r": R, "dmg": dmg, "c": hx, "cap": cap})
-			g.vfx.ring(q.x, q.y, R, col, 1.1)
+			pulls.append({"x": q.x, "y": q.y, "t": 1.1, "max": 1.1, "r": R, "dmg": dmg, "c": hx, "m": SkillFx.motif(d), "cap": cap})
+			fx.add("pull", SkillFx.motif(d), q.x, q.y, 1.1, col, R)
 		"haste":
 			var amt := float(d.get("amt", 0.25))
 			p.atkPct += amt
 			hastes.append([float(d.get("t", 3.0)), amt])
-			g.vfx.cast(p.x, p.y, col, 60.0)
+			fx.add("haste", "", p.x, p.y, float(d.get("t", 3.0)), col, 60.0, {"follow": true})
 		"heal":
 			if p.hp >= p.maxHp * 0.97: return false
 			p.heal(p.maxHp * float(d.get("heal", 0.06)))
-			g.vfx.cast(p.x, p.y, col, 64.0)
-			for k in 12: g.spawn_burst(p.x + randf_range(-20, 20), p.y - randf() * 40, hx, 1, 60, 2.6, 0.6, true)
+			fx.add("heal", "", p.x, p.y, 1.3, col, 92.0, {"follow": true})
 		_:
 			return false
-	if d.get("gear", false):
-		_gear_flourish(col, hx)
-		_gear_extra(d, col, hx)
-	else: _flourish(d, col, hx)
+	# ortak döküm mührü (kendi çevresinde patlayan türlerde motif zaten ayakta açılır)
+	if not str(d.kind) in ["nova", "frost", "haste", "heal"]:
+		fx.add("cast", "", p.x, p.y, 0.5, col, 40.0 if d.get("gear", false) else 52.0, {"follow": true})
+	if not d.get("gear", false): g.punch(0.015)
 	_label(d)
 	g.audio.play("tab" if d.get("gear", false) else "bless")
 	return true
-
-## efsanevi eşya yeteneği: türüne göre ek, göz alıcı katman (hasar değişmez)
-func _gear_extra(d: Dictionary, col: Color, hx: String) -> void:
-	var g = game
-	var p = g.player
-	match str(d.get("kind", "")):
-		"nova":
-			var R: float = float(d.get("r", 90.0))
-			if g.renderer3d: g.renderer3d.spawn_cast(p.x, p.y, col.r, col.g, col.b)
-			g.vfx.ring(p.x, p.y, R * 1.18, col.lightened(0.4), 0.6)
-			g.vfx.cast(p.x, p.y, col, R * 0.6)
-			for k in 12:
-				var a := TAU * k / 12.0
-				g.pools.particles.take().setup(p.x + cos(a) * R * 0.3, p.y + sin(a) * R * 0.3, cos(a) * 260.0, sin(a) * 160.0 - 30.0, 0.5, 3.4, hx, 0.9, 0, true)
-		"strike":
-			for st in strikes:
-				if float(st.t) > 0.3: g.vfx.cast(st.x, st.y, col, float(st.r) * 0.9)
-		"pull":
-			for w in pulls:
-				if float(w.t) > 1.0:
-					g.vfx.cast(w.x, w.y, col, float(w.r) * 0.7)
-					if g.renderer3d: g.renderer3d.spawn_cast(w.x, w.y, col.r, col.g, col.b)
-		"haste":
-			if g.renderer3d: g.renderer3d.spawn_cast(p.x, p.y, col.r, col.g, col.b)
-			g.vfx.ring(p.x, p.y, 70.0, col.lightened(0.3), 0.5)
-			for k in 16:
-				var a := TAU * k / 16.0
-				g.pools.particles.take().setup(p.x, p.y - 10, cos(a) * 200.0, sin(a) * 120.0 - 60.0, 0.55, 3.0, hx, 0.88, 0, true)
-		"bolts":
-			g.vfx.ring(p.x, p.y, 54.0, col.lightened(0.3), 0.35)
-		"chain":
-			g.vfx.ring(p.x, p.y, 50.0, col.lightened(0.3), 0.35)
-
-## efsanevi eşya döküm anı: hızlı, hafif — eşya renginde genişleyen halka ve fırlayan kıvılcımlar
-func _gear_flourish(col: Color, hx: String) -> void:
-	var g = game
-	var p = g.player
-	if not g.in_view(p.x, p.y, 40): return
-	g.vfx.ring(p.x, p.y, 36.0, col.lightened(0.35), 0.28)
-	for i in 10:
-		var a := TAU * i / 10.0
-		g.pools.particles.take().setup(p.x, p.y - 10, cos(a) * 150.0, sin(a) * 90.0 - 40.0, 0.35, 2.4, hx, 0.9, 0, true)
-
-## ortak döküm anı: yetenek renginde ışık sütunu, ayakta çift halka, yükselen sarmal kıvılcım, hafif itki
-func _flourish(d: Dictionary, col: Color, hx: String) -> void:
-	var g = game
-	var p = g.player
-	if not g.in_view(p.x, p.y, 40): return
-	var k := str(d.get("kind", ""))
-	if g.renderer3d and k != "nova" and k != "frost": g.renderer3d.spawn_cast(p.x, p.y, col.r, col.g, col.b)
-	g.vfx.ring(p.x, p.y, 44.0, col.lightened(0.25), 0.4)
-	g.vfx.ring(p.x, p.y, 28.0, col, 0.3)
-	for i in 14:
-		var a := TAU * i / 7.0
-		var r := 16.0 + i * 1.6
-		g.pools.particles.take().setup(p.x + cos(a) * r, p.y + sin(a) * r * 0.55, cos(a) * 24.0, -70.0 - i * 6.0, 0.7 + i * 0.02, 2.6, hx, 0.95, 0, true)
-	g.punch(0.015)
 
 ## hedef noktalar: near = en yakın düşman, strong = yakındaki en dayanıklı, crowd = en kalabalık küme(ler)
 func _pick_points(mode: String, n: int) -> Array:
@@ -355,30 +302,19 @@ func _tick_shots(dt: float) -> void:
 		s.vx += (dx / maxf(d, 1.0) * s.sp - s.vx) * k
 		s.vy += (dy / maxf(d, 1.0) * s.sp - s.vy) * k
 		s.px = s.x; s.py = s.y
+		# kuyruk geçmişi (en çok 9 nokta)
+		var H: PackedVector2Array = s.h
+		if H.is_empty() or H[H.size() - 1].distance_squared_to(Vector2(s.x, s.y)) > 100.0:
+			H.append(Vector2(s.x, s.y))
+			if H.size() > 9: H.remove_at(0)
+			s.h = H
 		s.x += s.vx * dt
 		s.y += s.vy * dt
-		if s.get("gear", false):
-			# efsanevi mermi: katmanlı ışık kuyruğu (kalın, parlak, sönerek incelen) + kıvılcım
-			if g.in_view(s.x, s.y, 40):
-				var cc := Color(s.c)
-				g.vfx.beam(s.px, s.py, s.x, s.y, 16.0, 16.0, cc, 24.0)
-				g.spawn_burst(s.x, s.y - 14, s.c, 3, 70, 5.6, 0.36, true)
-				g.spawn_burst(s.x, s.y - 14, "#ffffff", 1, 24, 4.2, 0.18, true)
-		elif g.in_view(s.x, s.y, 30): g.spawn_burst(s.x, s.y, s.c, 2, 22, 3.6, 0.26, true)
 		if d < 14.0 + e.radius:
 			Combat.apply_hit(g, e, s.dmg, atan2(s.vy, s.vx), 0.0)
 			if s.heal > 0.0: g.player.heal(g.player.maxHp * s.heal)
-			g.spawn_burst(e.x, e.y - 10, s.c, 8, 160, 2.6, 0.38, true)
-			g.vfx.ring(e.x, e.y, 26.0, Color(s.c), 0.25)
-			if s.get("gear", false):
-				var hc := Color(s.c)
-				g.vfx.hit(e.x, e.y - 10, atan2(s.vy, s.vx), true, hc)
-				g.vfx.ring(e.x, e.y, 46.0, hc.lightened(0.3), 0.32)
-				g.spawn_burst(e.x, e.y - 10, s.c, 12, 240, 3.4, 0.45, true)
-				if g.renderer3d and hc.r > 0.8 and hc.g < 0.6: g.renderer3d.spawn_flame_impact(e.x, e.y, atan2(s.vy, s.vx), 0.7)
-			if g.renderer3d:
-				var c := Color(s.c)
-				g.renderer3d.spawn_hit(e.x, e.y, atan2(s.vy, s.vx), 1, c.r, c.g, c.b)
+			g.spawn_burst(e.x, e.y - 10, s.c, 6, 180, 2.8, 0.38, true)
+			fx.add("hit", s.m, e.x, e.y - 12, 0.32, s.col, 34.0, {"a": atan2(s.vy, s.vx)})
 			shots.remove_at(i)
 
 func _tick_strikes(dt: float) -> void:
@@ -386,25 +322,12 @@ func _tick_strikes(dt: float) -> void:
 	for i in range(strikes.size() - 1, -1, -1):
 		var s: Dictionary = strikes[i]
 		s.t -= dt
-		s.warn -= dt
-		if s.warn <= 0.0 and s.t > 0.08:
-			s.warn = 0.12
-			g.vfx.ring(s.x, s.y, s.r, Color(s.c), 0.14)
 		if s.t > 0.0: continue
 		for e in _near(s.x, s.y, s.r, int(s.get("cap", AOE_CAP))):
 			Combat.apply_hit(g, e, s.dmg, atan2(e.y - s.y, e.x - s.x), 0.0)
-		if g.renderer3d:
-			match str(s.fx):
-				"judge": g.renderer3d.spawn_judgement(s.x, s.y)
-				"flame": g.renderer3d.spawn_flame_impact(s.x, s.y, 0.0, s.r / 55.0)
-				_: g.renderer3d.spawn_storm_strike(s.x, s.y)
-		g.vfx.ring(s.x, s.y, s.r, Color(s.c), 0.4)
-		g.vfx.ring(s.x, s.y, s.r * 1.4, Color(s.c).lightened(0.3), 0.55)     # ikinci şok dalgası
-		g.spawn_burst(s.x, s.y - 8, s.c, 18, 240, 3.0, 0.55, true)
-		if g.renderer3d:
-			var cc := Color(s.c)
-			g.renderer3d.spawn_hit(s.x, s.y, 0.0, 2, cc.r, cc.g, cc.b)
-		g.add_shake(0.14)
+		if g.renderer3d and str(s.fx) == "flame": g.renderer3d.spawn_flame_impact(s.x, s.y, 0.0, s.r / 55.0)
+		g.spawn_burst(s.x, s.y - 8, s.c, 12, 260, 3.0, 0.5, true)
+		g.add_shake(0.10 if str(s.fx) == "flame" else 0.2)
 		strikes.remove_at(i)
 
 func _tick_pulls(dt: float) -> void:
@@ -421,15 +344,10 @@ func _tick_pulls(dt: float) -> void:
 			e.x += dx / d * minf(d, f * dt)
 			e.y += dy / d * minf(d, f * dt)
 			e.pushT = maxf(e.pushT, 0.1)
-		if randf() < 0.7:
-			var a := randf() * TAU
-			g.spawn_burst(w.x + cos(a) * w.r * 0.8, w.y + sin(a) * w.r * 0.8, w.c, 1, 30, 2.6, 0.4, true)
 		if w.t <= 0.0:
 			for e in _near(w.x, w.y, w.r * 0.7, int(w.get("cap", AOE_CAP))):
 				Combat.apply_hit(g, e, w.dmg, atan2(e.y - w.y, e.x - w.x), 0.0)
-			if g.renderer3d:
-				var c := Color(w.c)
-				g.renderer3d.spawn_cast(w.x, w.y, c.r, c.g, c.b)
-			g.vfx.ring(w.x, w.y, w.r * 0.7, Color(w.c), 0.45)
-			g.spawn_burst(w.x, w.y - 8, w.c, 16, 220, 3.0, 0.5, true)
+			fx.add("implode", w.m, w.x, w.y, 0.6, Color(w.c), w.r * 0.8)
+			g.spawn_burst(w.x, w.y - 8, w.c, 12, 240, 3.0, 0.5, true)
+			g.add_shake(0.14)
 			pulls.remove_at(i)

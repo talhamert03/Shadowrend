@@ -362,11 +362,13 @@ func _impact(s: Dictionary) -> void:
 		var c1: String = C.col
 		var c2: String = C.c2
 		if k == "grave": c1 = "#cbb48c"; c2 = "#5a3e26"
-		g.spawn_burst(s.x, s.y, c1, (14 if big else 8) * sc, 300 if big else 200, 3.6 if big else 2.6, 0.5, true)
-		g.spawn_burst(s.x, s.y, c2, (10 if big else 5) * sc, 220 if big else 140, 3, 0.55, true)
+		g.spawn_burst(s.x, s.y, c1, (8 if big else 8) * sc, 300 if big else 200, 3.6 if big else 2.6, 0.5, true)
+		g.spawn_burst(s.x, s.y, c2, (6 if big else 5) * sc, 220 if big else 140, 3, 0.55, true)
 		g.pools.rings.take().setup(s.x, s.y, hr * (1.2 if big else 0.9), 0.42 if big else 0.3, C.col)
 		if big and g.renderer3d: g.renderer3d.spawn_hit(s.x, s.y, 0, 1, 1, 0.6, 0.3)
-	if big: g.add_shake(0.05 * sc)
+	if big:
+		g.add_shake(0.05 * sc)
+		if g.in_view(s.x, s.y, 60): g.skills.fx.boom(s.x, s.y, hr, C.col, C.c2)
 	if _sndT <= 0:
 		_sndT = 0.075
 		g.audio.ultKind = C.snd
@@ -583,7 +585,9 @@ var _rcV: Array = [[], []]
 var _rcC: Array = [[], []]
 var _rcFrame := [-9, -9]
 func render(_ctx: Ctx2D = null) -> void:
-	if fx > 0: _render_now()
+	if fx > 0:
+		game.skills.fx.ult(self)
+		_render_now()
 
 func _draw_slots(k: String, K: Dictionary) -> void:
 	var act := 0
