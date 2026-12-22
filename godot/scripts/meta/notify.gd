@@ -5,7 +5,7 @@ extends Node
 ##   1  · açılmakta olan sandık hazır olduğunda
 ##   2  · ücretsiz sandık yeniden alınabilir olduğunda
 ##   10/11/12 · oyuna 1 / 3 / 7 gün girilmezse geri çağırma
-## İzin: Android 13+ ve iOS'ta ilk sandık açılmaya başladığında bir kez istenir (bağlamlı, açılışta değil).
+## İzin: Android 13+ ve iOS'ta oyunun ilk açılışında, menü görününce bir kez istenir.
 ## Ayarlar'daki "BİLDİRİMLER" kapalıysa hiçbir şey kurulmaz.
 
 const OFF_KEY := "kh_notif_off"
@@ -38,7 +38,7 @@ func set_enabled(on: bool) -> void:
 	if on: ask_permission(true)
 	elif _p: _p.call("cancel_all")
 
-## bağlamlı izin isteği: ilk sandık açılmaya başlayınca (ya da ayardan açılınca)
+## izin isteği: ilk açılışta (ya da ayardan açılınca)
 func ask_permission(force := false) -> void:
 	if not _p or not enabled(): return
 	if not force and str(Store.get_item(ASKED_KEY, "0")) == "1": return
@@ -48,6 +48,25 @@ func ask_permission(force := false) -> void:
 	var tr := Engine.get_main_loop() as SceneTree
 	if tr: tr.create_timer(0.6).timeout.connect(func(): if _p: _p.call("request_permission"))
 	else: _p.call("request_permission")
+
+## oyun açılışı: gerekiyorsa izin penceresini aç, pencere kapanınca (ya da hiç açılmadıysa) next çağrılır
+var _out := false
+var _next := Callable()
+func ask_at_boot(next: Callable) -> void:
+	if not _p or not enabled() or str(Store.get_item(ASKED_KEY, "0")) == "1":
+		next.call()
+		return
+	_next = next
+	_out = false
+	ask_permission()
+	# pencere açıldıysa uygulama odağı kaybeder; 2,5 sn içinde kaybetmediyse pencere yok demektir
+	get_tree().create_timer(2.5).timeout.connect(func(): if not _out: _settle())
+
+func _settle() -> void:
+	if not _next.is_valid(): return
+	var n := _next
+	_next = Callable()
+	n.call()
 
 func _en() -> bool: return I18n.lang == "en"
 
@@ -91,6 +110,10 @@ func _schedule_all() -> void:
 
 func _notification(what: int) -> void:
 	if not _p: return
+	if _next.is_valid():
+		if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT: _out = true
+		elif _out and (what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN):
+			get_tree().create_timer(0.4).timeout.connect(_settle)
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_schedule_all()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:

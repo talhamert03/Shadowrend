@@ -374,7 +374,9 @@ func _ready() -> void:
 		if audio: audio.play("boot")
 		# yükleme ekranı sönerken (0,6 sn) ve hemen sonrasında dokunuş menüye geçmez
 		Scr.boot_lock = false
-		Scr.locked_until_ms = Time.get_ticks_msec() + 900)
+		Scr.locked_until_ms = Time.get_ticks_msec() + 900
+		# bildirim izni oyunun ilk açılışında, menü göründükten hemen sonra bir kez istenir
+		if ui: ui.notify.ask_at_boot(ui.ads.start))
 
 func _guess_tier() -> String:
 	# web: bellek + çekirdek + dokunmatik + GPU ailesi; yerelde aynı mantık

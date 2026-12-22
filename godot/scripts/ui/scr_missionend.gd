@@ -114,6 +114,7 @@ func show_end(w: bool, payload: Dictionary) -> void:
 ## geliştirici: meshots=<yol.png> — törenin karelerini kaydet
 func _dev_shots() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("mefrom="): _vv.t = float(a.substr(7))      # geliştirici: töreni bu saniyeden başlat
 		if a.begins_with("meshots="):
 			var path := a.substr(8)
 			var i := 0

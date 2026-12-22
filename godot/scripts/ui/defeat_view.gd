@@ -1,9 +1,8 @@
 class_name DefeatView
 extends VictoryView
-## Yenilgi ekranı (Clash tarzı, zafer ekranının eşi): kahraman portresi kızıl gölgeye
-## gömülür, dev DÜŞTÜN başlığı çatlayarak çakılır (sarsıntı), ekrana kül yağar. Altında
-## dalga ilerleme çubuğu (ne kadar yaklaştın), tek satır istatistik, ödül paneli (altın +
-## ustalık), "sıradaki" ipucu kartı ve düğmeler: reklamla diril · yeniden dene · ana menü.
+## Yenilgi popup'ı (zaferin eşi): çatlayan gri madalyon, taş kurdele, dalga yolunda nereye kadar
+## gelindiği (kurukafa yürüyerek düştüğün yere gelir), istatistik, ödül kartları ve düğmeler:
+## reklamla diril · yeniden dene · ana menü. Arkada savaş alanı ve yağan kül görünür.
 
 const RED := Color("#cf2436")
 const RED_DK := Color("#5a0f14")
@@ -62,7 +61,7 @@ func setup(h, game, payload: Dictionary, height: float) -> void:
 func _confetti_on() -> bool: return false
 
 # ── düzen ──
-func _stage_room() -> float: return H - (228.0 if s.get("canRevive", false) else 160.0)
+func _card_h() -> float: return 572.0 if s.get("canRevive", false) else (538.0 if tip != "" else 505.0)
 
 func _build_buttons() -> void:
 	_btns.clear()
@@ -70,14 +69,15 @@ func _build_buttons() -> void:
 		if g.towerRun: g.start_tower()
 		else: g.start_run(g.worldId, g.missionId, g.nmRun if g.nmRun else g.sealRun)
 	var menu := func(): g.audio.play("click"); g.quit_to_menu()
-	var bw := W - 48.0
+	var bw := W - CARD_X * 2.0 - 36.0
+	var bx := 195.0 - bw * 0.5
 	var rev: bool = s.get("canRevive", false)
-	var yb := H - 40.0 - (58.0 + 10.0 + 46.0) - (68.0 if rev else 0.0)
+	var yb := CARD_Y + _card_h() - 18.0 - (54.0 + 9.0 + 42.0) - (65.0 if rev else 0.0)
 	if rev:
-		_btns.append({"r": Rect2(24, yb, bw, 58), "label": I18n.t("REKLAM İZLE, YENİDEN DOĞ"), "sub": I18n.t("Kaldığın dalgadan devam et"), "kind": "rev", "primary": true, "cb": func(): g.revive_with_ad()})
-		yb += 68.0
-	_btns.append({"r": Rect2(24, yb, bw, 58), "label": I18n.t("YENİDEN DENE"), "kind": "retry", "primary": true, "cb": retry})
-	_btns.append({"r": Rect2(24, yb + 68, bw, 46), "label": I18n.t("ANA MENÜ"), "kind": "menu", "primary": false, "cb": menu})
+		_btns.append({"r": Rect2(bx, yb, bw, 56), "label": I18n.t("REKLAM İZLE, YENİDEN DOĞ"), "sub": I18n.t("Kaldığın dalgadan devam et"), "kind": "rev", "primary": true, "cb": func(): g.revive_with_ad()})
+		yb += 65.0
+	_btns.append({"r": Rect2(bx, yb, bw, 54), "label": I18n.t("YENİDEN DENE"), "kind": "retry", "primary": true, "cb": retry})
+	_btns.append({"r": Rect2(bx, yb + 63, bw, 42), "label": I18n.t("ANA MENÜ"), "kind": "menu", "primary": false, "cb": menu})
 
 func _fx_tick(dt: float) -> void:
 	# başlık çakılınca sarsıntı
@@ -89,7 +89,8 @@ func _fx_tick(dt: float) -> void:
 		if (A.p as Vector2).y > H + 10.0:
 			A.p = Vector2(randf() * W, -10.0)
 	_shake = maxf(0.0, _shake - dt * 30.0)
-	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
+	_shakeV = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
+	_reward_tick(Settings.data.get("rm", false))
 
 func tick(dt: float) -> void:
 	t += dt
@@ -108,7 +109,7 @@ const CRACK := [[Vector2(-8, -72), Vector2(-2, -44), Vector2(-16, -22), Vector2(
 
 func _draw() -> void:
 	_layout_stage()
-	_bg(Color("#2b3144"), Color("#12131b"), Color("#6d7fa8"), 0.0)
+	_bg(Color("#4a5674"), Color("#252836"), Color("#6d7fa8"), 0.0)
 	# kül + kor
 	var fa := _a(0.0, 0.3)
 	for A in _ash:
@@ -120,7 +121,7 @@ func _draw() -> void:
 	_medallion("ring_lose", Color(0.50, 0.52, 0.62), Color("#262b3a"))
 	var ck := clampf((t - 0.42) / 0.22, 0.0, 1.0)
 	if ck > 0.0:
-		_xf(_at(MEDAL_C))
+		_xf(_at(MEDAL_C, MEDAL_K))
 		for L in CRACK:
 			var pts := PackedVector2Array(L).slice(0, maxi(2, int(ceil(L.size() * ck))))
 			draw_polyline(pts, Color(0.03, 0.03, 0.06, 0.95), 4.0, true)
@@ -131,8 +132,8 @@ func _draw() -> void:
 	if wa > 0.0:
 		_xf(_at(Vector2(0, 10.0 * (1.0 - wa))))
 		var f := UIK.font(true, 1000)
-		_text(I18n.t("DALGA " + str(waveNow) + " / " + str(waveMax)), Vector2(195, 372), 18, Color(1, 1, 1, wa), f, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 5)
-		var br := Rect2(42, 384, W - 84, 18)
+		_text(I18n.t("DALGA " + str(waveNow) + " / " + str(waveMax)), Vector2(195, 229), 19, Color(1, 1, 1, wa), f, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 5)
+		var br := Rect2(48, 244, W - 96, 18)
 		var k := clampf((float(waveNow) - 0.5) / float(waveMax), 0.0, 1.0) * _ease_out((t - 0.85) / 0.7)
 		_bar(br, k, ComicSkin.CRIMSON.lightened(0.08), wa)
 		for i in range(1, waveMax):
@@ -145,19 +146,21 @@ func _draw() -> void:
 		draw_circle(sk + Vector2(0, -1.5), 6.0, bn, true, -1.0, true)
 		draw_rect(Rect2(sk + Vector2(-3.4, 2), Vector2(6.8, 5)), bn)
 		for sg in [-1.0, 1.0]: draw_circle(sk + Vector2(2.4 * sg, -1.4), 1.8, Color("#20242f", wa), true, -1.0, true)
-	_stats_strip(420.0, 0.95)
-	_reward_cards(492.0 if note != "" else 484.0, 1.15, 92.0)
-	_mastery(600.0, 1.4)
+	_cards_at = 1.0
+	_cards_y = 340.0 if note != "" else 334.0
+	_stats_strip(276.0, 0.85)
+	_reward_cards()
+	_mastery(448.0 if note != "" else 443.0, 1.3)
 	# ── ipucu ──
 	var ta := _a(1.55, 0.35)
 	if tip != "" and ta > 0.0 and not s.get("canRevive", false):
 		_xf(_at(Vector2(0, 10.0 * (1.0 - ta))))
-		var tr := Rect2(24, 632, W - 48, 36)
+		var tr := Rect2(CARD_X + 18, 467, W - CARD_X * 2 - 36, 30)
 		ComicSkin.nine(self, "inset", tr, 0.95, Color(1, 1, 1, ta))
 		var ft := UIK.font(false, 800, 0.2)
 		var tx := I18n.t("SIRADAKİ") + ": " + tip
-		_text(tx, Vector2(195, 654.5), _fit(tx, ft, 12, tr.size.x - 24), Color(ComicSkin.YEL, ta), ft)
-	_xf0()
+		_text(tx, Vector2(195, 486.5), _fit(tx, ft, 12, tr.size.x - 24), Color(ComicSkin.YEL, ta), ft)
+	_xf()
 	# ── düğmeler ──
 	var fb := UIK.font(true, 800, 2.0)
 	for i in _btns.size():
@@ -195,6 +198,8 @@ func _draw() -> void:
 			var fk5 := fb
 			var lsz3 := _fit(String(B.label), fk5, 17, r.size.x - 20)
 			_text_o(String(B.label), Vector2(r.get_center().x, r.get_center().y + lsz3 * 0.33 - 1.0), lsz3, ba, fk5)
+	_draw_coins()
+	_xf0()
 
 ## beyaz, koyu kontürlü düğme yazısı (Clash düğme dili)
 func _text_o(txt: String, pos: Vector2, size: int, a: float, f: Font) -> void:

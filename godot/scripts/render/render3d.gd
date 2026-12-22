@@ -312,104 +312,134 @@ func _wind_mat(sway: float, push: float, fade: float) -> ShaderMaterial:
 	m.set_shader_parameter("fade", fade)
 	return m
 
-# ── SUNAK (dünya olayı): sekizgen basamaklı taş kaide, kâsede akkor altın kristal, ışık sütunu.
-# Yerdeki rün çemberi ve bekleme yayı Vfx zemin katmanında (world_events.render).
+# ── SUNAK (dünya olayı): RUH PENÇESİ. Topraktan çıkan üç dev obsidyen pençe, ortada iç içe dönen
+# halkaların arasında asılı ruh küresini kavrar. Çevrede altı kırık taş levha: halkada beklendikçe
+# tek tek havalanıp rünü yanar (altıncısı yanınca kart seçimi). Zemin ışığı world_events.render'da.
 var altarNode: Node3D
-var _altarCrystal: MeshInstance3D
-var _altarBeam: MeshInstance3D
-var _altarHalo: MeshInstance3D
-var _altarShards: Array = []      # kristalin çevresinde dönen küçük kristaller
-var _altarFlames: Array = []      # dikilitaş alevleri
+var _alOrb: MeshInstance3D
+var _alHalo: MeshInstance3D
+var _alBeam: MeshInstance3D
+var _alRings: Array = []          # iç içe dönen halkalar
+var _alClaws: Array = []          # pençe düğümleri (içeri kapanır)
+var _alSlabs: Array = []          # [taş düğümü, rün malzemesi]
+var _alMotes: Array = []          # küreye çekilen ruh parçacıkları
 
-## uzun, köşeli kristal (birim yükseklik ±1): yüz başına ayrı normal
-static func _crystal_geo(n: int) -> ArrayMesh:
+## yol boyunca kesit süpürme: P noktaları, R yarıçapları (köşeli kesit, sert yüzler)
+static func _horn_geo(P: PackedVector3Array, R: PackedFloat32Array, n: int, flat_k := 0.62) -> ArrayMesh:
 	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		var u0 := Vector3(cos(a0), 0.36, sin(a0)); var u1 := Vector3(cos(a1), 0.36, sin(a1))
-		var d0 := Vector3(cos(a0) * 0.72, -0.35, sin(a0) * 0.72); var d1 := Vector3(cos(a1) * 0.72, -0.35, sin(a1) * 0.72)
-		for tr in [[Vector3(0, 1, 0), u0, u1], [u0, d0, d1], [u0, d1, u1], [d0, Vector3(0, -1, 0), d1]]:
-			var fn: Vector3 = (tr[2] - tr[0]).cross(tr[1] - tr[0]).normalized()
-			# ön yüz (saat yönü) dışa baksın
-			if fn.dot(tr[0] + tr[1] + tr[2]) < 0.0:
+	var rows: Array = []
+	for i in P.size():
+		var d := (P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]).normalized()
+		var side := Vector3(0, 0, 1)
+		var up := side.cross(d).normalized()
+		var row := PackedVector3Array()
+		for k in n:
+			var a := TAU * (k + 0.5) / n
+			row.append(P[i] + (up * cos(a) + side * sin(a) * flat_k) * R[i])
+		rows.append(row)
+	for i in P.size() - 1:
+		var mid := (P[i] + P[i + 1]) * 0.5
+		for k in n:
+			var k1 := (k + 1) % n
+			var q := [rows[i][k], rows[i][k1], rows[i + 1][k1], rows[i + 1][k]]
+			var fn: Vector3 = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
+			if fn.length() < 0.5: fn = (q[2] - q[1]).cross(q[3] - q[2]).normalized()
+			if fn.dot((q[0] + q[1] + q[2] + q[3]) * 0.25 - mid) < 0.0:
 				fn = -fn
-				tr = [tr[0], tr[2], tr[1]]
-			for v in tr:
-				idx.append(pos.size()); pos.append(v); nrm.append(fn); uv.append(Vector2(0.5, 0.5))
+				q = [q[3], q[2], q[1], q[0]]
+			var b := pos.size()
+			for v in q:
+				pos.append(v); nrm.append(fn); uv.append(Vector2(0.5, 0.5))
+			idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 	return Geo._mesh(pos, nrm, uv, idx)
 
 func _build_altar() -> void:
 	altarNode = node(scene)
-	# kaide profili (yarıçap, yükseklik): geniş iki basamak → sütun → taç → kâse
-	var prof := PackedVector2Array([
-		Vector2(0.0, 0.0), Vector2(40, 0), Vector2(40, 7), Vector2(33, 7), Vector2(33, 14), Vector2(25, 14),
-		Vector2(20, 17), Vector2(16, 20), Vector2(14, 38), Vector2(17, 41), Vector2(24, 44), Vector2(25, 50),
-		Vector2(19, 52), Vector2(12, 47), Vector2(0.0, 46)])
-	# koyu obsidyen taş + altın kenar ışığı
-	var stone := Shd.lit({"color": Color("#7c8580"), "roughness": 0.85, "metalness": 0.0, "rim": true})
-	stone.set_shader_parameter("rim_c", Vector3(1.0, 0.72, 0.36))
-	stone.set_shader_parameter("rim_s", 0.85)
-	stone.next_pass = Shd.outline(null, Color(0.07, 0.05, 0.08), 2.0)
-	var base := mesh_node(Geo.lathe(prof, 8), stone, altarNode)
-	base.rotation.y = PI / 8.0
-	# dört köşede alçak dikilitaş + tepesinde küçük kor
-	var ob := Geo.merge([Geo.cylinder(2.5, 6, 30, 4)], [Transform3D(Basis(), Vector3(0, 15, 0))])
-	var em := Shd.lit({"color": Color("#ffe2a0"), "emissive": Color("#ff9a2a"), "emissive_k": 1.8, "roughness": 0.4, "rim": false})
-	for i in 4:
-		var a := PI / 4.0 + i * PI / 2.0
-		var o := mesh_node(ob, stone, altarNode)
-		o.position = Vector3(cos(a) * 52, 0, sin(a) * 52)
-		o.rotation.y = a
-		var cap := mesh_node(Geo.cone(4.2, 7.0, 6), null, altarNode)
-		cap.position = Vector3(cos(a) * 52, 30, sin(a) * 52)
-		_altarFlames.append(cap)
-		var ember := mesh_node(Geo.merge([Geo.sphere(2.6, 8, 6), Geo.cone(2.4, 7.0, 8)], [Transform3D(), Transform3D(Basis(), Vector3(0, 3.0, 0))]), em, altarNode)
-		ember.position = Vector3(cos(a) * 52, 36, sin(a) * 52)
-		_altarFlames.append(ember)
-	# altın taç bileziği
-	var gold := Shd.lit({"color": Color("#e8b85a"), "metalness": 0.35, "roughness": 0.4, "emissive": Color("#8a4a08"), "emissive_k": 0.9})
-	for k in [0, 2]:
-		(_altarFlames[k] as MeshInstance3D).material_override = gold
-	for k in [4, 6]:
-		(_altarFlames[k] as MeshInstance3D).material_override = gold
-	# kaide basamaklarında altın şeritler
-	for band in [[40.6, 7.2, 1.3], [33.6, 14.2, 1.1], [17.6, 41.0, 1.0]]:
-		var bt := mesh_node(Geo.merge([Geo.torus(band[0], band[2], 5, 32)], [Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)]), gold, altarNode)
-		bt.position.y = band[1]
-	var tr := mesh_node(Geo.merge([Geo.torus(23, 1.8, 6, 24)], [Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)]), gold, altarNode)
-	tr.position.y = 44.5
-	# kristal: altı yüzlü, köşeli kehribar (her yüz ayrı ton alır)
-	var cm := Shd.lit({"color": Color("#d9851c"), "emissive": Color("#7a2c02"), "emissive_k": 0.35, "roughness": 0.7, "rim": true})
-	cm.set_shader_parameter("rim_c", Vector3(1.0, 0.95, 0.7))
-	cm.set_shader_parameter("rim_s", 0.3)
-	var cg := _crystal_geo(6)
-	_altarCrystal = mesh_node(cg, cm, altarNode)
-	_altarCrystal.scale = Vector3(13, 24, 13)
+	var stone := Shd.lit({"color": Color("#4d4a66"), "roughness": 0.7, "metalness": 0.0, "rim": true})
+	stone.set_shader_parameter("rim_c", Vector3(0.45, 1.0, 0.92))
+	stone.set_shader_parameter("rim_s", 1.0)
+	stone.next_pass = Shd.outline(null, Color(0.04, 0.04, 0.08), 2.2)
+	var rock := Shd.lit({"color": Color("#5f6472"), "roughness": 0.9, "metalness": 0.0, "rim": true})
+	rock.set_shader_parameter("rim_c", Vector3(0.6, 1.0, 0.95))
+	rock.set_shader_parameter("rim_s", 0.5)
+	rock.next_pass = Shd.outline(null, Color(0.04, 0.04, 0.08), 2.0)
+	var gold := Shd.lit({"color": Color("#e8b85a"), "metalness": 0.35, "roughness": 0.4, "emissive": Color("#8a4a08"), "emissive_k": 0.8})
+	var glowm := Shd.lit({"color": Color("#7ff5e2"), "emissive": Color("#2fe0c8"), "emissive_k": 1.5, "roughness": 0.4, "rim": false})
+	# pençe: dışarı açılıp tepede içeri kıvrılan sivri boynuz + altın bilezik + iç yüzünde ışıyan damar
+	var P := PackedVector3Array(); var R := PackedFloat32Array()
+	var V := PackedVector3Array(); var VR := PackedFloat32Array()
+	for i in 10:
+		var u := i / 9.0
+		var a := lerpf(-0.55, 2.05, u)
+		var q := Vector3(20.0 + cos(a) * 38.0, 34.0 + sin(a) * 54.0 + u * 12.0, 0)
+		P.append(q)
+		R.append(lerpf(15.0, 0.6, pow(u, 1.25)))
+		if i >= 2 and i <= 8:
+			V.append(q - Vector3(cos(a), sin(a) * 0.8, 0) * R[i] * 0.72)
+			VR.append(lerpf(3.4, 0.7, absf(u - 0.5) * 2.0))
+	var claw := _horn_geo(P, R, 6)
+	var vein := _horn_geo(V, VR, 4, 1.0)
+	var foot := Geo.merge([Geo.lathe(PackedVector2Array([Vector2(0, 0), Vector2(20, 0), Vector2(17, 9), Vector2(10, 14), Vector2(0, 14)]), 6)], [])
 	for i in 3:
-		var sh := mesh_node(cg, cm, altarNode)
-		sh.scale = Vector3(4, 8, 4)
-		_altarShards.append(sh)
-	# ışık sütunu: tabanda dolu, yukarı doğru sönen (köşe alfası) — sert silindir değil
+		var piv := node(altarNode)
+		piv.rotation.y = PI / 2.0 + i * TAU / 3.0
+		mesh_node(claw, stone, piv)
+		mesh_node(vein, glowm, piv)
+		var ft := mesh_node(foot, rock, piv)
+		ft.position.x = 50
+		var bn := mesh_node(Geo.torus(12.5, 2.4, 5, 14), gold, piv)
+		bn.position = P[3]
+		bn.rotation = Vector3(PI / 2.0, 0, 0)
+		_alClaws.append(piv)
+	# ortadaki kırık kaide: alçak altıgen iki parça
+	var ped := mesh_node(Geo.lathe(PackedVector2Array([Vector2(0, 0), Vector2(27, 0), Vector2(24, 8), Vector2(18, 8), Vector2(14, 15), Vector2(9, 16), Vector2(0, 12)]), 6), rock, altarNode)
+	ped.rotation.y = PI / 6.0
+	var pg := mesh_node(Geo.merge([Geo.torus(12, 1.8, 5, 18)], [Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3.ZERO)]), gold, altarNode)
+	pg.position.y = 15.5
+	# iç içe iki halka + ruh küresi
+	for k in 2:
+		_alRings.append(mesh_node(Geo.torus(26.0 - k * 5.5, 1.9 - k * 0.3, 6, 32), gold, altarNode))
+	var om := Shd.lit({"color": Color("#c9fff4"), "emissive": Color("#35d8c4"), "emissive_k": 0.95, "roughness": 0.35, "rim": true})
+	om.set_shader_parameter("rim_c", Vector3(0.8, 1.0, 1.0))
+	om.set_shader_parameter("rim_s", 1.2)
+	_alOrb = mesh_node(Geo.icosahedron(13.0), om, altarNode)
+	# altı kırık levha (üst yüzünde rün çentiği)
+	var slab := Geo.merge([Geo.box(26, 9, 17), Geo.box(17, 9, 9)], [Transform3D(Basis(), Vector3(0, 4.5, 0)), Transform3D(Basis(Vector3(0, 1, 0), 0.3), Vector3(3, 4.0, 10))])
+	var run := Geo.merge([Geo.box(13, 1.2, 2.6), Geo.box(2.6, 1.2, 9), Geo.box(6, 1.2, 2.2)],
+		[Transform3D(Basis(), Vector3(0, 9.6, 0)), Transform3D(Basis(Vector3(0, 1, 0), 0.5), Vector3(-1, 9.6, 0)), Transform3D(Basis(Vector3(0, 1, 0), -0.7), Vector3(5, 9.6, 3))])
+	for i in 6:
+		var a := PI / 6.0 + i * TAU / 6.0
+		var n := node(altarNode)
+		n.position = Vector3(cos(a) * 73.0, 0, sin(a) * 73.0)
+		n.rotation.y = -a + PI / 2.0
+		mesh_node(slab, rock, n)
+		var rm := Shd.lit({"color": Color("#2b4a4c"), "emissive": Color("#3ff0d8"), "emissive_k": 0.0, "roughness": 0.5, "rim": false})
+		mesh_node(run, rm, n)
+		_alSlabs.append([n, rm])
+	# küreye süzülen ruh parçacıkları
+	var mm := Shd.basic({"color": Color("#8ffff0"), "add": true, "opacity": 0.8, "zwrite": false, "order": 7})
+	var mg := Geo.icosahedron(2.6)
+	for i in 8: _alMotes.append(mesh_node(mg, mm, altarNode))
+	# ışık sütunu: tabanda dolu, yukarı doğru sönen
 	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array()
 	var idx := PackedInt32Array(); var col := PackedColorArray()
 	var segs := 18
 	for i in segs + 1:
 		var a := TAU * i / segs
 		var d := Vector3(cos(a), 0, sin(a))
-		pos.append(d * 9.0); pos.append(d * 16.0 + Vector3(0, 240, 0))
+		pos.append(d * 11.0); pos.append(d * 26.0 + Vector3(0, 300, 0))
 		nrm.append(d); nrm.append(d)
 		uv.append(Vector2(float(i) / segs, 0)); uv.append(Vector2(float(i) / segs, 1))
 		col.append(Color(1, 1, 1, 1)); col.append(Color(1, 1, 1, 0))
 	for i in segs:
 		var k := i * 2
 		idx.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
-	var bm := Shd.basic({"color": Color("#ff9a3c"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6, "vcol_alpha": true})
-	_altarBeam = mesh_node(Geo._mesh(pos, nrm, uv, idx, col), bm, altarNode)
-	_altarBeam.position.y = 46
-	var hm := Shd.basic({"color": Color("#ff8a2a"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6})
-	_altarHalo = mesh_node(Geo.sphere(14, 16, 8), hm, altarNode)
-	altarNode.scale = Vector3.ONE * 1.22
+	var bm := Shd.basic({"color": Color("#43e8d2"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6, "vcol_alpha": true})
+	_alBeam = mesh_node(Geo._mesh(pos, nrm, uv, idx, col), bm, altarNode)
+	_alBeam.position.y = 62
+	var hm := Shd.basic({"color": Color("#2fd8c4"), "add": true, "opacity": 0.3, "zwrite": false, "cull": "none", "order": 6})
+	_alHalo = mesh_node(Geo.sphere(17, 16, 10), hm, altarNode)
+	altarNode.scale = Vector3.ONE * 1.12
 	altarNode.visible = false
 
 func _update_altar(g) -> void:
@@ -422,29 +452,55 @@ func _update_altar(g) -> void:
 	if altarNode == null: _build_altar()
 	altarNode.visible = true
 	var t: float = g.time
+	var at := float(A.t)
 	var life: float = ev.ALTAR_LIFE
-	var fade := maxf(0.0, (life - float(A.t)) / 3.0) if float(A.t) > life - 3.0 else minf(1.0, float(A.t) / 0.5)
-	# yükselerek belirir, sönerken toprağa iner
-	var rise := 1.0 - pow(1.0 - fade, 3.0)
-	altarNode.position = Vector3(float(A.x), -60.0 * (1.0 - rise), float(A.y))
+	var out := clampf((life - at) / 1.6, 0.0, 1.0)
+	altarNode.position = Vector3(float(A.x), 0, float(A.y))
 	var hk: float = clampf(float(A.hold) / ev.ALTAR_HOLD, 0.0, 1.0)
-	_altarCrystal.position.y = 80.0 + sin(t * 2.2) * 4.0 + hk * 10.0
-	_altarCrystal.rotation.y = t * (1.2 + hk * 5.0)
-	var hs := 1.0 + hk * 0.6 + sin(t * 3.0) * 0.06
-	_altarHalo.position.y = _altarCrystal.position.y
-	for i in _altarShards.size():
-		var sa := t * (1.6 + hk * 4.0) + i * TAU / 3.0
-		var sh: MeshInstance3D = _altarShards[i]
-		sh.position = Vector3(cos(sa) * 26.0, _altarCrystal.position.y + sin(t * 3.0 + i) * 5.0, sin(sa) * 26.0)
-		sh.rotation.y = -t * 2.0
-	for i in range(1, _altarFlames.size(), 2):
-		var fl: MeshInstance3D = _altarFlames[i]
-		var f := 1.0 + 0.18 * sin(t * 13.0 + i * 1.7) + 0.08 * sin(t * 29.0 + i)
-		fl.scale = Vector3(1.0, f * (1.0 + hk * 0.5), 1.0)
-	_altarHalo.scale = Vector3.ONE * hs
-	_altarBeam.scale = Vector3(1.0 + hk * 0.8, 1.0 + hk * 0.3, 1.0 + hk * 0.8)
-	(_altarBeam.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.10 + 0.22 * hk) * fade)
-	(_altarHalo.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.10 + 0.3 * hk) * fade)
+	# doğuş: pençeler sırayla topraktan fırlar (hafif taşıp oturur), sonra levhalar, en son küre yanar
+	for i in 3:
+		var u := clampf((at - i * 0.16) / 0.55, 0.0, 1.0)
+		var e := 1.0 + 2.6 * pow(u - 1.0, 3.0) + 1.6 * pow(u - 1.0, 2.0)
+		var c: Node3D = _alClaws[i]
+		c.position.y = -135.0 * (1.0 - e * out)
+		# beklerken pençeler küreye kapanır, dolunca titrer
+		c.rotation.z = 0.0
+		c.scale = Vector3(1.0 - 0.13 * hk + 0.012 * sin(t * 40.0) * hk, 1.0 + 0.05 * hk, 1.0)
+	var lit := int(floor(hk * 6.0 + 0.02))
+	for i in 6:
+		var u := clampf((at - 0.45 - i * 0.07) / 0.4, 0.0, 1.0)
+		var S: Array = _alSlabs[i]
+		var f := clampf(hk * 6.0 - i, 0.0, 1.0)
+		var n: Node3D = S[0]
+		n.position.y = -16.0 * (1.0 - u * out) + f * (13.0 + 2.5 * sin(t * 3.0 + i * 1.1))
+		n.rotation.x = f * 0.12 * sin(t * 2.0 + i)
+		(S[1] as ShaderMaterial).set_shader_parameter("emissive_k", (0.25 + 0.15 * sin(t * 2.6 - i) + f * 2.0 + (0.6 if i < lit else 0.0)) * u)
+	var ou := clampf((at - 0.75) / 0.45, 0.0, 1.0) * out
+	var os := ou * (1.0 + 0.6 * sin(ou * PI))
+	var oy := 72.0 + sin(t * 2.0) * 3.5 + hk * 6.0
+	_alOrb.position.y = oy
+	_alOrb.scale = Vector3.ONE * maxf(0.01, os * (1.0 + hk * 0.35 + 0.05 * sin(t * 6.0)))
+	_alOrb.rotation = Vector3(t * 0.7, t * (1.1 + hk * 4.0), 0)
+	for k in 2:
+		var r: MeshInstance3D = _alRings[k]
+		r.position.y = oy
+		r.scale = Vector3.ONE * maxf(0.01, os)
+		var sp := t * (1.3 + hk * 5.0) * (1.0 if k == 0 else -1.35)
+		r.rotation = Vector3(1.2 + sin(t * 0.9 + k * 2.0) * 0.5, sp, 0.35 * (1 - 2 * k))
+	for i in _alMotes.size():
+		var mu := fmod(t * (0.35 + hk * 0.9) + i / 8.0, 1.0)
+		var ma := i * 2.399 + mu * 3.4
+		var rr := lerpf(70.0, 6.0, mu * mu)
+		var m: MeshInstance3D = _alMotes[i]
+		m.position = Vector3(cos(ma) * rr, lerpf(6.0, oy, pow(mu, 0.7)), sin(ma) * rr)
+		m.scale = Vector3.ONE * maxf(0.01, sin(mu * PI) * ou * (1.0 + hk * 0.6))
+	_alHalo.position.y = oy
+	_alHalo.scale = Vector3.ONE * (1.0 + hk * 0.7 + sin(t * 3.0) * 0.07)
+	# ilk saniyelerde ışık sütunu gökten iner gibi parlar, sonra inceden yanar
+	var boom := maxf(0.0, 1.0 - at / 1.6)
+	_alBeam.scale = Vector3(1.0 + hk * 0.9 + boom * 0.6, 1.0 + hk * 0.3, 1.0 + hk * 0.9 + boom * 0.6)
+	(_alBeam.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.10 + 0.20 * hk + 0.22 * boom) * out)
+	(_alHalo.material_override as ShaderMaterial).set_shader_parameter("opacity", (0.12 + 0.28 * hk) * ou)
 
 # ── yer efektleri (Ultimate/Vfx zemin tamponları) ──
 var _gfx: Array = []          # [MeshInstance3D karışım, MeshInstance3D toplamalı]

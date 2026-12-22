@@ -4,7 +4,7 @@ extends RefCounted
 ## + sunak 2.0 (KAN AHDİ · ŞİFA PINARI · MEYDAN), birebir.
 
 const EV := [
-	{"id": "altar", "name": "SUNAK BELİRDİ", "sub": "Halkaya gir ve bekle", "col": "#f0c77a", "w": 5},
+	{"id": "altar", "name": "SUNAK BELİRDİ", "sub": "Işığı takip et", "col": "#6ff0dc", "w": 5},
 	{"id": "xp",    "name": "RUH SELİ",      "sub": "18 sn tecrübe +%50",  "col": "#9fd8ff", "w": 3},
 	{"id": "wind",  "name": "RÜZGÂR",        "sub": "14 sn hız +%18",       "col": "#bff2d0", "w": 2},
 	{"id": "thief", "name": "ALTIN KAÇAK",   "sub": "Keseyle kaçıyor — 20 sn", "col": "#f5c044", "w": 3},
@@ -194,6 +194,7 @@ func _start(E: Dictionary) -> void:
 			x = O.free_pos(x, y)
 			y = O.get_free_y()
 		altar.merge({"on": true, "x": x, "y": y, "t": 0.0, "hold": 0.0}, true)
+		_gCyc = -1
 	elif E.id == "xp":
 		buff = "xp"; buffT = 18; p.xpMult += 0.5
 	elif E.id == "wind":
@@ -221,8 +222,8 @@ func _bless_altar() -> void:
 	var p = g.player
 	var A := altar
 	A.on = false
-	g.spawn_burst(A.x, A.y, "#f0c77a", 26, 300, 3.4, 0.8, true)
-	g.pools.rings.take().setup(A.x, A.y, ALTAR_R * 2.2, 0.6, "#f0c77a")
+	g.spawn_burst(A.x, A.y, "#6ff0dc", 26, 300, 3.4, 0.8, true)
+	g.pools.rings.take().setup(A.x, A.y, ALTAR_R * 2.2, 0.6, "#6ff0dc")
 	g.audio.play("altar")
 	var list := []
 	if not p.noHeal and p.hp > p.maxHp * 0.35:
@@ -283,24 +284,93 @@ func render(ctx: Ctx2D) -> void:
 		game.ult._gring(Vector2(e.x, e.y), e.radius + 16.0, 10.0, Color(1, 0.78, 0.25), 0.55 + 0.45 * sin(t0 * 7), Ultimate.SQ, 28, 1.2)
 	var A := altar
 	if not A.on: return
-	# sunağın kendisi 3B (render3d._update_altar); burada yalnız ZEMİN: altın rün çemberi + bekleme yayı
+	# sunağın kendisi 3B (render3d._update_altar); burada ZEMİN ışığı + oyuncudan sunağa akan kılavuz ışık
 	var U: Ultimate = game.ult
 	var t: float = game.time
-	var fade := maxf(0.0, (ALTAR_LIFE - A.t) / 3.0) if A.t > ALTAR_LIFE - 3 else minf(1.0, A.t / 0.5)
+	var fade := clampf((ALTAR_LIFE - A.t) / 1.6, 0.0, 1.0) * minf(1.0, A.t / 0.5)
 	var c := Vector2(A.x, A.y)
-	var gold := Color(1.0, 0.78, 0.4)
 	var hk := clampf(A.hold / ALTAR_HOLD, 0.0, 1.0)
-	U._ell(U._U, c, ALTAR_R + 6.0, ALTAR_R + 6.0, Color(0.08, 0.05, 0.02, 0.4 * fade), 40)
-	U._rune_circle(c, ALTAR_R, gold, t * 0.5, fade * (0.75 + 0.25 * sin(t * 3.0)))
-	U._glow(c, ALTAR_R * 0.9, gold, (0.18 + 0.35 * hk) * fade)
-	if hk > 0.0:
-		var P := PackedVector2Array()
-		var n := maxi(2, int(48 * hk) + 1)
-		for i in n:
-			var an := -PI / 2.0 + TAU * hk * float(i) / (n - 1)
-			P.append(c + Vector2(cos(an), sin(an)) * (ALTAR_R - 16.0))
-		U._thick(U._GA, P, 9.0, Color(1, 0.92, 0.7, fade), false)
-		U._thick(U._GA, P, 20.0, Color(1, 0.7, 0.3, 0.35 * fade), false)
+	U._ell(U._U, c, ALTAR_R + 14.0, ALTAR_R + 14.0, Color(0.01, 0.05, 0.07, 0.42 * fade), 40)
+	U._glow(c, ALTAR_R * 1.25, SOUL, (0.22 + 0.10 * sin(t * 2.6) + 0.4 * hk) * fade, Ultimate.SQ, U._GA)
+	# kırık yıldız: merkezden levhalara akan altı ışık damarı (beklendikçe sırayla dolar)
+	for i in 6:
+		var an := PI / 6.0 + i * TAU / 6.0
+		var d := Vector2(cos(an), sin(an))
+		var n := Vector2(-d.y, d.x)
+		var f := clampf(hk * 6.0 - i, 0.0, 1.0)
+		var P := PackedVector2Array([c + d * 30.0, c + d * 42.0 + n * 5.0, c + d * 53.0 - n * 4.0, c + d * 66.0])
+		U._thick(U._GA, P, 3.0, Color(SOUL, 0.35 * fade), false)
+		if f > 0.0:
+			U._thick(U._GA, P, 12.0, Color(SOUL, 0.45 * f * fade), false)
+			U._thick(U._GA, P, 4.0, Color(0.9, 1.0, 0.97, f * fade), false)
+	# dış sınır: altı kısa yay (daire değil), beklerken hızlanarak döner
+	var rot := t * (0.25 + hk * 1.4)
+	for i in 6:
+		var a0 := rot + i * TAU / 6.0
+		U._blade(U._GA, c, ALTAR_R + 8.0, a0, 0.78, 7.0, Color(SOUL, (0.55 + 0.4 * hk) * fade), Ultimate.SQ, 9)
+	# doğuş dalgası
+	if A.t < 1.1:
+		U._burst(c, A.t, 1.1, 190.0, SOUL, 3.0, 10)
+	_guide(U, c, fade)
+
+## kılavuz ışık: oyuncunun ayağından çıkıp hafif kıvrılarak sunağa akan kuyruklu ruh. Sunak belirdikten
+## sonra GUIDE_T boyunca yolu tekrar tekrar kat eder; geçtiği yerde sönen ışık benekleri bırakır.
+const SOUL := Color(0.36, 0.95, 0.85)
+const GUIDE_T := 22.0
+const GUIDE_CYC := 1.9
+var _gFrom := Vector2.ZERO
+var _gCyc := -1
+func _guide(U: Ultimate, c: Vector2, fade: float) -> void:
+	var at: float = altar.t - 0.9
+	if at < 0.0 or at > GUIDE_T: return
+	var p = game.player
+	var me := Vector2(p.x, p.y)
+	var cyc := int(at / GUIDE_CYC)
+	if cyc != _gCyc:
+		_gCyc = cyc
+		_gFrom = me
+	var L := _gFrom.distance_to(c)
+	if L < ALTAR_R * 1.5 or me.distance_to(c) < ALTAR_R * 1.2: return
+	fade *= clampf((GUIDE_T - at) / 1.5, 0.0, 1.0)
+	var u := fmod(at, GUIDE_CYC) / GUIDE_CYC
+	var dir := (c - _gFrom) / L
+	var nrm := Vector2(-dir.y, dir.x)
+	var sg := 1.0 if cyc % 2 == 0 else -1.0
+	var amp := minf(46.0, L * 0.09)
+	var head := minf(1.0, u / 0.72)
+	head = head * head * (3.0 - 2.0 * head)
+	var off := clampf((1.0 - u) / 0.28, 0.0, 1.0)       # yol sonunda iz söner
+	# iz: kuyruğa doğru incelen şerit
+	var N := 18
+	var tail := maxf(0.0, head - 0.42)
+	var prev := Vector2.ZERO
+	for i in N + 1:
+		var k := lerpf(tail, head, float(i) / N)
+		var q := _gFrom + dir * (L * k) + nrm * (sin(k * TAU) * amp * sg)
+		if i > 0:
+			var w := float(i) / N
+			var seg := PackedVector2Array([prev, q])
+			U._thick(U._GA, seg, 6.0 + 26.0 * w, Color(SOUL, 0.34 * w * off * fade), false)
+			U._thick(U._GA, seg, 2.0 + 7.0 * w, Color(0.85, 1.0, 0.96, 0.95 * w * off * fade), false)
+		prev = q
+	# yol boyunca kalan benekler (baş geçince yanar, yavaşça söner)
+	var n := clampi(int(L / 46.0), 4, 14)
+	for i in n:
+		var k := (i + 0.5) / n
+		if k > head: break
+		var age := head - k
+		var q := _gFrom + dir * (L * k) + nrm * (sin(k * TAU) * amp * sg)
+		var b := (1.0 - age * 0.75) * off * fade
+		U._sparkle(U._GA, q + nrm * sin(i * 2.4) * 9.0, 9.0 * b + 2.0, Color(0.7, 1.0, 0.94, 0.9 * b), altar.t * 2.0 + i)
+	# baş: parlak ruh
+	if u < 0.8:
+		var hb := fade * clampf((0.8 - u) / 0.1, 0.0, 1.0) * minf(1.0, u / 0.08)
+		U._glow(prev, 58.0, SOUL, 0.85 * hb, Ultimate.SQ, U._GA)
+		U._glow(prev, 20.0, Color.WHITE, 1.0 * hb, Ultimate.SQ, U._GA)
+	else:
+		# varış: sunakta halka
+		var r := (u - 0.8) / 0.2
+		U._gring(c, ALTAR_R * (0.5 + 0.8 * r), 16.0 * (1.0 - r) + 3.0, SOUL, (1.0 - r) * fade, Ultimate.SQ, 36, 1.5)
 
 func arrow(ctx: Ctx2D) -> void:
 	var p = game.player
@@ -315,6 +385,6 @@ func arrow(ctx: Ctx2D) -> void:
 	ctx.save()
 	ctx.translate(p.x + cos(a) * R, p.y + 14 + sin(a) * R)
 	ctx.rotate(a)
-	ctx.set_fill("#f0c77a"); ctx.set_stroke("rgba(11,9,16,0.85)"); ctx.line_width = 3
+	ctx.set_fill("#6ff0dc" if altar.on else "#f0c77a"); ctx.set_stroke("rgba(11,9,16,0.85)"); ctx.line_width = 3
 	ctx.begin_path(); ctx.move_to(14, 0); ctx.line_to(-8, -9); ctx.line_to(-3, 0); ctx.line_to(-8, 9); ctx.close_path(); ctx.stroke(); ctx.fill()
 	ctx.restore()

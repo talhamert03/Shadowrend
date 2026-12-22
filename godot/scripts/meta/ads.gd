@@ -35,6 +35,13 @@ func _ready() -> void:
 	_p.connect("rewarded", _on_rewarded)
 	_p.connect("closed", _on_closed)
 	_p.connect("show_failed", _on_show_failed)
+
+## SDK + onay formu + (iOS) izleme izni. Açılış bitince, bildirim izni penceresi kapandıktan sonra
+## çağrılır: iki sistem penceresi üst üste binerse iOS ikincisini hiç göstermez.
+var _started := false
+func start() -> void:
+	if _started or _p == null: return
+	_started = true
 	_p.init(AdIds.TEST, AdIds.TEST_DEVICE)
 
 func available() -> bool:
