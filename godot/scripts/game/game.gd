@@ -668,7 +668,7 @@ func begin_wave(wv: int) -> void:
 	music.set_intensity((wv - 1) / (msn.waves - 1.0) if msn.waves > 1 else 0.5)
 	music.set_state("boss" if is_boss_wave(wv) else "battle", is_boss_wave(wv))
 	if is_boss_wave(wv): music.accent("boss")
-	ui.banner("DALGA " + str(wv) + " / " + JS.s(msn.waves), (enemies.worldBoss + (" İSTİLA EDİYOR" if msn.get("rival", false) else " UYANIYOR")) if is_boss_wave(wv) else (wd.name if wv == 1 else null))
+	ui.banner("DALGA " + str(wv) + " / " + JS.s(msn.waves), (enemies.worldBoss + (" İSTİLA EDİYOR" if msn.get("rival", false) else " UYANIYOR")) if is_boss_wave(wv) else (wd.name if wv == 1 else ("SON DALGA" if wv == int(msn.waves) else JS.s(int(msn.waves) - wv) + " DALGA DAHA VAR")))
 
 func end_wave() -> void:
 	if wave >= msn.waves:

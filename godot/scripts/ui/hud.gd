@@ -312,14 +312,14 @@ func _build_row() -> void:
 	vMoney.anchor_x = 1.0
 	vMoney.text = "0"
 	vMoney.visible = false   # savaş içi materyal sayacı kaldırıldı (kafa karıştırıyordu)
-	tWave = _txt(root).style(false, 1000, 13, 1.4, INK, "", 13)
-	tWave.anchor_x = 0.5
+	tWave = _txt(root).style(true, 1000, 18, 0.4, "#ffffff", UIK.ink_stroke(1.6, 1.8), 20)
+	tWave.anchor_x = 0.0
 	ghost = Draw.new(_draw_ghost)
 	root.add_child(ghost)
 	ghostTxt = _txt(ghost).style(false, 700, 10, 0.6, "#ff8a94", "", 10)
 	ghost.visible = false
-	tTimer = _txt(root).style(false, 1000, 30, 2.0, "#fff1c8", UIK.ink_stroke(2.0, 3.0), 30)
-	tTimer.anchor_x = 0.5
+	tTimer = _txt(root).style(true, 1000, 18, 0.4, "#ffd76a", UIK.ink_stroke(1.6, 1.8), 20)
+	tTimer.anchor_x = 1.0
 
 func _build_pu() -> void:
 	puRow = Draw.new(_draw_pu)
@@ -427,6 +427,18 @@ func _build_bm() -> void:
 ## #hud akış yüksekliği (olay pankartı %30/%40 ve KATLİAM rozeti %36 buna göre)
 var _hudH := 65.0
 var _rowH := 37.0
+const TOP := 8.0            # güvenli alanın altı
+const PLATE_W := 196.0      # dalga kartı
+const PLATE_H := 56.0
+var _wTot := 0              # görevdeki dalga sayısı (0: sonsuz)
+var _wAt := -9.0            # dalga değişim anı (düğüm sıçraması)
+var _wDur := 30.0
+func _plate_rect() -> Rect2:
+	# rozet solda, duraklat sağda: kart ikisinin arasındaki boşluğun ortasında durur
+	var L := 12.0 + sa[3] + 56.0
+	var R := W - sa[1] - 10.0 - 42.0
+	return Rect2((L + R) * 0.5 - PLATE_W * 0.5, sa[0] + TOP + 19.0, PLATE_W, PLATE_H)
+func _pause_pos() -> Vector2: return Vector2(W - sa[1] - 10 - 42, sa[0] + TOP + 24.0)
 var _puY := 65.0
 var _bossY := 75.0
 
@@ -459,22 +471,23 @@ func _layout() -> void:
 	vLevel.position = Vector2(L, cellY + 9.4375)
 	lbMoney.position = Vector2(R, cellY)
 	vMoney.position = Vector2(R, cellY + 9.4375)
-	var cx := L + cw * 0.5
-	tWave.position = Vector2(cx, rowY)
-	var ty := rowY + 13
+	var pr := _plate_rect()
+	var cx := pr.get_center().x
+	tWave.position = Vector2(pr.position.x + 14, pr.position.y + 7)
+	tTimer.position = Vector2(pr.end.x - 14, pr.position.y + 6)
+	var gy := 0.0
 	if ghost.visible:
-		ghost.position = Vector2(cx + 3 - ghost.size.x * 0.5, rowY + 13)
-		ty += 12
-	tTimer.position = Vector2(cx, ty)
+		ghost.position = Vector2(cx - ghost.size.x * 0.5, pr.end.y + 5)
+		gy = 16.0
 	tTimer.pivot_offset = Vector2.ZERO
 	# rozet satırı + boss çubuğu (akış)
-	_puY = rowY + _rowH + 8
+	_puY = pr.end.y + 8 + gy
 	var puH := 22.0 if _pu.size() else 0.0
 	puRow.position = Vector2(L, _puY)
 	puRow.size = Vector2(cw, puH)
 	_bossY = _puY + puH + 10
-	_hudH = _puY + puH + (45.0 if bossBox.visible else 0.0)
-	var bw := minf(420, cw - 108)
+	_hudH = _puY + puH + (52.0 if bossBox.visible else 0.0)
+	var bw := minf(420, cw - 64)
 	var bx := L + (cw - bw) * 0.5
 	bossBox.position = Vector2(bx, _bossY)
 	bossName.position = Vector2(bw * 0.5, 0)
@@ -489,15 +502,15 @@ func _layout() -> void:
 	bossFill.size = Vector2((bw - 2 + 28) * 3, bossFill.texture.get_size().y)
 	# duraklat: sat+66, sağ 10, 42×42
 	var pm := UIK.meta("hud_pause")
-	pauseImg.position = Vector2(W - sar - 10 - 42 + pm.get("ox", -12), sat + 66 + pm.get("oy", -12))
+	pauseImg.position = Vector2(W - sar - 10 - 42 + pm.get("ox", -12), _pause_pos().y + pm.get("oy", -12))
 	# süper: sağ 16, üst H − sab − 122
 	ult.position = Vector2(W - sar - 16 - 74, H - sab - 122)
 	skBar.position = Vector2(ult.position.x - 150 - 8, ult.position.y)
 	# katliam rozeti: sol sal+10, üst %36 (#hud)
 	cb.position = Vector2(sal + 10 + _cbX, maxf(_hudH * 0.36, _lvl_center().y + 42.0))     # seviye madalyonunun altında
 	# pankart: top max(%32, sat+150)
-	banner.position = Vector2(W * 0.5, maxf(H * 0.32, sat + 150))
-	_evTop = sat + 118.0   # olay bildirimi: dalga sayacı ve duraklat düğmesinin altında
+	banner.position = Vector2(W * 0.5, maxf(H * 0.32, _evTop + 60.0))
+	_evTop = _hudH + 10.0   # olay bildirimi: dalga kartı, rozetler ve boss çubuğunun hep altında
 	bnMain.position = Vector2.ZERO
 	bnSub.position = Vector2(0, 53 + 6)
 	# boss anı plakası: %22, genişlik min(%92, 380)
@@ -520,7 +533,6 @@ func _layout() -> void:
 	lvTag.position = Vector2(bc.x, bc.y + 15.5)
 	vMoney.anchor_x = 1.0
 	vMoney.position = Vector2(R - 10, cellY + 1)
-	tTimer.position.y += 1
 	comic.size = r
 	comic.queue_redraw()
 
@@ -551,8 +563,7 @@ static func _sbS(col: Color, r: int) -> StyleBoxFlat:
 	return _sbc[k]
 
 func _lvl_center() -> Vector2:
-	var rowY := sa[0] + 20
-	return Vector2(12 + sa[3] + 26, rowY + (_rowH - 29.375) * 0.5 + 14)
+	return Vector2(12 + sa[3] + 26, sa[0] + TOP + 26.0)
 
 func _draw_comic(c: Control) -> void:
 	if not root.visible: return
@@ -560,36 +571,30 @@ func _draw_comic(c: Control) -> void:
 	var L := 12 + sal
 	var R := W - 12 - sar
 	var cw := R - L
-	# ── XP: kalın oyuk çubuk, tek renk mavi dolum + parlaklık, uçta küçük ışık ──
-	var xr := Rect2(L + 2, sat + 3, cw - 4, 13)
+	# ── XP: rozetten çıkan kalın oyuk çubuk (rozet sol ucunu örter, üstüne binmez) ──
+	var bc := _lvl_center()
+	var xr := Rect2(bc.x + 14, sat + TOP - 2, R - bc.x - 14, 13)
 	var xk := clampf(_xp_now(), 0.0, 1.0)
 	c.draw_style_box(_sbS(Color("#08070b"), 8), xr.grow(2.0))
 	c.draw_style_box(_sbS(Color("#211e2a"), 6), xr)
-	var fr := Rect2(xr.position + Vector2(1.5, 1.5), Vector2((xr.size.x - 3) * xk, xr.size.y - 3))
+	var x0 := bc.x + 23.0
+	var fr := Rect2(Vector2(x0, xr.position.y + 1.5), Vector2((xr.end.x - 1.5 - x0) * xk, xr.size.y - 3))
 	if fr.size.x > 4.0:
 		var hot := clampf(1.0 - (_t - _xpAt) / 0.5, 0.0, 1.0)
 		c.draw_style_box(_sbS(XP_COL.lerp(Color.WHITE, hot * 0.35), 5), fr)
 		c.draw_rect(Rect2(fr.position + Vector2(3, 1.4), Vector2(fr.size.x - 6, 2.6)), Color(1, 1, 1, 0.42))
 		ComicSkin.soft(c, Vector2(fr.end.x - 2, fr.get_center().y), Vector2(9, 9) * (1.0 + hot), Color(0.8, 0.95, 1.0, 0.45 + hot * 0.4))
-	# satır plakaları
-	var rowY := sat + 20
-	var cellY := rowY + (_rowH - 29.375) * 0.5
-	# SEVİYE: altın halkalı madalyon, çevresinde seviyeye kalan XP halkası
-	var bc := _lvl_center()
-	c.draw_circle(bc + Vector2(0, 1), 28.0, Color("#08070b"), true, -1.0, true)
-	c.draw_arc(bc, 25.6, 0, TAU, 40, Color("#211e2a"), 3.4, true)
-	if xk > 0.01: c.draw_arc(bc, 25.6, -PI * 0.5, -PI * 0.5 + TAU * xk, 40, XP_COL, 3.4, true)
-	ComicSkin.medal(c, bc, 24.0, Color("#2b4f8f"))
+	# SEVİYE madalyonu
+	c.draw_circle(bc + Vector2(0, 1), 27.0, Color("#08070b"), true, -1.0, true)
+	ComicSkin.medal(c, bc, 25.0, Color("#2b4f8f"))
 	ComicSkin.button(c, Rect2(bc.x - 15, bc.y + 15, 30, 15), ComicSkin.GOLD, 5.0)
-	# orta: dalga şeridi + süre plakası
-	var cx := L + cw * 0.5
-	var pw := 132.0
-	var pr := Rect2(cx - pw * 0.5, rowY - 3, pw, _rowH + 6)
-	ComicSkin.nine(c, "panel", pr, 0.9, ComicSkin.COAL)
-	ComicSkin.nine(c, "panel_gloss", pr, 0.9)
-	ComicSkin.button(c, Rect2(cx - 60, rowY - 4, 120, 18), ComicSkin.GOLD, 7.0)
+	# ── DALGA KARTI: üstte "DALGA 2/4" + süre, altta dalga yolu ──
+	var pr := _plate_rect()
+	ComicSkin.nine(c, "panel", pr, 1.0, ComicSkin.COAL)
+	ComicSkin.nine(c, "panel_gloss", pr, 1.0)
+	_draw_track(c, pr)
 	# duraklat düğmesi
-	var pp := Vector2(W - sar - 10 - 21, sat + 66 + 21)
+	var pp := _pause_pos() + Vector2(21, 21)
 	ComicSkin.button(c, Rect2(pp - Vector2(21, 21), Vector2(42, 41)), ComicSkin.STEEL, 12.0)
 	for dx in [-5.5, 5.5]:
 		c.draw_rect(Rect2(pp.x + dx - 4.0, pp.y - 10, 8, 18), INK)
@@ -597,6 +602,53 @@ func _draw_comic(c: Control) -> void:
 	# süper düğmesi: kalın mürekkep halka
 	var uc := ult.position + Vector2(37, 37)
 	c.draw_circle(uc + Vector2(0, 3), 41, INK)
+
+## dalga yolu: her dalga bir düğüm. Biten = altın tik · şimdiki = nabız atan, sıradakine doğru
+## süreyle dolan yol · gelecek = koyu · boss dalgası = kızıl kafatası
+func _draw_track(c: Control, pr: Rect2) -> void:
+	var y := pr.end.y - 15.0
+	var x0 := pr.position.x + 20.0
+	var x1 := pr.end.x - 20.0
+	var w: int = g.wave
+	var k := clampf(1.0 - float(g.waveTimer) / _wDur, 0.0, 1.0)
+	var n := _wTot
+	if n < 2 or n > 12:
+		# sonsuz kip: tek dolum çubuğu
+		c.draw_style_box(_sbS(Color("#0b0a10"), 4), Rect2(x0 - 6, y - 4, x1 - x0 + 12, 8))
+		if k > 0.03: c.draw_style_box(_sbS(ComicSkin.GOLD, 3), Rect2(x0 - 5, y - 3, (x1 - x0 + 10) * k, 6))
+		return
+	var boss: bool = g.msn.get("isBoss", false)
+	# boss'suz görevde son dalga da süreyle dolsun: yolun sonunda bayrak düğümü var
+	var N := n if boss else n + 1
+	var st := (x1 - x0) / float(N - 1)
+	c.draw_style_box(_sbS(Color("#0b0a10"), 4), Rect2(x0, y - 4, x1 - x0, 8))
+	var done := clampf(float(w - 1) + (k if not (boss and w == n) else 0.0), 0.0, float(N - 1))
+	if done > 0.02: c.draw_style_box(_sbS(ComicSkin.GOLD, 3), Rect2(x0, y - 2.6, st * done, 5.2))
+	for i in N:
+		var p := Vector2(x0 + st * i, y)
+		var isB := boss and i == n - 1
+		var isF := not boss and i == n
+		var cur := i == w - 1
+		var past := i < w - 1
+		var R := 8.0 if (isB or isF) else 6.4
+		if cur:
+			var pop := clampf((_t - _wAt) / 0.45, 0.0, 1.0)
+			R = 8.4 + sin(_t * 5.0) * 0.5 + (1.0 - pop) * 6.0
+			ComicSkin.soft(c, p, Vector2(17, 17), Color(1.0, 0.75, 0.25, 0.55) if not isB else Color(1.0, 0.2, 0.25, 0.7))
+		c.draw_circle(p, R + 2.0, Color("#08070b"), true, -1.0, true)
+		c.draw_circle(p, R, Color("#d61f36") if isB else (Color("#ffd257") if cur else (ComicSkin.GOLD if past else Color("#4a4556"))), true, -1.0, true)
+		if past:
+			c.draw_polyline(PackedVector2Array([p + Vector2(-2.8, 0.1), p + Vector2(-0.7, 2.3), p + Vector2(3.0, -2.2)]), INK, 1.9, true)
+		elif isB:
+			c.draw_circle(p + Vector2(0, -1.0), 4.4, Color.WHITE, true, -1.0, true)
+			c.draw_rect(Rect2(p.x - 2.4, p.y + 1.6, 4.8, 3.2), Color.WHITE)
+			c.draw_circle(p + Vector2(-1.8, -0.6), 1.3, INK, true, -1.0, true)
+			c.draw_circle(p + Vector2(1.8, -0.6), 1.3, INK, true, -1.0, true)
+		elif isF:
+			c.draw_rect(Rect2(p.x - 3.2, p.y - 4.6, 1.5, 9.4), Color.WHITE)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-1.7, -4.6), p + Vector2(4.4, -2.2), p + Vector2(-1.7, 0.4)]), Color.WHITE)
+		elif cur:
+			c.draw_circle(p, 3.0, Color.WHITE, true, -1.0, true)
 
 func _draw_glint(c: Control) -> void:
 	# #xp-glint: 34 px bant (%50 ± 17), translateX(−50% − 23px) → (60% + 17px), 3,2 sn doğrusal
@@ -738,7 +790,7 @@ func _input(ev: InputEvent) -> void:
 		var st := ev as InputEventScreenTouch
 		if st.pressed:
 			if g.state != "playing": return
-			var pp := Vector2(W - sa[1] - 10 - 42, sa[0] + 66)
+			var pp := _pause_pos()
 			if _hit(st.position, pp, Vector2(42, 42)):
 				_pausePress = st.index
 				get_viewport().set_input_as_handled()
@@ -754,7 +806,7 @@ func _input(ev: InputEvent) -> void:
 			if st.index == _pausePress:
 				_pausePress = -1
 				get_viewport().set_input_as_handled()
-				var pp2 := Vector2(W - sa[1] - 10 - 42, sa[0] + 66)
+				var pp2 := _pause_pos()
 				if _hit(st.position, pp2, Vector2(42, 42), 12) and g.state == "playing":
 					g.audio.play("click")
 					g.pause_game()
@@ -802,10 +854,13 @@ func update_hud() -> void:
 	if p.level != cLevel:
 		cLevel = p.level
 		vLevel.text = str(p.level)
-	var waveStr := str(g.worldId) + "-" + str(g.missionId) + " · DALGA " + str(g.wave)
+	_wTot = int(g.msn.get("waves", 0)) if g.msn else 0
+	var waveStr := "DALGA " + str(g.wave) + ("/" + str(_wTot) if _wTot > 0 else "")
 	if waveStr != cWave:
 		cWave = waveStr
 		tWave.text = waveStr
+		_wAt = _t
+		_wDur = maxf(1.0, float(g.waveTimer))
 	# v56 D2 · HAYALET
 	var gd = Journey.ghost_delta(g)
 	if gd != _gd:
@@ -871,7 +926,7 @@ func update_hud() -> void:
 		cTimer = tShow
 		tTimer.text = "BOSS" if tShow < 0 else _fmt_time(tShow)
 		_timerDanger = tShow >= 0 and tShow <= 5
-		tTimer.color = C_BLOOD if _timerDanger else Color("#efe9f0")
+		tTimer.color = C_BLOOD if _timerDanger else Color("#ffd76a")
 	var money := int(floor(p.money))
 	if money != cMoney:
 		cMoney = money
@@ -1336,13 +1391,6 @@ func _draw_skills(c: Control) -> void:
 			c.draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -8), gp + Vector2(7, 0), gp + Vector2(0, 8), gp + Vector2(-7, 0)]), INK)
 			c.draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -6), gp + Vector2(5, 0), gp + Vector2(0, 6), gp + Vector2(-5, 0)]), Color("#ffc94a"))
 			continue
-		# kademe rozeti (Z/O)
-		var tier := str(d.get("tier", ""))
-		var tg := "O" if tier == "orta" else "Z"
-		var bp := ctr + Vector2(R * 0.72, R * 0.72)
-		c.draw_circle(bp, 8.5, INK)
-		c.draw_circle(bp, 6.8, Color("#ffb03a") if tg == "O" else Color("#9fdcff"))
-		c.draw_string(UIK.font(false, 900), bp + Vector2(-3.6, 3.8), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, INK)
 
 static func _sbx(bg: Color, r: int, bw := 0.0, bc := Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var f := StyleBoxFlat.new()

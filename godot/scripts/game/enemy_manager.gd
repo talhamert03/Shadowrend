@@ -556,7 +556,6 @@ func spawn_boss() -> void:
 	g.add_shake(D.FX.shakeBoss)
 	g.hit_stop(120)
 	g.punch(0.04)
-	g.spawn_text(g.player.x, g.player.y - 90, worldBoss + " UYANDI", D.COLORS.blood, 20, true)
 
 func query_circle(x: float, y: float, r: float, out: Array) -> Array:
 	return grid.query(x, y, r, out)
