@@ -1330,6 +1330,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and not _settled:
 		_settled = true
 		if not _forced: g.chests.apply_rewards(rewards)
+		g.gift_done()
 		if slot >= 0:
 			g.chests.slots[slot] = null
 			g.chests.save()

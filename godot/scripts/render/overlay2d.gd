@@ -80,7 +80,7 @@ func _render_atmo() -> void:
 	var cy: float = g.cam.y
 	# kahraman ışığı
 	U._glow(Vector2(g.player.x, g.player.y), 190.0, Color("#ffd9a0"), 0.17 + 0.015 * sin(t * 1.7), Ultimate.SQ, U._GA)
-	if Quality.tier != "low":
+	if Quality.tier != "low" and Quality.stress < 0.5:      # kare süresi zorlanınca bulutlar kapanır
 		# bulut gölgeleri: dünyaya sabit, kamera çevresinde sarmalı
 		for i in 3:
 			var sx := fposmod(i * 467.0 + t * 16.0 - cx, 1300.0) - 650.0

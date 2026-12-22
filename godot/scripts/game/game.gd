@@ -890,21 +890,37 @@ func quit_to_menu() -> void:
 
 # ═══════════ HEDİYE SANDIK: yuvalar doluysa anında aç ═══════════
 var _openQ: Array = []
+var _openCur := ""          # töreni süren hediye sandık (ödülü verilene dek diskte kalır)
 ## Etkinlik, günlük ödül, görev, sezon bileti, yolculuk… sandıkları yuvaya düşmez: anında açılır.
 ## Kuyruk diske yazılır: oyun tören başlamadan kapanırsa sandık bir sonraki açılışta verilir.
 const OPENQ_KEY := "kh_openq"
 func give_chest(t: String) -> void:
+	_read_open_q()
 	_openQ.append(t)
 	_save_open_q()
 	_drain_open_q.call_deferred()
 
-func _save_open_q() -> void: Store.set_item(OPENQ_KEY, JSON.stringify(_openQ))
+func _save_open_q() -> void: Store.set_item(OPENQ_KEY, JSON.stringify(([_openCur] if _openCur != "" else []) + _openQ))
 
-func load_open_q() -> void:
+## ödül verildiği anda (aynı karede) kayıttan düşer: ne kaybolur ne iki kez verilir
+func gift_done() -> void:
+	if _openCur == "": return
+	_openCur = ""
+	_save_open_q()
+	_drain_open_q.call_deferred()
+
+var _openLoaded := false
+## kayıt yalnız BİR kez okunur (açılış yüklemesinden önce sandık kazanılırsa iki kez verilmesin)
+func _read_open_q() -> void:
+	if _openLoaded: return
+	_openLoaded = true
 	var a = JSON.parse_string(Store.get_item(OPENQ_KEY, "[]"))
 	if not (a is Array): return
 	for t in a:
 		if ChestSystem.chests().has(str(t)): _openQ.append(str(t))
+
+func load_open_q() -> void:
+	_read_open_q()
 	if not _openQ.is_empty(): _drain_open_q()
 
 func _drain_open_q() -> void:
@@ -913,10 +929,11 @@ func _drain_open_q() -> void:
 		get_tree().create_timer(0.6).timeout.connect(_drain_open_q)
 		return
 	var t: String = _openQ.pop_front()
+	_openCur = t
 	_save_open_q()
 	ui.chest_ceremony(t, -1, func():
 		if ui.menu: ui.menu.refresh_wallet(); ui.menu.render_slots()
-		_drain_open_q())
+		gift_done())
 
 func reset_clock() -> void:
 	last = _now_ms()

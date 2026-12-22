@@ -390,7 +390,15 @@ func boot() -> void:
 				get_tree().create_timer(1.5).timeout.connect(func():
 					print("CERSTRESS give")
 					g.give_chest("kemik")
-					g.give_chest("yaygin")))
+					g.give_chest("yaygin")
+					if _arg("cerskip") != "":
+						# geliştirici: cerskip=1 — kayıt denetimi: tören sürerken ve her ödülden sonra kuyruk
+						get_tree().create_timer(3.0).timeout.connect(func():
+							print("GIFTQ açık=", Store.get_item("kh_openq", "")); ceremony._finish()
+							print("GIFTQ 1 bitti=", Store.get_item("kh_openq", ""))
+							get_tree().create_timer(4.0).timeout.connect(func():
+								print("GIFTQ ikinci=", Store.get_item("kh_openq", ""), " vis=", ceremony.visible); ceremony._finish()
+								print("GIFTQ 2 bitti=", Store.get_item("kh_openq", "")); get_tree().quit()))))
 			get_tree().create_timer(40.0).timeout.connect(func():
 				print("CERSTRESS end vis=", ceremony.visible, " active=", g.chests.ceremonyActive, " phase=", ceremony.S.get("phase", ""), " q=", g._openQ.size()))
 		if _arg("ceremony") != "":
