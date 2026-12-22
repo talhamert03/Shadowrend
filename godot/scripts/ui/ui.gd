@@ -481,7 +481,7 @@ func boot() -> void:
 		if _arg("ultat") != "":
 			# geliştirici: ultat=sn[,sn…] — tanıtım çekimi: süper gücü bu anlarda ateşle
 			for ts in _arg("ultat").split(","):
-				get_tree().create_timer(float(ts)).timeout.connect(func():
+				get_tree().create_timer(float(ts), false).timeout.connect(func():
 					if g.ult:
 						g.ult._set_ready()
 						g.ult.fire())
@@ -782,6 +782,12 @@ func _process(_dt: float) -> void:
 			if is_instance_valid(g.boot_screen): return
 			if not has_meta("hin"): set_meta("hin", true); menu.home_in()
 			V = {"t": menu._t - menu.hin_t0}
+		if V == null and ceremony.visible:      # inceleme → tören geçişi: 2,2 sn sonra tek kare
+			if not has_meta("cer"): set_meta("cer", 0.0)
+			set_meta("cer", float(get_meta("cer")) + minf(get_process_delta_time(), 0.05))
+			if float(get_meta("cer")) > 2.2:
+				get_viewport().get_texture().get_image().save_png(_shot)
+				get_tree().quit()
 		if V == null: return
 		var va := _arg("vact").split(":")
 		if va.size() == 2 and not has_meta("va") and V.t >= float(va[0]):

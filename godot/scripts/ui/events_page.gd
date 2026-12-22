@@ -285,7 +285,7 @@ func _home(dLeft: int, kReady: int) -> float:
 		var fr := Node2D.new()
 		host.add_child(fr)
 		fr.draw.connect(func():
-			ComicSkin.nine(fr, "rim" if hot else "rim_thin", Rect2(0, 0, W, H), 1.15)
+			ComicSkin.nine(fr, "rim_thin", Rect2(0, 0, W, H), 1.15)
 			var pr := Rect2(18, H - 50, go_w, 36)
 			ComicSkin.button(fr, pr, ComicSkin.GOLD if claim else ComicSkin.CRIMSON, 11.0)
 			if hot: ComicSkin.sweep(fr, pr, _t + idx * 0.7, 3.0, 0.28))

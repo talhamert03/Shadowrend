@@ -302,9 +302,9 @@ func _status() -> void:
 		if fw > 30.0:
 			var x := -148.0 + fmod(t * 90.0, fw + 40.0) - 40.0
 			ComicSkin.soft(self, Vector2(clampf(x, -140, -148 + fw - 12), 0), Vector2(26, 10), Color(1, 1, 0.85, 0.55 * a))
-		_text(ChestSystem.fmt_dur(left), Vector2(0, 6), 17, Color(1, 1, 1, a), f, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 6)
+		_text(I18n.t(ChestSystem.fmt_dur(left).strip_edges()), Vector2(0, 6), 17, Color(1, 1, 1, a), f, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 6)
 	else:
-		var lab := I18n.t("HAZIR") + "!" if st == "ready" else ChestSystem.fmt_dur(g.chests.lock_ms(slot)).strip_edges()
+		var lab := I18n.t("HAZIR") + "!" if st == "ready" else I18n.t(ChestSystem.fmt_dur(g.chests.lock_ms(slot)).strip_edges())
 		var sub := "" if st == "ready" else I18n.t("AÇILMA SÜRESİ" if st == "locked" else "ÖNCE DİĞER SANDIK")
 		var fs := UIK.font(false, 800, 0.1)
 		var sw := fs.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
