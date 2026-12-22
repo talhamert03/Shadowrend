@@ -749,12 +749,14 @@ func _bullet(ox: float, oy: float, vx: float, vy: float, dmg: float, pierce: flo
 	return game.pools.pBullets.take().setup(ox, oy, vx, vy, dmg, pierce, life, r, color)
 
 ## güdümlü mermi için mermiye en yakın canlı düşman (görüş alanında)
-func _home_pick(x: float, y: float):
+## dir verilirse yalnız uçuş yönünün önündekiler: mermi geri dönüp bambaşka düşmana gitmez
+func _home_pick(x: float, y: float, dir := INF):
 	var out = game.enemies.query_circle(x, y, 320, scratch)
 	var best = null
 	var bd := INF
 	for e in out:
 		if e.hp <= 0 or e.entryT > 0: continue
+		if dir != INF and absf(JS.wrap_pi(atan2(e.y - y, e.x - x) - dir)) > 0.9: continue
 		var d2: float = (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)
 		if d2 < bd:
 			bd = d2
@@ -802,36 +804,30 @@ func fire_gun(id: String) -> void:
 	var homing := wi(Wd, "homing")
 	var explode := wi(Wd, "explode")
 	var split := wi(Wd, "split")
-	# çoklu atış: yelpaze silahı değilse her mermi ayrı bir yakın düşmana nişan alır (yan mermiler
-	# hedefin yanından geçip ıskalamasın); yeterli düşman yoksa hedefe yakınsayan dar açı
-	var aimL: Array = []
+	# çoklu atış: HEPSİ aynı yöne gider. Yelpaze (saçma/barut/hilal/kuzgun…) dar bir koni; diğerleri yan yana
+	# paralel dizilir. Ayrılma, hedefin gövdesini aşmaz: tek düşmanda da tüm mermiler isabet eder.
 	var fanW: bool = JS.truthy(Wd.get("fan")) or id in ["sacma", "barut", "hilal"]
+	var half := (volley - 1) / 2.0
 	var fanSp := spread
-	if volley > 1 and not JS.truthy(Wd.get("mine")) and not JS.truthy(Wd.get("well")) and not JS.truthy(Wd.get("boomer")):
-		var rngA: float = float(Wd.range[L]) if Wd.get("range") is Array else 520.0
-		aimL = aim_targets(ox, oy, volley, rngA + 40.0)
-		if fanW and nearest:
-			# yelpaze (saçma/barut/hilal): yan saçmalar hedefin genişliğinin dışına taşmasın —
-			# açı, hedef mesafesinde gövdeyi saracak kadar daralır (uzaktaki düşmanda ıskalama yok)
-			var dT := maxf(40.0, sqrt(nearestD2))
-			var half := (volley - 1) / 2.0
-			var fit := atan2(float(nearest.radius) * 1.25 + 6.0, dT) / half
-			fanSp = minf(spread, maxf(0.03, fit))
+	var gap := 0.0
+	if volley > 1 and not JS.truthy(Wd.get("mine")) and not JS.truthy(Wd.get("well")):
+		var body: float = float(nearest.radius) + br
+		if fanW:
+			var fit := atan2(float(nearest.radius) * 1.25 + 6.0, maxf(40.0, sqrt(nearestD2))) / half
+			fanSp = minf(minf(spread, 0.42 / (volley - 1)), maxf(0.03, fit))
+		else:
+			gap = clampf(body / half, 5.0, clampf(br * 1.9, 10.0, 15.0))
+			fanSp = 0.012
+			# güdümlü iri mermiler (kuzgun, ruh) üst üste binip tek leke olmasın; zaten hedefe kıvrılır
+			if homing > 0: gap = 24.0
 	for v in volley:
-		var off := (v - (volley - 1) / 2.0) * fanSp if volley > 1 else 0.0
-		var jitter := (randf() - 0.5) * fanSp * 0.3
-		var sh := ang + off + jitter
-		if not aimL.is_empty():
-			if fanW:
-				# yelpaze içinde kalan farklı bir düşman varsa o saçma ona yönelir
-				if v > 0 and v < aimL.size():
-					var ta := atan2(aimL[v].y - oy, aimL[v].x - ox)
-					if absf(JS.wrap_pi(ta - ang)) <= spread * (volley - 1) / 2.0 + 0.05: sh = ta
-			elif v < aimL.size():
-				sh = atan2(aimL[v].y - oy, aimL[v].x - ox) + (randf() - 0.5) * 0.03
-			else:
-				sh = ang + (v - (volley - 1) / 2.0) * minf(spread, 0.06)
-		var b = _bullet(ox, oy, cos(sh) * Wd.speed, sin(sh) * Wd.speed, Wd.dmg[L], Wd.pierce[L], JS.num(Wd, "bulletLife", 1.4), br, Wd.get("color"))
+		var lane := v - half
+		var sh := ang + lane * fanSp + (randf() - 0.5) * fanSp * 0.3
+		# dış mermiler hafif geriden çıkar: kuş sürüsü dizilişi
+		var back := absf(lane) * gap * 0.45
+		var bx := ox - sin(ang) * lane * gap - cos(ang) * back
+		var by := oy + cos(ang) * lane * gap - sin(ang) * back
+		var b = _bullet(bx, by, cos(sh) * Wd.speed, sin(sh) * Wd.speed, Wd.dmg[L], Wd.pierce[L], JS.num(Wd, "bulletLife", 1.4), br, Wd.get("color"))
 		b.isArrow = JS.truthy(Wd.get("arrow"))
 		b.bounce = wi(Wd, "bounce") + (JS.i(Wd.bounceLv[L]) if Wd.get("bounceLv") is Array else 0)
 		b.stone = JS.truthy(Wd.get("stone"))
@@ -858,8 +854,9 @@ func fire_gun(id: String) -> void:
 			var tx: float = nearest.x if nearest else p.x + cos(sh) * 200.0
 			var ty: float = nearest.y if nearest else p.y + sin(sh) * 200.0
 			if v > 0:
-				var oa := randf() * TAU
-				var od := 40.0 + randf() * 50.0
+				# ek mayın/kuyu: aynı hedefin iki yanına, omuz omuza
+				var oa := ang + (PI * 0.5 if v % 2 == 1 else -PI * 0.5)
+				var od := 40.0 * float((v + 1) / 2)
 				tx += cos(oa) * od; ty += sin(oa) * od
 			if isMine:
 				# hareketli hedefin biraz önüne: düşman mayına doğru yürür
@@ -947,7 +944,7 @@ func spawn_split(b) -> void:
 	var dmg: float = b.dmg * 0.34
 	var sp := 330.0
 	for i in n:
-		var a: float = b.angle + (i - (n - 1) / 2.0) * (1.5 / maxf(1.0, n - 1))
+		var a: float = b.angle + (i - (n - 1) / 2.0) * (0.8 / maxf(1.0, n - 1))
 		var f = _bullet(b.x, b.y, cos(a) * sp, sin(a) * sp, dmg, 0, 0.42, 4, "#7e8288")
 		f.isArrow = false; f.bounce = 0; f.flame = 0; f.homing = 0
 		f.stone = false; f.shatter = 0
@@ -983,7 +980,7 @@ func fire_broadside(Wd: Dictionary) -> void:
 	var dmg: float = Wd.dmg[L] * 0.5
 	var sp: float = Wd.speed * 0.94
 	for i in n:
-		var a := base + (i - (n - 1) / 2.0) * 0.22
+		var a := base + (i - (n - 1) / 2.0) * 0.07
 		var b = _bullet(ox, oy, cos(a) * sp, sin(a) * sp, dmg, Wd.pierce[L], 1.3, 6, "#3c3f45")
 		b.isArrow = false; b.bounce = 0; b.flame = 0; b.homing = 0
 		b.stone = false; b.shatter = 0
@@ -1062,7 +1059,7 @@ func update_arrow(b, dt: float) -> bool:
 		# son adımda doğrudan hedefe oturur — etrafında dönüp ıskalamaz
 		var tgt = b.tgt
 		if tgt == null or tgt.hp <= 0 or tgt.lifeTok != b.tgtTok:
-			tgt = _home_pick(b.x, b.y)
+			tgt = _home_pick(b.x, b.y, b.angle)
 			b.tgt = tgt
 			b.tgtTok = tgt.lifeTok if tgt else -1
 		if tgt:
@@ -1456,15 +1453,16 @@ func fire_beam(id: String, Wd: Dictionary, L: int) -> void:
 	var bounces := wi(Wd, "bounce") + (JS.i(Wd.bounceLv[L]) if Wd.get("bounceLv") is Array else 0)
 	var refl := JS.num(Wd, "refl", 0.82)
 	var volley := int(Wd.volley[L]) if Wd.get("volley") is Array else 1
-	var tgts: Array = [nearest]
-	if volley > 1:
-		_beamHit = [nearest]
-		var t2 = _beam_next(Vector2(p.x, p.y), rng)
-		if t2: tgts.append(t2)
-	_beamHit = []
-	for tg in tgts:
+	# çoklu ışın: aynı hedefe yan yana paralel hüzmeler
+	var o0 := o
+	var tp0 := Vector2(nearest.x, nearest.y)
+	var side := (tp0 - o0).normalized().orthogonal()
+	for bi in volley:
+		_beamHit = []
+		var shift := side * (bi - (volley - 1) * 0.5) * 18.0
+		o = o0 + shift
 		var dmg: float = Wd.dmg[L]
-		var tp := Vector2(tg.x, tg.y)
+		var tp := tp0 + shift
 		var dir := (tp - o).normalized()
 		# ilk bacak: kristalden hedefin biraz ötesine (aradakileri de deler)
 		var end := tp + dir * 40.0

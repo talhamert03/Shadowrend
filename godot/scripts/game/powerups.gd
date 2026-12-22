@@ -12,7 +12,7 @@ const MAGNET_MUL := 4.5
 const KINDS := ["magnet", "heal", "shield", "freeze"]
 const WEIGHTS := [0.26, 0.34, 0.22, 0.18]
 const MAX_LIVE := 7
-const DROP_CHANCE := 0.021
+const DROP_CHANCE := 0.024
 const ELITE_CHANCE := 0.16
 
 var game
@@ -40,6 +40,10 @@ func roll(x: float, y: float, elite: bool) -> void:
 			break
 	if KINDS[k] == "heal" and game.player.hp > game.player.maxHp * 0.92: k = 2
 	pool.take().setup(x, y, KINDS[k])
+	# düşmandan düştüğü görülsün: fışkırma + halka (madalyon overlay2d'de yay çizip yere iner)
+	var col: String = PU[KINDS[k]].col
+	game.spawn_burst(x, y - 10, col, 12, 190, 3.0, 0.5, true)
+	game.pools.rings.take().setup(x, y, 54, 0.4, col)
 
 func collect(kind: String) -> void:
 	var g = game

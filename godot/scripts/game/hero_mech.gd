@@ -129,12 +129,13 @@ func _fire_hook(id: String, dt: float) -> void:
 	var s := _src()
 	var base := atan2(n.y - s.y, n.x - s.x)
 	var cnt := int(_v(Wd, "volley", L, 1.0))
-	var tl: Array = wm.aim_targets(s.x, s.y, cnt, rng + 40.0)
 	for k in cnt:
-		var tg = tl[k] if k < tl.size() else (n if k == 0 else null)
-		var a := atan2(tg.y - s.y, tg.x - s.x) if tg != null else base + (k - (cnt - 1) * 0.5) * 0.12
+		# ortadaki kanca hedefi izler, ekler aynı yöne paralel uçar
+		var tg = n if k == 0 else null
+		var a := base
+		var off := 18.0 * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0)
 		# kilitli hedef: kanca uçarken hedefi izler (hareketli düşmanı ıskalamaz)
-		hooks.append({"x": s.x, "y": s.y, "dir": a, "d": 0.0, "maxD": rng, "ret": false, "dmg": _v(Wd, "dmg", L, 20.0),
+		hooks.append({"x": s.x - sin(base) * off, "y": s.y + cos(base) * off, "dir": a, "d": 0.0, "maxD": rng, "ret": false, "dmg": _v(Wd, "dmg", L, 20.0),
 			"tgt": tg, "tok": tg.lifeTok if tg != null else -1,
 			"hit": {}, "pulled": [], "spd": _v(Wd, "speed", L, 900.0), "pull": _v(Wd, "knock", L, 1.0), "slam": _v(Wd, "pin", L, 0.0), "t": 0.0,
 			"fl": wm.wi(Wd, "flame") + int(_v(Wd, "burn", L, 0.0)), "flT": 0.0, "flHit": {}})
@@ -263,15 +264,12 @@ func _fire_flask(id: String, dt: float) -> void:
 	_arm(id, Wd, L)
 	var s := _src()
 	var cnt := int(_v(Wd, "volley", L, 1.0))
-	var tl: Array = wm.aim_targets(s.x, s.y, cnt, rng + 40.0)
+	var fa := atan2(n.y - s.y, n.x - s.x)
 	for k in cnt:
-		var tx: float = n.x
-		var ty: float = n.y
-		if k > 0 and k < tl.size():
-			tx = tl[k].x; ty = tl[k].y
-		elif k > 0:
-			var oa := randf() * TAU
-			tx += cos(oa) * (50.0 + randf() * 40.0); ty += sin(oa) * (50.0 + randf() * 40.0)
+		# şişeler aynı hedefe yan yana düşer
+		var off := 44.0 * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0)
+		var tx: float = n.x - sin(fa) * off
+		var ty: float = n.y + cos(fa) * off
 		var dd := Vector2(tx - s.x, ty - s.y).length()
 		flasks.append({"x0": s.x, "y0": s.y, "tx": tx, "ty": ty, "x": s.x, "y": s.y, "t": 0.0, "fly": clampf(dd / 520.0, 0.32, 0.7),
 			"dmg": _v(Wd, "dmg", L, 20.0), "r": _v(Wd, "areaR", L, 52.0) * (1.0 + 0.12 * wm.wi(Wd, "areaAdd")),
@@ -517,7 +515,7 @@ func _fire_shade(id: String, dt: float) -> void:
 	for k in cnt:
 		var tgt = n
 		if k > 0:
-			tgt = _nearest_to(p.x + randf_range(-80, 80), p.y + randf_range(-80, 80), rng)
+			tgt = _nearest_to(n.x + randf_range(-40, 40), n.y + randf_range(-40, 40), 120.0)
 			if tgt == null: tgt = n
 		shades.append({"x": p.x, "y": p.y, "tgt": tgt, "tok": tgt.lifeTok, "jumps": int(_v(Wd, "targets", L, 3.0)) + wm.wi(Wd, "targetsAdd"),
 			"dmg": _v(Wd, "dmg", L, 20.0), "hit": {}, "trail": [], "fade": -1.0, "crit": JS.num(Wd, "critAdd"), "ang": 0.0, "pause": 0.0, "n": 0})
@@ -591,7 +589,6 @@ func _fire_bone(id: String, dt: float) -> void:
 	var ang := atan2(n.y - s.y, n.x - s.x)
 	var cnt := int(_v(Wd, "volley", L, 1.0))
 	var spd := _v(Wd, "speed", L, 620.0)
-	var tl: Array = wm.aim_targets(s.x, s.y, cnt, rng)
 	# çoklu atış: hepsi aynı hedefe doğru, yan yana paralel dizilip düz ilerler (dağılmaz)
 	var nx := -sin(ang); var ny := cos(ang)
 	for k in cnt:
@@ -714,10 +711,12 @@ func _fire_frost(id: String, dt: float) -> void:
 	var ang := atan2(n.y - s.y, n.x - s.x)
 	var cnt := int(_v(Wd, "volley", L, 3.0))
 	var spd := _v(Wd, "speed", L, 640.0)
-	var sp := _v(Wd, "spread", L, 0.2)
+	# dar koni: kırıklar aynı yöne, yan yana
+	var sp := minf(_v(Wd, "spread", L, 0.2), 0.26 / maxf(1.0, cnt - 1.0))
 	for k in cnt:
-		var a := ang + (k - (cnt - 1) * 0.5) * sp
-		shards.append({"x": s.x, "y": s.y, "vx": cos(a) * spd, "vy": sin(a) * spd, "life": _v(Wd, "bulletLife", L, 0.9), "dmg": _v(Wd, "dmg", L, 12.0), "hit": {}, "pierce": int(_v(Wd, "pierce", L, 0.0))})
+		var ln := k - (cnt - 1) * 0.5
+		var a := ang + ln * sp
+		shards.append({"x": s.x - sin(ang) * ln * 7.0, "y": s.y + cos(ang) * ln * 7.0, "vx": cos(a) * spd, "vy": sin(a) * spd, "life": _v(Wd, "bulletLife", L, 0.9), "dmg": _v(Wd, "dmg", L, 12.0), "hit": {}, "pierce": int(_v(Wd, "pierce", L, 0.0))})
 	game.player.trigger_ranged_attack(ang)
 	_sfx(Wd)
 
@@ -780,11 +779,11 @@ func _fire_totem(id: String, dt: float) -> void:
 	_arm(id, Wd, L)
 	var s := _src()
 	var cnt := int(_v(Wd, "volley", L, 1.0))
-	var tl: Array = wm.aim_targets(s.x, s.y, cnt, rng)
+	var a: float = atan2(n.y - s.y, n.x - s.x)
 	for k in cnt:
-		var e = tl[k] if k < tl.size() else n
-		var a: float = atan2(e.y - s.y, e.x - s.x)
-		sbolts.append({"x": s.x, "y": s.y, "z": 60.0, "vx": cos(a) * 460.0, "vy": sin(a) * 460.0, "tgt": e, "tok": e.lifeTok, "life": 1.4, "dmg": _v(Wd, "dmg", L, 12.0)})
+		var e = n
+		var ln := (k - (cnt - 1) * 0.5) * 16.0
+		sbolts.append({"x": s.x - sin(a) * ln, "y": s.y + cos(a) * ln, "z": 60.0, "vx": cos(a) * 460.0, "vy": sin(a) * 460.0, "tgt": e, "tok": e.lifeTok, "life": 1.4, "dmg": _v(Wd, "dmg", L, 12.0)})
 	game.player.trigger_ranged_attack(atan2(n.y - s.y, n.x - s.x))
 	game.audio.play("bless")
 
@@ -823,7 +822,7 @@ func _tick_totems(dt: float) -> void:
 			t.fireT = t.rate * g.player.atkMult
 			t.glow = 1.0
 			for k in int(t.vol):
-				var a: float = atan2(e.y - t.y, e.x - t.x) + (k - (t.vol - 1) * 0.5) * 0.35
+				var a: float = atan2(e.y - t.y, e.x - t.x) + (k - (t.vol - 1) * 0.5) * 0.14
 				sbolts.append({"x": t.x, "y": t.y, "z": 54.0, "vx": cos(a) * 460.0, "vy": sin(a) * 460.0, "tgt": e, "tok": e.lifeTok, "life": 1.4, "dmg": t.dmg})
 			g.audio.play("bless")
 	for i in range(sbolts.size() - 1, -1, -1):
@@ -872,7 +871,8 @@ func _fire_star(id: String, dt: float) -> void:
 	var R: float = _v(Wd, "areaR", L, 70.0) * (1.0 + 0.12 * wm.wi(Wd, "areaAdd"))
 	var picks: Array = [n]
 	if cnt > 1:
-		var pool: Array = game.enemies.query_circle(p.x, p.y, rng, scratch).duplicate()
+		# ek yıldızlar aynı kümeye iner (ekranın başka köşesine değil)
+		var pool: Array = game.enemies.query_circle(n.x, n.y, 150.0, scratch).duplicate()
 		pool.shuffle()
 		for e in pool:
 			if picks.size() >= cnt: break
@@ -924,7 +924,7 @@ func _fire_song(id: String, dt: float) -> void:
 	var ang := atan2(n.y - p.y, n.x - p.x)
 	var cnt := int(_v(Wd, "volley", L, 1.0))
 	for k in cnt:
-		songs.append({"x": p.x, "y": p.y, "ang": ang + (k - (cnt - 1) * 0.5) * 1.1, "r": 18.0 - k * 26.0, "maxR": rng, "arc": _v(Wd, "arc", L, 1.2),
+		songs.append({"x": p.x, "y": p.y, "ang": ang + (k - (cnt - 1) * 0.5) * 0.22, "r": 18.0 - k * 26.0, "maxR": rng, "arc": _v(Wd, "arc", L, 1.2),
 			"dmg": _v(Wd, "dmg", L, 16.0), "hit": {}, "charm": _v(Wd, "duration", L, 2.4), "spd": _v(Wd, "speed", L, 330.0), "cmax": 3 + L})
 	p.trigger_ranged_attack(ang)
 	_sfx(Wd)

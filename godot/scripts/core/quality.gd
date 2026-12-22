@@ -53,7 +53,7 @@ func _apply_cap() -> void:
 
 # ═══════════ Güç / ısı (oyuncu yorumu: telefon "alev alıyor") ═══════════
 ## · 90/120/144 Hz ekranlarda panel 60 Hz'e indirilir (oyun zaten 60 kare çiziyor)
-## · menüde 4 sn dokunulmazsa 30 kare (dokununca anında 60)
+## · menüde 45 sn dokunulmazsa 30 kare (4 sn iken animasyonlar gözle görülür takılıyordu) (dokununca anında 60)
 ## · Android ısı durumu izlenir: ORTA'da efekt + çözünürlük hafifler, AĞIR'da 30 kare; soğuyunca geri döner
 var thermal_cap := 0
 var idle_cap := 0
@@ -79,7 +79,7 @@ func _input(ev: InputEvent) -> void:
 ## her kare (oyun döngüsü): menu_idle = menüde, tören/geçiş yok
 func power_tick(dt: float, menu_idle: bool) -> void:
 	if not is_mobile: return
-	var want := 30 if (menu_idle and _now_ms() - _last_input > 4000.0) else 0
+	var want := 30 if (menu_idle and _now_ms() - _last_input > 45000.0) else 0
 	if want != idle_cap:
 		idle_cap = want
 		_apply_cap()

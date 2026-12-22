@@ -80,6 +80,11 @@ func render() -> void:
 			var rb := int(D.CHARACTERS[b].get("rarity", 1))
 			if ra != rb: return ra > rb if dsc else ra < rb
 			return base[a] < base[b])
+	# seçili kahraman her zaman ilk sırada: listenin dibinde aranmaz
+	var cur := String(g.meta.selectedChar)
+	if ids.has(cur):
+		ids.erase(cur)
+		ids.push_front(cur)
 	for id in ids:
 		var C := _card(String(id), colw, ch)
 		host.add_child(C)
@@ -136,8 +141,8 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color("#1f1d28")
 		sb.set_corner_radius_all(14)
-		sb.shadow_color = Color(1, 1, 1, 0.22) if sel else Color(0, 0, 0, 0.45)
-		sb.shadow_size = 12 if sel else 5
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 5
 		bg.draw_style_box(sb, Rect2(0, 0, w, h))
 		bg.draw_set_transform(Vector2.ZERO))
 	# portre alanı: kartın yuvarlak köşeli şekline kırpılır (görsel taşmaz)
@@ -186,8 +191,13 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		pl.bg_color = Color(0.05, 0.035, 0.07, 0.86)
 		pl.corner_radius_bottom_left = 13
 		pl.corner_radius_bottom_right = 13
-		var ph := (71.0 if two else 57.0) if (owned or cards > 0) else (57.0 if two else 43.0)
+		var ph := (71.0 if two else 57.0) if (owned or cards > 0) else (72.0 if two else 58.0)
 		fr.draw_style_box(pl, Rect2(1, h - ph - 1, w - 2, ph))
+		# plaka resme yumuşak geçer (sert çizgi adın üstünden geçmesin)
+		var g0 := Color(0.05, 0.035, 0.07, 0.0)
+		var g1 := Color(0.05, 0.035, 0.07, 0.86)
+		var gy := h - ph - 1.0
+		fr.draw_polygon(PackedVector2Array([Vector2(1, gy - 34), Vector2(w - 1, gy - 34), Vector2(w - 1, gy), Vector2(1, gy)]), PackedColorArray([g0, g0, g1, g1]))
 		# çerçeve: HER ZAMAN nadirlik rengi (seçili kart altın görünüp Efsanevi sanılmasın);
 		# seçili kart: kalın nadirlik çerçevesi + dışında ince beyaz seçim halkası
 		var bd := StyleBoxFlat.new()
@@ -197,7 +207,15 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		bd.border_color = Color(rc, 1.0) if sel else Color(rc, 0.85 if owned else 0.5)
 		fr.draw_style_box(bd, Rect2(0, 0, w, h))
 		if sel:
-			ComicSkin.nine(fr, "rim", Rect2(-3, -3, w + 6, h + 6), 1.2)
+			# SEÇİLİ: beyaz dış halka (altın DEĞİL — altın çerçeve Efsanevi sanılıyordu). Nadirlik rengi içeride kalır
+			var ring := StyleBoxFlat.new()
+			ring.draw_center = false
+			ring.set_corner_radius_all(18)
+			ring.set_border_width_all(3)
+			ring.border_color = Color.WHITE
+			ring.shadow_color = Color(1, 1, 1, 0.16)
+			ring.shadow_size = 7
+			fr.draw_style_box(ring, Rect2(-5, -5, w + 10, h + 10))
 		# kart çubuğu (ekipman kartlarındaki gibi): mürekkep konturlu, içinde "sahip/gereken"
 		if owned or cards > 0:
 			var br := Rect2(8, h - 21, w - 16, 15)
@@ -242,10 +260,12 @@ func _card(id: String, w: float, h: float) -> Lyr:
 		var rb := Node2D.new()
 		hn.add_child(rb)
 		rb.draw.connect(func():
-			# altın onay madalyonu (yazılı rozet nadirlik adıyla çakışıyordu)
-			var c := Vector2(w - 15, 15)
-			ComicSkin.medal(rb, c, 13.0)
-			rb.draw_polyline(PackedVector2Array([c + Vector2(-4, 0), c + Vector2(-1, 3.2), c + Vector2(4.5, -3.2)]), Color.WHITE, 2.4, true))
+			# köşede kızıl onay düğmesi: menüdeki "seçili" rengiyle aynı dil
+			var c := Vector2(w - 11, 11)
+			rb.draw_circle(c + Vector2(0, 1.5), 15.5, Color(0, 0, 0, 0.45), true, -1.0, true)
+			rb.draw_circle(c, 15.0, Color.WHITE, true, -1.0, true)
+			rb.draw_circle(c, 12.2, ComicSkin.CRIMSON, true, -1.0, true)
+			rb.draw_polyline(PackedVector2Array([c + Vector2(-5.2, 0.2), c + Vector2(-1.4, 4.2), c + Vector2(5.6, -4.0)]), Color.WHITE, 3.0, true))
 		var st := Node2D.new()
 		hn.add_child(st)
 	return L

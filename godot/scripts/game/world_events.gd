@@ -228,7 +228,7 @@ func _bless_altar() -> void:
 	var list := []
 	if not p.noHeal and p.hp > p.maxHp * 0.35:
 		list.append({"id": "blood", "name": "KAN AHDİ", "plus": "Hasar +%12 · kalıcı", "minus": "Canın %25'i gider", "col": "#ff5a6e"})
-	list.append({"id": "spring", "name": "ŞİFA PINARI", "plus": "Ruh mıknatısı · hasar +%4" if p.noHeal else "Can +%35 · ruh mıknatısı", "minus": "Bedel yok", "col": "#8fd6a4"})
+	list.append({"id": "spring", "name": "ŞİFA PINARI", "plus": "Hasar +%6" if p.noHeal else "Can +%40", "minus": "Bedel yok", "col": "#8fd6a4"})
 	list.append({"id": "duel", "name": "MEYDAN", "plus": "Saha sandığı ödülü", "minus": str(DUEL_N) + " elit · " + JS.s(DUEL_T) + " sn", "col": "#f0c77a"})
 	g.ui._ldHold = true
 	g.ui.show_bless_pick(list, _on_altar_pick,
@@ -251,9 +251,8 @@ func _altar_apply(b) -> void:
 		g.spawn_text(p.x, p.y - 90, "KAN AHDİ · HASAR +%12", "#ff8a94", 18, true)
 		g.ui.hurt_flash()
 	elif b.id == "spring":
-		if p.noHeal: p.dmgMult += 0.04
-		else: p.hp = minf(p.maxHp, p.hp + JS.round_js(p.maxHp * 0.35))
-		g.powerups.collect("magnet")
+		if p.noHeal: p.dmgMult += 0.06
+		else: p.hp = minf(p.maxHp, p.hp + JS.round_js(p.maxHp * 0.40))
 		g.spawn_burst(p.x, p.y, "#8fd6a4", 22, 240, 3.2, 0.7, true)
 		g.spawn_text(p.x, p.y - 90, "ŞİFA PINARI", "#bff2d0", 18, true)
 	else:

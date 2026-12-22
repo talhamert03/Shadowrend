@@ -312,13 +312,13 @@ func _build_row() -> void:
 	vMoney.anchor_x = 1.0
 	vMoney.text = "0"
 	vMoney.visible = false   # savaş içi materyal sayacı kaldırıldı (kafa karıştırıyordu)
-	tWave = _txt(root).style(true, 1000, 18, 0.4, "#ffffff", UIK.ink_stroke(1.6, 1.8), 20)
+	tWave = _txt(root).style(true, 900, 14.5, 0.5, "#f4eef6", UIK.ink_stroke(1.0, 1.2), 18)
 	tWave.anchor_x = 0.0
 	ghost = Draw.new(_draw_ghost)
 	root.add_child(ghost)
 	ghostTxt = _txt(ghost).style(false, 700, 10, 0.6, "#ff8a94", "", 10)
 	ghost.visible = false
-	tTimer = _txt(root).style(true, 1000, 18, 0.4, "#ffd76a", UIK.ink_stroke(1.6, 1.8), 20)
+	tTimer = _txt(root).style(true, 900, 14.5, 0.5, "#ffd76a", UIK.ink_stroke(1.0, 1.2), 18)
 	tTimer.anchor_x = 1.0
 
 func _build_pu() -> void:
@@ -428,8 +428,8 @@ func _build_bm() -> void:
 var _hudH := 65.0
 var _rowH := 37.0
 const TOP := 8.0            # güvenli alanın altı
-const PLATE_W := 196.0      # dalga kartı
-const PLATE_H := 56.0
+const PLATE_W := 172.0      # dalga kartı
+const PLATE_H := 42.0
 var _wTot := 0              # görevdeki dalga sayısı (0: sonsuz)
 var _wAt := -9.0            # dalga değişim anı (düğüm sıçraması)
 var _wDur := 30.0
@@ -473,8 +473,8 @@ func _layout() -> void:
 	vMoney.position = Vector2(R, cellY + 9.4375)
 	var pr := _plate_rect()
 	var cx := pr.get_center().x
-	tWave.position = Vector2(pr.position.x + 14, pr.position.y + 7)
-	tTimer.position = Vector2(pr.end.x - 14, pr.position.y + 6)
+	tWave.position = Vector2(pr.position.x + 13, pr.position.y + 4)
+	tTimer.position = Vector2(pr.end.x - 13, pr.position.y + 4)
 	var gy := 0.0
 	if ghost.visible:
 		ghost.position = Vector2(cx - ghost.size.x * 0.5, pr.end.y + 5)
@@ -590,8 +590,8 @@ func _draw_comic(c: Control) -> void:
 	ComicSkin.button(c, Rect2(bc.x - 15, bc.y + 15, 30, 15), ComicSkin.GOLD, 5.0)
 	# ── DALGA KARTI: üstte "DALGA 2/4" + süre, altta dalga yolu ──
 	var pr := _plate_rect()
-	ComicSkin.nine(c, "panel", pr, 1.0, ComicSkin.COAL)
-	ComicSkin.nine(c, "panel_gloss", pr, 1.0)
+	# ince cam şerit: savaş alanının önüne geçmez
+	c.draw_style_box(_sbS(Color(0.045, 0.04, 0.06, 0.62), 13), pr)
 	_draw_track(c, pr)
 	# duraklat düğmesi
 	var pp := _pause_pos() + Vector2(21, 21)
@@ -606,9 +606,9 @@ func _draw_comic(c: Control) -> void:
 ## dalga yolu: her dalga bir düğüm. Biten = altın tik · şimdiki = nabız atan, sıradakine doğru
 ## süreyle dolan yol · gelecek = koyu · boss dalgası = kızıl kafatası
 func _draw_track(c: Control, pr: Rect2) -> void:
-	var y := pr.end.y - 15.0
-	var x0 := pr.position.x + 20.0
-	var x1 := pr.end.x - 20.0
+	var y := pr.end.y - 11.5
+	var x0 := pr.position.x + 18.0
+	var x1 := pr.end.x - 18.0
 	var w: int = g.wave
 	var k := clampf(1.0 - float(g.waveTimer) / _wDur, 0.0, 1.0)
 	var n := _wTot
@@ -621,34 +621,34 @@ func _draw_track(c: Control, pr: Rect2) -> void:
 	# boss'suz görevde son dalga da süreyle dolsun: yolun sonunda bayrak düğümü var
 	var N := n if boss else n + 1
 	var st := (x1 - x0) / float(N - 1)
-	c.draw_style_box(_sbS(Color("#0b0a10"), 4), Rect2(x0, y - 4, x1 - x0, 8))
+	c.draw_style_box(_sbS(Color(0.04, 0.035, 0.055, 0.9), 2), Rect2(x0, y - 2, x1 - x0, 4))
 	var done := clampf(float(w - 1) + (k if not (boss and w == n) else 0.0), 0.0, float(N - 1))
-	if done > 0.02: c.draw_style_box(_sbS(ComicSkin.GOLD, 3), Rect2(x0, y - 2.6, st * done, 5.2))
+	if done > 0.02: c.draw_style_box(_sbS(ComicSkin.GOLD, 3), Rect2(x0, y - 1.5, st * done, 3.0))
 	for i in N:
 		var p := Vector2(x0 + st * i, y)
 		var isB := boss and i == n - 1
 		var isF := not boss and i == n
 		var cur := i == w - 1
 		var past := i < w - 1
-		var R := 8.0 if (isB or isF) else 6.4
+		var R := 6.2 if (isB or isF) else 4.4
 		if cur:
 			var pop := clampf((_t - _wAt) / 0.45, 0.0, 1.0)
-			R = 8.4 + sin(_t * 5.0) * 0.5 + (1.0 - pop) * 6.0
-			ComicSkin.soft(c, p, Vector2(17, 17), Color(1.0, 0.75, 0.25, 0.55) if not isB else Color(1.0, 0.2, 0.25, 0.7))
-		c.draw_circle(p, R + 2.0, Color("#08070b"), true, -1.0, true)
+			R = 5.8 + sin(_t * 5.0) * 0.3 + (1.0 - pop) * 5.0
+			ComicSkin.soft(c, p, Vector2(11, 11), Color(1.0, 0.75, 0.25, 0.40) if not isB else Color(1.0, 0.2, 0.25, 0.7))
+		c.draw_circle(p, R + 1.4, Color("#08070b"), true, -1.0, true)
 		c.draw_circle(p, R, Color("#d61f36") if isB else (Color("#ffd257") if cur else (ComicSkin.GOLD if past else Color("#4a4556"))), true, -1.0, true)
 		if past:
-			c.draw_polyline(PackedVector2Array([p + Vector2(-2.8, 0.1), p + Vector2(-0.7, 2.3), p + Vector2(3.0, -2.2)]), INK, 1.9, true)
+			c.draw_polyline(PackedVector2Array([p + Vector2(-2.0, 0.1), p + Vector2(-0.5, 1.6), p + Vector2(2.1, -1.6)]), INK, 1.4, true)
 		elif isB:
-			c.draw_circle(p + Vector2(0, -1.0), 4.4, Color.WHITE, true, -1.0, true)
-			c.draw_rect(Rect2(p.x - 2.4, p.y + 1.6, 4.8, 3.2), Color.WHITE)
-			c.draw_circle(p + Vector2(-1.8, -0.6), 1.3, INK, true, -1.0, true)
-			c.draw_circle(p + Vector2(1.8, -0.6), 1.3, INK, true, -1.0, true)
+			c.draw_circle(p + Vector2(0, -0.8), 3.4, Color.WHITE, true, -1.0, true)
+			c.draw_rect(Rect2(p.x - 1.9, p.y + 1.2, 3.8, 2.5), Color.WHITE)
+			c.draw_circle(p + Vector2(-1.4, -0.5), 1.0, INK, true, -1.0, true)
+			c.draw_circle(p + Vector2(1.4, -0.5), 1.0, INK, true, -1.0, true)
 		elif isF:
-			c.draw_rect(Rect2(p.x - 3.2, p.y - 4.6, 1.5, 9.4), Color.WHITE)
-			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-1.7, -4.6), p + Vector2(4.4, -2.2), p + Vector2(-1.7, 0.4)]), Color.WHITE)
+			c.draw_rect(Rect2(p.x - 2.5, p.y - 3.6, 1.2, 7.4), Color.WHITE)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-1.3, -3.6), p + Vector2(3.5, -1.7), p + Vector2(-1.3, 0.3)]), Color.WHITE)
 		elif cur:
-			c.draw_circle(p, 3.0, Color.WHITE, true, -1.0, true)
+			c.draw_circle(p, 2.1, Color.WHITE, true, -1.0, true)
 
 func _draw_glint(c: Control) -> void:
 	# #xp-glint: 34 px bant (%50 ± 17), translateX(−50% − 23px) → (60% + 17px), 3,2 sn doğrusal

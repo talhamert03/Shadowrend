@@ -158,15 +158,19 @@ func _cast(d: Dictionary) -> bool:
 				for e in es: g.renderer3d.spawn_hit(e.x, e.y, 0.0, 1, 0.7, 0.9, 1.0)
 		"bolts":
 			var n := int(d.get("n", 1))
-			var ts: Array = g.weapons.aim_targets(p.x, p.y, n, 420.0)
-			if ts.is_empty(): return false
+			var first: Array = g.weapons.aim_targets(p.x, p.y, 1, 420.0)
+			if first.is_empty(): return false
+			# hepsi en yakın düşmanın kümesine gider: atış dağılmaz
+			var ts: Array = g.weapons.aim_targets(first[0].x, first[0].y, n, 130.0)
+			if ts.is_empty(): ts = first
+			var aim: float = atan2(first[0].y - p.y, first[0].x - p.x)
 			if d.get("ball", false):
 				# Kaptan: gerçek dökme demir gülle (ışık hüzmesi değil) — düz uçar, duman bırakır
 				var W = g.weapons
 				for k in n:
-					var e = ts[k % ts.size()]
-					var a := atan2(e.y - p.y, e.x - p.x)
-					var b = W._bullet(p.x + cos(a) * 18.0, p.y + sin(a) * 18.0, cos(a) * 520.0, sin(a) * 520.0, dmg, 1, 1.2, 8, "#3c3f45")
+					var a := aim
+					var ln := (k - (n - 1) * 0.5) * 17.0
+					var b = W._bullet(p.x + cos(a) * 18.0 - sin(a) * ln, p.y + sin(a) * 18.0 + cos(a) * ln, cos(a) * 520.0, sin(a) * 520.0, dmg, 1, 1.2, 8, "#3c3f45")
 					b.isArrow = false; b.bounce = 0; b.flame = 0; b.homing = 0
 					b.stone = false; b.shatter = 0; b.explode = 0; b.split = 0; b.frag = false
 					b.smoke = 1; b.metal = true; b.critAdd = 0.0; b.angle = a
@@ -177,14 +181,14 @@ func _cast(d: Dictionary) -> bool:
 				g.audio.play("cannon")
 			for k in (0 if d.get("ball", false) else n):
 				var e = ts[k % ts.size()]
-				var a := TAU * k / maxf(1.0, n) + randf() * 0.4
+				var a := aim + (k - (n - 1) * 0.5) * minf(0.34, 1.5 / maxf(1.0, n - 1.0))
 				var gr: bool = d.get("gear", false)
 				var sx0: float = p.x + cos(a) * 18.0
 				var sy0: float = p.y - 30.0 + sin(a) * 10.0
 				shots.append({"x": sx0, "y": sy0, "px": sx0, "py": sy0, "tgt": e, "tok": e.lifeTok, "dmg": dmg, "c": hx,
 					"col": col, "m": SkillFx.motif(d), "i": k, "h": PackedVector2Array(), "gear": gr,
 					"sp": 520.0 if gr else 620.0, "heal": float(d.get("heal", 0.0)),
-					"vx": cos(a) * (340.0 if gr else 260.0), "vy": sin(a) * (340.0 if gr else 260.0) - 180.0, "t": 0.0})
+					"vx": cos(a) * (340.0 if gr else 260.0), "vy": sin(a) * (340.0 if gr else 260.0) - 60.0, "t": 0.0})
 		"chain":
 			var n := int(d.get("n", 4))
 			var es0 := _near(p.x, p.y, 380.0)

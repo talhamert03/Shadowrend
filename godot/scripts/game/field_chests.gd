@@ -8,7 +8,8 @@ const FIELD_CHEST := {
 	"maxLive": 4, "first": [2.0, 10.0], "respawn": [22.0, 34.0], "openR": 84.0, "wakeR": 250.0,
 	"gap": 1000.0, "fromPlayer": 640.0, "bombR": 420.0, "fuse": 0.8,
 }
-const REWARDS := [["magnet", 20], ["heal", 19], ["shield", 16], ["bomb", 16], ["gold", 15], ["card", 14]]
+## MIKNATIS · CAN · KALKAN · DONDURMA yalnız düşmandan düşer (PowerupManager.roll): sandık bunları vermez
+const REWARDS := [["bomb", 42], ["gold", 40], ["card", 18]]
 const CHEST_REWARD := {
 	"magnet": {"col": "#7cc8f0", "hi": "#d8f1ff", "mid": "#4f9fd6", "lo": "#1d4f7e", "label": "MIKNATIS"},
 	"heal":   {"col": "#ff5a66", "hi": "#ffc2c6", "mid": "#ff3b4e", "lo": "#7a1020", "label": "CAN"},
@@ -124,7 +125,6 @@ func _pick(c: Dictionary) -> String:
 		if x <= 0:
 			kind = r[0]
 			break
-	if kind == "heal" and p.hp > p.maxHp * 0.92: kind = "shield"
 	if kind == "bomb":
 		var near = g.enemies.query_circle(c.x, c.y, FIELD_CHEST.bombR, _scratch) if g.enemies else null
 		if near == null or near.size() <= 2: kind = "gold"
@@ -134,7 +134,7 @@ func _gold_amt() -> float:
 	var g = game
 	var w: int = g.worldId if g.worldId else 1
 	var m: int = g.missionId if g.missionId else 1
-	return JS.round_js((10 + w * 5) * (1 + (m - 1) * 0.06) * (0.85 + randf() * 0.3))
+	return JS.round_js((10 + w * 5) * (1 + (m - 1) * 0.06) * (0.85 + randf() * 0.3) * 0.6)
 
 func _reward(c: Dictionary) -> void:
 	var g = game

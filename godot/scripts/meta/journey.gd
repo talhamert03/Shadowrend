@@ -139,10 +139,6 @@ static func next_goal(g):
 			else: out.append({"k": 0.5 * (gold - rub) / gold, "txt": JS.s(gold - rub) + " ALTIN → " + nm + " SV " + str(sv), "page": "kahraman"})
 		else:
 			out.append({"k": float(need - have) / need, "txt": JS.s(need - have) + " KART → " + nm + " SV " + str(sv), "page": "kahraman"})
-	var M := Ledger.mastery(g.meta, id)
-	if not M.max: out.append({"k": 1 - M.frac, "txt": str(M.toNext) + " USTALIK → KADEME " + str(M.lv + 1), "page": "kahraman"})
-	var A: Dictionary = g.account_progress()
-	if A.need > 0: out.append({"k": 1 - float(A.cur) / A.need, "txt": JS.s(A.need - A.cur) + " XP → HESAP SV " + str(g.account_level() + 1), "page": "savas"})
 	var dl := daily_left(g.meta)
 	if dl > 0: out.append({"k": dl / 3.0 * 0.9, "txt": "GÜNLÜK HEDEF " + str(3 - dl) + "/3 → TAHTA SANDIK", "page": "savas", "daily": true})
 	out.sort_custom(func(a, b): return a.k < b.k)

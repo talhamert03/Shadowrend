@@ -904,7 +904,11 @@ static func skin_slot(S: Lyr, t: String, st: String) -> void:
 		nine(d, "panel_gloss", r, 1.0)
 		soft(d, Vector2(sz.x * 0.5, sz.y * 0.42), Vector2(sz.x * 0.5, sz.y * 0.42), Color(col.lightened(0.15), 0.42 if ready else 0.26))
 		if ready: nine(d, "rim_thin", r, 1.0)
-		nine(d, "inset", Rect2(r.position.x + 5, r.end.y - 25, r.size.x - 10, 20), 0.6), ready)
+		# alt göz yalnız sayaç işleyen yuvada (süre çubuğu + hızlandır); kilitlide küçük asma kilit
+		if st == "unlocking": nine(d, "inset", Rect2(r.position.x + 5, r.end.y - 25, r.size.x - 10, 20), 0.6)
+		elif st == "locked":
+			var lk := UITex.get_tex("res://assets/ui/art/icon/lock.png")
+			if lk: d.draw_texture_rect(lk, Rect2(sz.x * 0.5 - 6.5, r.end.y - 23, 13, 13), false, Color(1, 1, 1, 0.55)), ready)
 	for k in root.kids:
 		var key := String(k.d.key)
 		if key.begins_with(".cs-glow") or key.begins_with(".cs-rays"): hide(S, k)

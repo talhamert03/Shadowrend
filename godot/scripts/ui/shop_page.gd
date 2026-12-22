@@ -46,6 +46,7 @@ func _init(m) -> void:
 	name = "Shop"
 
 func render() -> void:
+	staged = true
 	_stage += 1          # süren aşamalı kurulum varsa iptal (tam kurulum hepsini kapsar)
 	_setup()
 	_chests()
@@ -54,7 +55,9 @@ func render() -> void:
 
 ## gizli (arka plan) kurulum: bölümler ayrı karelere yayılır — tek karede ~300 ms'lik takılma olmasın
 var _stage := 0
+var staged := false
 func render_staged() -> void:
+	staged = false
 	_stage += 1
 	var my := _stage
 	var steps: Array[Callable] = [_setup, _chests, _market, _finish]
@@ -71,6 +74,7 @@ func render_staged() -> void:
 		Prof.t("shop:" + str(st.get_method()))
 		UITex.rec_end(rk)
 		await get_tree().process_frame
+	if my == _stage: staged = true
 
 func _setup() -> void:
 	if shell == null:

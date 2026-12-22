@@ -461,6 +461,14 @@ func boot() -> void:
 		if _arg("bench") != "": Combat.devHpMul = 8.0
 		if _arg("dense") != "": g.enemies.devDense = float(_arg("dense"))
 		g.start_run(int(_arg("world", "1")), int(_arg("mission", "1")))
+		if _arg("vol") != "":
+			# geliştirici: vol=N — silahlara N atış (çoklu atış görüntü denetimi)
+			get_tree().create_timer(1.0).timeout.connect(func():
+				for wk in g.weapons.slots:
+					var wv: Dictionary = g.weapons.W[wk]
+					var va := []
+					for q in 12: va.append(int(_arg("vol")))
+					wv["volley"] = va)
 		if _arg("spawnn") != "":
 			# geliştirici: spawnn=N — savaş başında N düşman (kalabalık performans testi)
 			get_tree().create_timer(1.0).timeout.connect(func():
@@ -553,6 +561,39 @@ var _taps: Array = []
 var _gest: Array = []
 
 ## geliştirici: her alt ağacı tek tek gizleyip çizim çağrısı düşüşünü ölçer — drawprobe=<kare>
+## geliştirici: tour=1 — sekmeler arasında gezer; her karenin betik süresini (çizim hariç) ölçer
+func _tour() -> void:
+	while not g.booted or is_instance_valid(g.boot_screen): await get_tree().process_frame
+	for i in 20: await get_tree().process_frame
+	print("TOUR0 pages=", menu.pages.keys(), " lazy=", menu.pages.cephane._lazy.size() if menu.pages.has("cephane") else -1, " rendered=", menu._rendered, " rev=", Store.rev)
+	var st := [0, 0.0]
+	get_tree().process_frame.connect(func(): st[0] = Time.get_ticks_usec())
+	var fl := []
+	if _arg("stale") != "":
+		# veri değişti (altın kazanıldı): boşta tazelemenin kare maliyeti
+		RenderingServer.frame_pre_draw.connect(func(): fl.append(snappedf((Time.get_ticks_usec() - st[0]) / 1000.0, 0.1)))
+		g.add_rubies(7)
+		for f in 260: await get_tree().process_frame
+		print("STALE ", fl)
+		get_tree().quit()
+		return
+	RenderingServer.frame_pre_draw.connect(func():
+		var ms: float = (Time.get_ticks_usec() - st[0]) / 1000.0
+		st[1] = maxf(st[1], ms); fl.append(snappedf(ms, 0.1)))
+	for k in 2:
+		for p in ["savas", "magaza", "savas", "cephane", "savas", "kahraman", "savas", "etkinlik", "savas"]:
+			st[1] = 0.0
+			var t0 := Time.get_ticks_usec()
+			menu.set_page(p)
+			var sync := (Time.get_ticks_usec() - t0) / 1000.0
+			var w := 0
+			for f in 30:
+				await get_tree().process_frame
+				if f == 0: st[1] = 0.0; fl.clear()
+				if st[1] > 8.0: w += 1
+			print("TOUR ", k, " ", p, " sync_ms=", snappedf(sync, 0.1), " max_ms=", snappedf(st[1], 0.1), " ", fl)
+	get_tree().quit()
+
 func _draw_probe() -> void:
 	var cands: Array = []
 	var r0: Node = get_tree().root
@@ -694,6 +735,9 @@ func _process(_dt: float) -> void:
 	Prof.hitch(_dt)
 	if _arg("dumpci") != "" and Engine.get_process_frames() == int(_arg("dumpci")): _dump_ci()
 	if _arg("drawprobe") != "" and Engine.get_process_frames() == int(_arg("drawprobe")): _draw_probe()
+	if _arg("tour") != "" and Engine.get_process_frames() == int(_arg("tour")): _tour()
+	if _arg("mkt") != "" and Engine.get_process_frames() == int(_arg("mkt")):
+		for o in Market.offers(g): print("MKT ", o.slot, " ", o.id, " rar=", o.rar, " n=", o.n, " altın=", o.price, " gem=", o.gem, " açma=", o.get("unlock", false))
 	if _arg("procprobe") != "" and Engine.get_process_frames() == int(_arg("procprobe")): _proc_probe()
 	if _arg("proctime") != "" and Engine.get_process_frames() == int(_arg("proctime")): _proc_time()
 	# geliştirici: perfmon — profilleyicisiz kare işlem süresi (PROF'un kendi yükü olmadan)

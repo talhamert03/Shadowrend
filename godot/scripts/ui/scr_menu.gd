@@ -74,7 +74,7 @@ func _init(game) -> void:
 func open(p := "savas") -> void:
 	if shell == null: _build()
 	visible = true
-	_rendered.clear()          # savaştan/aradan dönüş: her sayfa ilk açılışta tazelenir
+	for k in ["savas", "dunyalar", "etkinlik"]: _rendered.erase(k)      # savaştan dönüş: diğerleri verisi değiştiyse tazelenir
 	set_page(p, true)
 	if prewarm == null:
 		prewarm = UIPrewarm.new(self)
@@ -147,8 +147,47 @@ func prebuild(p: String) -> void:
 	_render_bg(p)
 	UITex.rec_end(rk)
 	Prof.t("prebuild:" + p)
-	_rendered[p] = Store.rev
+	_mark(p)
 	if p != page: L.visible = false
+
+## sayfanın GÖSTERDİĞİ verinin özeti. Altın/XP her değiştiğinde (sandık, ödül, savaş dönüşü) gizli
+## sayfaların hepsi baştan kuruluyordu: ~70 kare boyunca 10–50 ms ek yük = menüde takılma.
+## Özet aynıysa sayfa zaten günceldir, yeniden kurulmaz.
+var _sigs := {}
+func _sig(p: String) -> int:
+	var a: Array = [I18n.lang, g.meta.selectedChar]
+	match p:
+		"cephane":
+			a.append(g.char_gear_map())
+			a.append(g.meta.get("owned"))
+			for it in D.EQUIPMENT:
+				a.append([g.owns_gear(it.id), g.gear_level(it.id), g.gear_card_count(it.id), g.gear_plus(it.id), g.can_upgrade_gear(it.id)])
+		"kahraman":
+			for id in D.CHARACTERS:
+				a.append([g.owns_char(id), g.char_level(id), g.char_card_count(id), g.can_upgrade_char(id)])
+		"magaza":
+			var gold: float = g.read_rubies()
+			var gems: float = g.read_stones()
+			for o in Market.offers(g): a.append([o.slot, o.id, o.n, o.price, o.gem, o.got, gold >= float(o.price), gems >= float(o.gem)])
+			var dl: Dictionary = (pages[p] as ShopPage).today_deal()
+			a.append([dl.t, dl.price, dl.bought, gems >= float(dl.price)])
+			a.append([ShopPage.first_buy_used(), ShopPage.gem_ad_used(), ShopPage.ad_chest_in() > 0.0, g.chests.free_ready_in() > 0.0])
+			for t in ChestSystem.chests(): a.append(gems >= float(ChestSystem.chests()[t].get("stonePrice", 0)))
+		_: a.append(Store.rev)
+	return hash(a)
+
+## veri sürümü değişti ama sayfanın kendi verisi aynı → güncel say
+func _fresh(p: String) -> bool:
+	if not pages.has(p) or not _rendered.has(p): return false
+	if int(_rendered[p]) == Store.rev: return true
+	if p == "savas" or p == "dunyalar" or p == "etkinlik": return false
+	if _sigs.get(p) != _sig(p): return false
+	_rendered[p] = Store.rev
+	return true
+
+func _mark(p: String) -> void:
+	_rendered[p] = Store.rev
+	if pages.has(p) and p in ["cephane", "kahraman", "magaza"]: _sigs[p] = _sig(p)
 
 ## boşta tazeleme: veri değişince (savaş dönüşü, sandık, satın alma) gizli sayfalar bayatlar ve
 ## eskiden sekmeye DOKUNULDUĞU anda baştan kurulurdu (mağaza ~60 ms+). Parmak 1 sn kalkıkken
@@ -158,10 +197,10 @@ func _idle_refresh(dt: float) -> void:
 		_idleT = 0.0
 		return
 	_idleT += dt
-	if _idleT < 1.0: return
+	if _idleT < 1.6: return
 	for p in pages:
 		if p == page or p == "savas" or p == "dunyalar": continue
-		if int(_rendered.get(p, -1)) == Store.rev: continue
+		if _fresh(p): continue
 		var L: Node = pages[p]
 		if L == null or not is_instance_valid(L): continue
 		Prof.s("idle:" + p)
@@ -169,7 +208,7 @@ func _idle_refresh(dt: float) -> void:
 		_render_bg(p)
 		UITex.rec_end(rk)
 		Prof.t("idle:" + p)
-		_rendered[p] = Store.rev
+		_mark(p)
 		_idleT = 0.4
 		return
 
@@ -361,7 +400,7 @@ func _tap(p: String) -> void:
 		g.ui.toast("YAKINDA")
 		return
 	# sayfa ilk kez kurulacaksa dokuları önce arka planda gelsin (kurulum karesi çözme yapmasın)
-	if not pages.has(p) or int(_rendered.get(p, -1)) != Store.rev:
+	if not _fresh(p):
 		if _tapWait: return
 		_tapWait = true
 		await UITex.await_ready(self, UITex.manifest(p) if p != "dunyalar" else UITex.manifest(p).filter(func(q): return not str(q).contains("/climb/")), 0.4)
@@ -465,12 +504,12 @@ func _activate(p: String) -> Node2D:
 		UITex.rec_end(rk)
 		return null
 	_trim_pages()
-	# veri değişmediyse sayfa yeniden kurulmaz (geçiş anında); savaş sayfası her zaman tazelenir
-	if p == "savas" or int(_rendered.get(p, -1)) != Store.rev:
+	# veri değişmediyse sayfa yeniden kurulmaz (geçiş anında); savaş sayfasının sayaçları saniyede bir akar
+	if not _fresh(p):
 		Prof.s("render:" + p)
 		_render(p)
 		Prof.t("render:" + p)
-		_rendered[p] = Store.rev
+		_mark(p)
 	UITex.rec_end(rk)
 	return L
 
@@ -669,6 +708,7 @@ func _process(dt: float) -> void:
 		_slotTick = 0.0
 		if g.chests.tick(): render_slots()
 		else: _slot_texts()
+		_free_text()
 	# sekme zıplaması (dk-hop 420 ms): ezil → uzan → otur
 	for hn in _hops.keys():
 		var kh := (_t - float(_hops[hn])) / 0.42
@@ -913,15 +953,18 @@ func _render_home() -> void:
 		L.set_hidden(ng, G == null)
 		if G != null: L.set_text(L.find_id("#next-goal-t"), str(G.txt))
 	# ücretsiz / zafer sandığı
-	var fin: float = g.chests.free_ready_in()
-	var fs := L.find_id("#free-chest-state")
-	if fs: L.set_text(fs, "HAZIR — AÇ!" if fin <= 0 else ChestSystem.fmt_dur(fin))
+	_free_text()
 	var vc: int = g.chests.vic_count()
 	var vn: int = g.chests.vicNeed
 	L.set_text(L.find_id("#victory-chest-state"), str(mini(vc, vn)) + "/" + str(vn))
 	_fill(L, "#vc-fill", minf(1.0, float(vc) / maxf(1, vn)))
 	render_slots()
 	_top()
+
+func _free_text() -> void:
+	var fin: float = g.chests.free_ready_in()
+	var fs := home.find_id("#free-chest-state")
+	if fs: home.set_text(fs, "HAZIR — AÇ!" if fin <= 0 else ChestSystem.fmt_dur(fin))
 
 func _free_chest() -> void:
 	if g.chests.free_ready_in() > 0:

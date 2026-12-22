@@ -496,6 +496,13 @@ func _build_lazy(n: int) -> void:
 			(c.f as Callable).call()
 			built += 1
 
+## açılış ekranının ardında: bekleyen kartların hepsini kur (menüde kare kare kurulup takılmasın)
+func drain_lazy(n: int) -> bool:
+	for i in mini(n, _lazy.size()):
+		var c: Dictionary = _lazy.pop_front()
+		(c.f as Callable).call()
+	return not _lazy.is_empty()
+
 var _por: Control = null
 var _animT := 0.0
 var _popN := 0
@@ -510,9 +517,6 @@ func _process(_dt: float) -> void:
 			# görünmeyenler: karede bir
 			var c: Dictionary = _lazy.pop_front()
 			(c.f as Callable).call()
-	elif not menu.busy():
-		var c2: Dictionary = _lazy.pop_front()
-		(c2.f as Callable).call()
 
 func _card(grid: Lyr.N, x: Dictionary, locked: bool, pos: Vector2) -> Lyr:
 	var rk: int = KZ_RANK.get(int(x.rarity), 1)

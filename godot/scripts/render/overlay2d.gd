@@ -47,6 +47,7 @@ func draw_frame() -> void:
 		ctx.translate(-g.cam.x, -g.cam.y)
 	else:
 		ctx.translate(round(w / 2 - g.cam.x + g.shakeX), round(h / 2 - g.cam.y + g.shakeY))
+	if g.state == "playing" and g.player: _render_atmo()
 	_render_texts()
 	_render_objective()
 	_render_powerups()
@@ -63,6 +64,39 @@ func draw_frame() -> void:
 	Prof.b("ov.flush"); g.ult.flush_all(ctx); Prof.e("ov.flush")
 	ctx.restore()
 	g.input.render(ctx)
+
+## savaş alanı havası: zeminde yavaşça süzülen bulut gölgeleri, kahramanın çevresinde sıcak ışık
+## havuzu ve dünya renginde süzülen toz ışıkları. Hepsi mevcut tek çizimlik tamponlara eklenir.
+var _atCol := Color.WHITE
+var _atW := -1
+func _render_atmo() -> void:
+	var g = game
+	var U: Ultimate = g.ult
+	var t: float = g.time
+	if _atW != g.worldId:
+		_atW = g.worldId
+		_atCol = Color(str(D.WORLDS[clampi(int(g.worldId) - 1, 0, D.WORLDS.size() - 1)].color)).lerp(Color("#ffe9c8"), 0.35)
+	var cx: float = g.cam.x
+	var cy: float = g.cam.y
+	# kahraman ışığı
+	U._glow(Vector2(g.player.x, g.player.y), 190.0, Color("#ffd9a0"), 0.17 + 0.015 * sin(t * 1.7), Ultimate.SQ, U._GA)
+	if Quality.tier != "low":
+		# bulut gölgeleri: dünyaya sabit, kamera çevresinde sarmalı
+		for i in 3:
+			var sx := fposmod(i * 467.0 + t * 16.0 - cx, 1300.0) - 650.0
+			var sy := fposmod(i * 731.0 + t * 7.0 - cy, 1500.0) - 750.0
+			U._glow(Vector2(cx + sx, cy + sy), 300.0 + 50.0 * i, Color(0.01, 0.01, 0.04), 0.34, 0.7, U._GM)
+	# toz ışıkları
+	var n := clampi(Quality.budget("atmo") / 5, 6, 20)
+	for i in n:
+		var h := float(i) * 1.618
+		var mx := fposmod(h * 311.0 + t * (6.0 + fmod(h * 7.0, 9.0)) + sin(t * 0.7 + h * 5.0) * 14.0 - cx, 520.0) - 260.0
+		var my := fposmod(h * 547.0 - t * (9.0 + fmod(h * 11.0, 10.0)) - cy, 1000.0) - 500.0
+		var a := (0.5 + 0.5 * sin(t * 1.4 + h * 9.0)) * 0.55
+		if a < 0.04: continue
+		var q := Vector2(cx + mx, cy + my)
+		U._T.radial(q, 5.0, Color(_atCol, a * 0.45), Color(_atCol, 0.0), 1.0, 8)
+		U._T.circle(q, 1.1, Color(1, 0.97, 0.9, a), 6)
 
 ## dünya (x, z) → ekran: kamera hedefinde 3B izdüşümün doğrusal karşılığı (FOV dar, kenarda
 ## sapma birkaç piksel). 3B yoksa null (eski düz eşleme).
@@ -151,7 +185,12 @@ func _render_powerups() -> void:
 		U._sparkle(U._GA, c + Vector2(cos(t * 2.0 + o.bob) * 26.0, sin(t * 2.0 + o.bob) * 26.0), 4.0, Color(1, 1, 1, 0.8 * fade), t)
 		# süzülen madalyon (yukarıda: ekran yukarısı = dünya -z)
 		var bob: float = sin(o.bob + t * 3.2) * 3.0
-		var m := c + Vector2(0, -30.0 + bob)
+		var ag: float = o.age()
+		var hop := 0.0
+		if ag < 0.55:
+			var hu := ag / 0.55
+			hop = sin(hu * PI) * 58.0
+		var m := c + Vector2(0, -30.0 + bob - hop)
 		U._glow(m, 34.0, col, 0.6 * fade, 1.0, U._T)
 		U._streak(c + Vector2(0, -6), Vector2(0, -1), 34.0, 10.0, col, 0.35 * fade)
 		U._disc(U._M, m, 14.0, Color("#16121c"), fade, 3.0)

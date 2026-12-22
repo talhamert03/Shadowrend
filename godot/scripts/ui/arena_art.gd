@@ -149,15 +149,16 @@ func _draw() -> void:
 func _draw_mid(d: Node2D) -> void:
 	var col := _wc()
 	var lk := 0.35 if locked else 1.0
+	var B := TriBatch.new()
 	for S in _stars:
 		var tw := 0.5 + 0.5 * sin(_t * float(S[3]) + float(S[2]))
 		tw = tw * tw
 		var p: Vector2 = S[0]
-		d.draw_circle(p, float(S[1]), Color(1, 0.96, 0.9, (0.15 + 0.6 * tw) * lk))
+		B.circle(p, float(S[1]), Color(1, 0.96, 0.9, (0.15 + 0.6 * tw) * lk), 8)
 		if float(S[1]) > 1.1 and tw > 0.7:
 			var k := (tw - 0.7) / 0.3 * 3.5
-			d.draw_line(p - Vector2(k, 0), p + Vector2(k, 0), Color(1, 1, 1, 0.25 * tw * lk), 1.0)
-			d.draw_line(p - Vector2(0, k), p + Vector2(0, k), Color(1, 1, 1, 0.25 * tw * lk), 1.0)
+			B.poly(PackedVector2Array([p - Vector2(k, 0), p + Vector2(0, 0.5), p + Vector2(k, 0), p - Vector2(0, 0.5)]), Color(1, 1, 1, 0.4 * tw * lk))
+			B.poly(PackedVector2Array([p - Vector2(0, k), p + Vector2(0.5, 0), p + Vector2(0, k), p - Vector2(0.5, 0)]), Color(1, 1, 1, 0.4 * tw * lk))
 	# sis: yumuşak ışık diskleri (sert kenar yok) — ada arkasında süzülen ince pus
 	var haze := col.lerp(Color("#cfc6e0"), 0.35)
 	for C in _clouds:
@@ -165,18 +166,21 @@ func _draw_mid(d: Node2D) -> void:
 		var x := fposmod(float(C[1]) + _t * float(C[3]), box.x + 260.0) - 130.0
 		for P in C[4]:
 			var r := float(P[2]) * sc
-			ComicSkin.soft(d, Vector2(x + float(P[0]) * sc * 1.2, float(C[0]) + float(P[1]) * sc), Vector2(r * 3.4, r * 1.15), Color(haze, 0.085 * lk))
+			B.radial(Vector2(x + float(P[0]) * sc * 1.2, float(C[0]) + float(P[1]) * sc), r * 1.7, Color(haze, 0.075 * lk), Color(haze, 0.0), 0.34, 18)
+	B.flush(d)
 
 ## ada önü hareketli: yükselen korlar (dünya renginde yumuşak hale)
 func _draw_front(d: Node2D) -> void:
 	if locked: return
 	var col := _wc().lightened(0.5)
+	var B := TriBatch.new()
 	for E in _embers:
 		var p: Vector2 = E[0]
 		var fl := 0.55 + 0.45 * sin(_t * 2.6 + float(E[2]))
 		var fade := clampf((p.y - _ah() * 0.12) / (_ah() * 0.3), 0.0, 1.0)
-		d.draw_circle(p, float(E[3]) * 3.0, Color(col, 0.07 * fl * fade))
-		d.draw_circle(p, float(E[3]) * 0.75, Color(1, 0.9, 0.75, 0.8 * fl * fade))
+		B.radial(p, float(E[3]) * 4.0, Color(col, 0.22 * fl * fade), Color(col, 0.0), 1.0, 12)
+		B.circle(p, float(E[3]) * 0.8, Color(1, 0.9, 0.75, 0.85 * fl * fade), 8)
+	B.flush(d)
 
 ## ada önü sabit: kenar karartması (kart derinliği) — bir kez çizilir
 func _draw_vig(d: Node2D) -> void:

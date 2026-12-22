@@ -354,6 +354,15 @@ func _ready() -> void:
 			ui.menu.prebuild(pg)
 			k += 1
 			await _boot_step(0.88 + k * 0.005)
+		# aşamalı kurulan bölümler (kuşanım kartları, mağaza rafları) menüye sarkmasın
+		var Ar = ui.menu.pages.get("cephane")
+		if Ar:
+			while Ar.drain_lazy(10): await get_tree().process_frame
+		var Mg = ui.menu.pages.get("magaza")
+		var nw := 0
+		while Mg and not Mg.staged and nw < 150:
+			await get_tree().process_frame
+			nw += 1
 		# gölgelendirici / sandık / ses ısıtması da yükleme ekranının ardında biter
 		if ui.menu.prewarm:
 			ui.menu.prewarm.boot_warm()
@@ -377,7 +386,9 @@ func _ready() -> void:
 		Scr.boot_lock = false
 		Scr.locked_until_ms = Time.get_ticks_msec() + 900
 		# bildirim izni oyunun ilk açılışında, menü göründükten hemen sonra bir kez istenir
-		if ui: ui.notify.ask_at_boot(ui.ads.start))
+		if ui: ui.notify.ask_at_boot(ui.ads.start)
+		# geçen oturumda açılmadan kalan hediye sandık varsa şimdi verilir
+		get_tree().create_timer(1.2).timeout.connect(load_open_q))
 
 func _guess_tier() -> String:
 	# web: bellek + çekirdek + dokunmatik + GPU ailesi; yerelde aynı mantık
@@ -879,12 +890,22 @@ func quit_to_menu() -> void:
 
 # ═══════════ HEDİYE SANDIK: yuvalar doluysa anında aç ═══════════
 var _openQ: Array = []
-## Menüde kazanılan sandık: boş yuva varsa yuvaya, yoksa açılış töreniyle hemen açılır.
-func give_chest(t: String) -> bool:
-	if chests.grant(t): return true
+## Etkinlik, günlük ödül, görev, sezon bileti, yolculuk… sandıkları yuvaya düşmez: anında açılır.
+## Kuyruk diske yazılır: oyun tören başlamadan kapanırsa sandık bir sonraki açılışta verilir.
+const OPENQ_KEY := "kh_openq"
+func give_chest(t: String) -> void:
 	_openQ.append(t)
+	_save_open_q()
 	_drain_open_q.call_deferred()
-	return false
+
+func _save_open_q() -> void: Store.set_item(OPENQ_KEY, JSON.stringify(_openQ))
+
+func load_open_q() -> void:
+	var a = JSON.parse_string(Store.get_item(OPENQ_KEY, "[]"))
+	if not (a is Array): return
+	for t in a:
+		if ChestSystem.chests().has(str(t)): _openQ.append(str(t))
+	if not _openQ.is_empty(): _drain_open_q()
 
 func _drain_open_q() -> void:
 	if _openQ.is_empty() or not ui: return
@@ -892,6 +913,7 @@ func _drain_open_q() -> void:
 		get_tree().create_timer(0.6).timeout.connect(_drain_open_q)
 		return
 	var t: String = _openQ.pop_front()
+	_save_open_q()
 	ui.chest_ceremony(t, -1, func():
 		if ui.menu: ui.menu.refresh_wallet(); ui.menu.render_slots()
 		_drain_open_q())
@@ -1580,7 +1602,7 @@ func grant_quest_reward(r):
 		return "+" + JS.s(r.amount) + " GEM"
 	if r.kind == "chest":
 		var C = ChestSystem.chests().get(r.chest)
-		if give_chest(r.chest): return (C.name if C else "SANDIK") + " KAZANILDI"
+		give_chest(r.chest)
 		return (C.name if C else "SANDIK") + " AÇILIYOR"
 	return null
 
@@ -1605,7 +1627,8 @@ func claim_milestone(id) -> bool:
 		toast = "+" + JS.s(r.amount) + " " + nm + " KARTI"
 	elif r.kind == "chest":
 		var C = ChestSystem.chests().get(r.chest)
-		toast = (C.name if C else "SANDIK") + (" KAZANILDI" if give_chest(r.chest) else " AÇILIYOR")
+		toast = (C.name if C else "SANDIK") + " AÇILIYOR"
+		give_chest(r.chest)
 	meta.events.claimed.append(id)
 	save_meta()
 	audio.play("claim")
@@ -1701,7 +1724,8 @@ func bp_claim(tier: int, track: String):
 			toast = "+" + JS.s(r.amount) + " GEM"
 		"chest":
 			var C = ChestSystem.chests().get(r.chest)
-			toast = (C.name if C else "SANDIK") + (" KAZANILDI" if give_chest(r.chest) else " AÇILIYOR")
+			toast = (C.name if C else "SANDIK") + " AÇILIYOR"
+			give_chest(r.chest)
 		"gear":
 			# rarity → garanti (tam o nadirlik); yoksa rarityMax'a kadar rastgele
 			var exact := int(r.get("rarity", 0))
@@ -2237,12 +2261,14 @@ func update_powerups(dt: float) -> void:
 		var dx := p.x - o.x
 		var dy := p.y - o.y
 		var d2 := dx * dx + dy * dy
-		if d2 < pickup2:
+		var landed := o.age() > 0.55      # düşme yayı bitmeden toplanmaz
+		if landed and d2 < pickup2:
 			powerups.collect(o.kind)
 			pools.rings.take().setup(o.x, o.y, 62, 0.35, PowerupManager.PU[o.kind].col)
 			pools.powerups.release(o)
 			continue
-		if o.pull or d2 < magnet2:
+		# uzaktan kendiliğinden gelmez: yalnız yanına yürüyünce çekilir
+		if landed and (o.pull or d2 < minf(magnet2, 72.0 * 72.0)):
 			o.pull = true
 			var d := sqrt(d2) if d2 > 0 else 1.0
 			o.vx = dx / d * 300

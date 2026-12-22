@@ -83,8 +83,10 @@ class PowerupDrop:
 		vy = (randf() - 0.5) * 60.0
 		kind = pkind; pull = false
 		bob = randf() * PI * 2.0
-		life = 40.0
+		life = LIFE
 		return self
+	const LIFE := 40.0
+	func age() -> float: return LIFE - life
 
 class PBullet:
 	var pi := -1

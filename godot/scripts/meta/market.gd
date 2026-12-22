@@ -8,6 +8,9 @@ class_name Market
 ## Eşya kartı birim fiyatı nadirlik SIRASINA göre (balance GEAR_RANK: 1,2,4,5,3 → sıra 1..5)
 const GEAR_EACH := [0, 160, 300, 600, 1150, 2200]     # sıra → altın / kart
 const HERO_EACH := [0, 220, 450, 950, 1900]          # kahraman nadirliği → altın / kart
+## henüz sahip olunmayan eşyayı AÇMA bedeli (tek kart eşyayı açar; kart fiyatından satılmaz)
+const GEAR_UNLOCK := [0, 900, 3000, 6500, 15000, 38000]
+const GEAR_UNLOCK_GEM := [0, 30, 90, 180, 380, 750]
 const GEAR_OFFERS := 4                            # günlük eşya teklifi
 const HERO_OFFERS := 2                            # günlük kahraman kartı teklifi
 ## altın kolay kazanılır: altınla alım elmasın ~30 katı (elmas fiyatı değişmez; eskiden 10 kat)
@@ -58,7 +61,9 @@ static func offers(g) -> Array:
 		var each := JS.round_js(HERO_EACH[r] * (1.0 + 0.2 * L))
 		var base := n * each
 		return {"slot": slot, "kind": "char", "id": id, "rar": r, "name": C.name, "n": n, "price": JS.round_js(base * GOLD_MUL), "gem": _to_gem(base), "got": B.got.has(slot)}
-	var ids: Array = D.CHARACTERS.keys().filter(func(x): return g.char_level(x) < D.char_max(x) or not g.owns_char(x))
+	# yalnız SAHİP olunan kahramanların kartı satılır: tek kart kilitli kahramanı açtığından, kilitliler
+	# buradan 2.850 altına alınabiliyordu (gerçek fiyat 42.000). Kilit yalnız "h3" teklifinde, tam fiyatına.
+	var ids: Array = D.CHARACTERS.keys().filter(func(x): return g.owns_char(x) and g.char_level(x) < D.char_max(x))
 	# kahraman kartları da her gün tamamen rastgele (seçili kahraman sabit değil)
 	var picks := []
 	for x in _pick(ids, HERO_OFFERS, day * 7 + 1): picks.append(x)
@@ -94,9 +99,10 @@ static func offers(g) -> Array:
 		var n := maxf(1.0, JS.round_js(req * 0.25))
 		var each := JS.round_js(GEAR_EACH[rk] * (1.0 + 0.25 * L))
 		var base := n * each
+		var newIt := L <= 0
 		gi += 1
 		out.append({"slot": "g" + str(gi), "kind": "gear", "id": id, "rar": JS.num(it, "rarity", 1.0), "name": it.name, "icon": it.get("icon"),
-			"n": n, "price": JS.round_js(base * GOLD_MUL), "gem": _to_gem(base), "got": B.got.has("g" + str(gi))})
+			"n": n, "price": float(GEAR_UNLOCK[rk]) if newIt else JS.round_js(base * GOLD_MUL), "gem": float(GEAR_UNLOCK_GEM[rk]) if newIt else _to_gem(base), "got": B.got.has("g" + str(gi))})
 		if gi >= GEAR_OFFERS: break
 	return out
 
