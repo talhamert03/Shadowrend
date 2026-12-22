@@ -4,13 +4,14 @@
 #                                         + Windows zip'i üretir, gofile'a yükler, linkleri yazar
 #   tools/release.sh 1.0.75 --no-pc    → Windows sürümünü atla
 #   tools/release.sh 1.0.75 --no-upload→ yalnız derle (zip'ler $OUT içinde kalır)
+#   tools/release.sh 1.0.75 --studio  → yalnız Android Studio zip'i (sürüm/kod artmaz, APK derlenmez)
 # Gerekli ortam değişkenleri (anahtarlar depoya girmez):
 #   GODOT      Godot 4.5.1 editör ikilisi            KEYSTORE / KS_USER / KS_PASS  imza anahtarı
 #   APKSIGNER  (isteğe bağlı) apksigner yolu          OUT  çıktı klasörü (varsayılan /tmp/shadowrend-dist)
 set -euo pipefail
 V="${1:?kullanım: tools/release.sh <sürüm> [--no-pc] [--no-upload]}"; shift
-PC=1; UP=1
-for a in "$@"; do case "$a" in --no-pc) PC=0;; --no-upload) UP=0;; esac; done
+PC=1; UP=1; ST=0
+for a in "$@"; do case "$a" in --no-pc) PC=0;; --no-upload) UP=0;; --studio) ST=1; PC=0; UP=0;; esac; done
 : "${GODOT:?GODOT ayarla}" "${KEYSTORE:?KEYSTORE ayarla}" "${KS_USER:?}" "${KS_PASS:?}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; G="$ROOT/godot"; OUT="${OUT:-/tmp/shadowrend-dist}"
 mkdir -p "$OUT"; rm -f "$OUT"/*.zip
@@ -26,7 +27,7 @@ for ABI in arm64-v8a x86_64; do
 done
 
 # 1) sürüm numarası (kod +1)
-CODE=$(( $(grep -m1 '^version/code=' export_presets.cfg | cut -d= -f2) + 1 ))
+CODE=$(( $(grep -m1 '^version/code=' export_presets.cfg | cut -d= -f2) + 1 - ST ))
 sed -i "0,/^version\/code=.*/s//version\/code=$CODE/; 0,/^version\/name=.*/s//version\/name=\"$V\"/" export_presets.cfg
 sed -i "s/^config\/version=.*/config\/version=\"$V\"/" project.godot
 sed -i "s/^application\/file_version=.*/application\/file_version=\"$V.0\"/; s/^application\/product_version=.*/application\/product_version=\"$V.0\"/" export_presets.cfg
@@ -37,13 +38,18 @@ cp export_presets.cfg "$OUT/presets.bak"; trap 'cp "$OUT/presets.bak" "$G/export
 sed -i '0,/export_format=1/s//export_format=0/; 0,/package\/signed=false/s//package\/signed=true/' export_presets.cfg
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KEYSTORE" GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_USER" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS"
 mkdir -p build; rm -f build/*.apk build/*.aab
-run --export-release Android "build/Shadowrend-$V.apk"
+[ $ST = 1 ] || run --export-release Android "build/Shadowrend-$V.apk"
 cp "$OUT/presets.bak" export_presets.cfg
-[ -n "${APKSIGNER:-}" ] && "$APKSIGNER" verify "build/Shadowrend-$V.apk" 2>/dev/null && echo "== APK imzalı"
+[ $ST = 0 ] && [ -n "${APKSIGNER:-}" ] && "$APKSIGNER" verify "build/Shadowrend-$V.apk" 2>/dev/null && echo "== APK imzalı"
 
 # 3) Android Studio projesi (Gradle dışa aktarımı android/build'i doldurur)
 rm -rf android/build/build android/build/.gradle
-run --export-release Android "build/Shadowrend-$V.aab"; rm -f "build/Shadowrend-$V.aab"
+# AAB biçimi + imzasız (imzayı Android Studio atar); ayar APK'da kalmışsa bu adım hata verip zip'i hiç üretmiyordu
+sed -i '0,/export_format=0/s//export_format=1/; 0,/package\/signed=true/s//package\/signed=false/' export_presets.cfg
+run --export-release Android "build/Shadowrend-$V.aab" || true
+[ -f "build/Shadowrend-$V.aab" ] || { echo "HATA: AAB dışa aktarılamadı ($OUT/godot.log)"; exit 1; }
+cp "$OUT/presets.bak" export_presets.cfg
+rm -f "build/Shadowrend-$V.aab"
 rm -rf android/build/build android/build/.gradle
 python3 - "$ROOT" "$V" "$CODE" "$OUT" <<'EOF'
 import os,sys,zipfile
@@ -66,7 +72,7 @@ plugins_local_binaries=plugins/ShadowAds.aar
 """
 STORE=('.pck','.sparsepck','.ogg','.png','.webp','.jpg','.aar','.jar','.glb','.wav','.scn','.ctex','.res','.sample')
 with zipfile.ZipFile(f'{out}/Shadowrend_{V}.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
-    z.write(f'{root}/godot/build/Shadowrend-{V}.apk',f'Shadowrend-{V}.apk',compress_type=zipfile.ZIP_STORED)
+    if os.path.exists(f'{root}/godot/build/Shadowrend-{V}.apk'): z.write(f'{root}/godot/build/Shadowrend-{V}.apk',f'Shadowrend-{V}.apk',compress_type=zipfile.ZIP_STORED)
     for r,dirs,files in os.walk(B):
         rel=os.path.relpath(r,B)
         dirs[:]=[d for d in dirs if not (rel=='.' and d in ('build','.gradle'))]
